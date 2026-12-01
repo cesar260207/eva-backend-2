@@ -47,3 +47,6 @@ respaldos/
 
 # Caché compartida del servidor (contador de intentos de ingreso)
 .cache/
+
+# Capturas e informe de la Evaluación 4 (pueden mostrar datos de la cuenta): no se publican
+evidencias/

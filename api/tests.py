@@ -1,0 +1,439 @@
+"""Pruebas de la API RESTful (Evaluación Sumativa 4).
+
+Cada clase agrupa las pruebas de una parte: autenticación JWT y respuestas JSON (común), y los mantenedores y la
+transacción de cada integrante. Se ejecutan con:  python manage.py test api
+"""
+from datetime import date, timedelta
+
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from delegaciones_app.models import (
+    Actividad, Auditoria, Ausencia, Catalogo, Compromiso, Delegacion, Funcionario, Hito, ItemMedible, Organizacion, Periodo,
+    ResponsableHito, Rol, Territorio, Vecino,
+)
+from delegaciones_app.pruebas_base import CLAVE_PRUEBA, EscenarioBase, crear_funcionario, fijar_hoy
+from delegaciones_app.rut import digito_verificador
+
+HOY = date(2026, 9, 10)
+
+
+def rut(cuerpo):
+    return f'{cuerpo}-{digito_verificador(cuerpo)}'
+
+
+class BaseAPI(EscenarioBase, TestCase):
+    """Escenario: período abierto de septiembre, delegaciones Centro y Rural, y un usuario de cada perfil."""
+
+    def setUp(self):
+        cache.clear()                     # límites de peticiones y bloqueo por intentos parten en cero
+        self.crear_escenario()
+        fijar_hoy(self, HOY)
+        self.admin = crear_funcionario('admin-api', 'administrador', cargo=self.cargo)
+        self.coordinador = crear_funcionario('coord-api', 'coordinador', cargo=self.cargo)
+        self.delegado = self.usuario_verificador            # delegado de Centro
+        self.profesional = self.usuario_autor               # profesional de Centro
+        self.cliente = APIClient()
+
+    def token(self, usuario):
+        respuesta = self.cliente.post('/api/token/', {'username': usuario.username, 'password': CLAVE_PRUEBA}, format='json')
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        return respuesta.json()
+
+    def como(self, usuario):
+        self.cliente.credentials(HTTP_AUTHORIZATION='Bearer ' + self.token(usuario)['access'])
+        return self.cliente
+
+
+# ===================================================================================== Común: JWT y JSON
+class AutenticacionJWTTests(BaseAPI):
+
+    def test_obtener_tokens_access_y_refresh(self):
+        datos = self.token(self.admin)
+        self.assertIn('access', datos)
+        self.assertIn('refresh', datos)
+
+    def test_credenciales_incorrectas_responden_401_en_json(self):
+        respuesta = self.cliente.post('/api/token/', {'username': 'admin-api', 'password': 'mala'}, format='json')
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta['Content-Type'], 'application/json')
+        self.assertEqual(respuesta.json()['detalle'], 'Usuario o contraseña incorrectos.')
+
+    def test_sin_token_el_endpoint_protegido_responde_401(self):
+        respuesta = self.cliente.get('/api/v1/actividades/')
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertIn('Bearer', respuesta.json()['detalle'])
+
+    def test_token_invalido_responde_401(self):
+        self.cliente.credentials(HTTP_AUTHORIZATION='Bearer abc.def.ghi')
+        respuesta = self.cliente.get('/api/v1/actividades/')
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta.json()['codigo'], 'token_not_valid')
+
+    def test_refresh_entrega_un_access_nuevo_y_el_refresh_usado_queda_revocado(self):
+        refresh = self.token(self.admin)['refresh']
+        respuesta = self.cliente.post('/api/token/refresh/', {'refresh': refresh}, format='json')
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIn('access', respuesta.json())
+        # Rotación: el refresh anterior ya no sirve.
+        self.assertEqual(self.cliente.post('/api/token/refresh/', {'refresh': refresh}, format='json').status_code, 401)
+
+    def test_logout_revoca_el_refresh(self):
+        refresh = self.token(self.admin)['refresh']
+        self.assertEqual(self.cliente.post('/api/token/logout/', {'refresh': refresh}, format='json').status_code, 200)
+        self.assertEqual(self.cliente.post('/api/token/refresh/', {'refresh': refresh}, format='json').status_code, 401)
+
+    @override_settings(LOGIN_MAX_INTENTOS=5)
+    def test_bloqueo_tras_cinco_intentos_fallidos(self):
+        for _ in range(5):
+            self.cliente.post('/api/token/', {'username': 'admin-api', 'password': 'mala'}, format='json')
+        respuesta = self.cliente.post('/api/token/', {'username': 'admin-api', 'password': CLAVE_PRUEBA}, format='json')
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertIn('bloqueado', respuesta.json()['detalle'])
+
+    def test_contrasena_temporal_no_recibe_token(self):
+        Funcionario.objects.filter(usuario=self.profesional).update(debe_cambiar_contrasena=True)
+        respuesta = self.cliente.post('/api/token/', {'username': self.profesional.username, 'password': CLAVE_PRUEBA}, format='json')
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_registro_inexistente_responde_404_en_json(self):
+        respuesta = self.como(self.admin).get('/api/v1/catalogo/999999/')
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertIn('detalle', respuesta.json())
+
+    def test_swagger_y_esquema_disponibles(self):
+        self.assertEqual(self.cliente.get('/api/docs/').status_code, 200)
+        esquema = self.cliente.get('/api/schema/')
+        self.assertEqual(esquema.status_code, 200)
+        self.assertIn(b'bearer', esquema.content.lower())
+
+
+# ===================================================================================== Integrante 1
+class Integrante1ActividadesTests(BaseAPI):
+
+    def datos_actividad(self, **cambios):
+        datos = {'item': self.item.pk, 'catalogo': self.catalogo.pk, 'fecha': '2026-09-10T10:00:00-03:00',
+                 'solicitud_problema': 'Luminaria apagada', 'accion': 'Se deriva a Alumbrado', 'contacto_nombre': 'María Pérez',
+                 'contacto_telefono': '+56 9 1234 5678'}
+        datos.update(cambios)
+        return datos
+
+    def test_crud_catalogo(self):
+        api = self.como(self.admin)
+        creado = api.post('/api/v1/catalogo/', {'codigo': 'AT-API', 'nombre': 'Orientación', 'tipo': 'atencion'}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        self.assertEqual(api.get(f'/api/v1/catalogo/{pk}/').json()['codigo'], 'AT-API')
+        self.assertEqual(api.put(f'/api/v1/catalogo/{pk}/', {'codigo': 'AT-API', 'nombre': 'Orientación social', 'tipo': 'atencion'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/catalogo/{pk}/').status_code, 200)
+        self.assertFalse(Catalogo.objects.filter(pk=pk).exists())
+
+    def test_catalogo_codigo_duplicado_responde_400(self):
+        respuesta = self.como(self.admin).post('/api/v1/catalogo/', {'codigo': 'AT-BASE', 'nombre': 'Otro', 'tipo': 'atencion'}, format='json')
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('codigo', respuesta.json()['errores'])
+
+    def test_catalogo_en_uso_se_desactiva_al_eliminar(self):
+        self.nueva_actividad()
+        respuesta = self.como(self.admin).delete(f'/api/v1/catalogo/{self.catalogo.pk}/')
+        self.assertEqual(respuesta.status_code, 200)
+        self.catalogo.refresh_from_db()
+        self.assertFalse(self.catalogo.activo)
+
+    def test_profesional_no_crea_catalogo_403(self):
+        respuesta = self.como(self.profesional).post('/api/v1/catalogo/', {'codigo': 'X', 'nombre': 'X', 'tipo': 'atencion'}, format='json')
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_crud_items_y_regla_de_ponderacion(self):
+        api = self.como(self.admin)
+        otro_periodo = Periodo.objects.create(nombre='Octubre 2026', fecha_inicio=date(2026, 10, 1), fecha_termino=date(2026, 10, 31), estado='abierto')
+        creado = api.post('/api/v1/items/', {'nombre': 'Reuniones', 'cargo': self.cargo.pk, 'periodo': otro_periodo.pk, 'ponderacion': '60.00'}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        exceso = api.post('/api/v1/items/', {'nombre': 'Otro', 'cargo': self.cargo.pk, 'periodo': otro_periodo.pk, 'ponderacion': '50.00'}, format='json')
+        self.assertEqual(exceso.status_code, 400)
+        self.assertEqual(api.patch(f'/api/v1/items/{pk}/', {'ponderacion': '40.00'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/items/{pk}/').status_code, 200)
+
+    def test_ponderacion_oculta_para_perfiles_no_administradores(self):
+        self.assertIn('ponderacion', self.como(self.admin).get(f'/api/v1/items/{self.item.pk}/').json())
+        self.assertNotIn('ponderacion', self.como(self.coordinador).get(f'/api/v1/items/{self.item.pk}/').json())
+
+    def test_registrar_actividad_es_una_transaccion_con_codigo_y_auditoria(self):
+        respuesta = self.como(self.profesional).post('/api/v1/actividades/', self.datos_actividad(), format='json')
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        datos = respuesta.json()['datos']
+        self.assertTrue(datos['codigo_verificador'].startswith('EVD-'))
+        self.assertEqual(datos['autor'], self.autor.nombre)
+        actividad = Actividad.objects.get(pk=datos['id'])
+        self.assertEqual(actividad.delegacion, self.centro)
+        self.assertTrue(Auditoria.objects.filter(evento='crear', entidad='Actividad', identificador_registro=str(actividad.pk)).exists())
+
+    def test_contacto_del_vecino_oculto_para_el_profesional(self):
+        respuesta = self.como(self.profesional).post('/api/v1/actividades/', self.datos_actividad(), format='json')
+        self.assertNotIn('contacto_telefono', respuesta.json()['datos'])
+        self.assertEqual(Actividad.objects.get().contacto_telefono, '+56 9 1234 5678')
+        self.assertIn('contacto_telefono', self.como(self.admin).get(f'/api/v1/actividades/{Actividad.objects.get().pk}/').json())
+
+    def test_telefono_invalido_responde_400_y_no_guarda_nada(self):
+        respuesta = self.como(self.profesional).post('/api/v1/actividades/', self.datos_actividad(contacto_telefono='abc'), format='json')
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('contacto_telefono', respuesta.json()['errores'])
+        self.assertFalse(Actividad.objects.exists())
+
+    def test_fecha_fuera_del_periodo_responde_400(self):
+        respuesta = self.como(self.profesional).post('/api/v1/actividades/', self.datos_actividad(fecha='2026-12-01T10:00:00-03:00'), format='json')
+        self.assertEqual(respuesta.status_code, 400)
+
+    def test_modificar_y_eliminar_actividad(self):
+        actividad = self.nueva_actividad()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/actividades/{actividad.pk}/', {'accion': 'Acción corregida'}, format='json')
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        # El Profesional no elimina (operación crítica); el Coordinador sí.
+        self.assertEqual(self.como(self.profesional).delete(f'/api/v1/actividades/{actividad.pk}/').status_code, 403)
+        self.assertEqual(self.como(self.coordinador).delete(f'/api/v1/actividades/{actividad.pk}/').status_code, 200)
+
+    def test_actividad_aprobada_no_se_modifica(self):
+        actividad = self.nueva_actividad(estado='aprobada')
+        respuesta = self.como(self.coordinador).patch(f'/api/v1/actividades/{actividad.pk}/', {'accion': 'X'}, format='json')
+        self.assertEqual(respuesta.status_code, 400)
+
+    def test_profesional_de_otra_delegacion_no_ve_la_actividad(self):
+        actividad = self.nueva_actividad()
+        ajeno = crear_funcionario('rural-api', 'funcionario', cargo=self.cargo, delegacion=self.rural)
+        self.assertEqual(self.como(ajeno).get(f'/api/v1/actividades/{actividad.pk}/').status_code, 404)
+
+
+# ===================================================================================== Integrante 2
+class Integrante2TuboTests(BaseAPI):
+
+    def setUp(self):
+        super().setUp()
+        self.territorio = Territorio.objects.create(nombre='Villa Centro', delegacion=self.centro)
+        self.vecino = Vecino.objects.create(rut=rut(11111111), nombres='Ana', apellidos='Rojas', telefono='912345678', territorio=self.territorio)
+
+    def test_crud_vecinos_con_rut_validado(self):
+        api = self.como(self.admin)
+        malo = api.post('/api/v1/vecinos/', {'rut': '11.111.111-0', 'nombres': 'X', 'apellidos': 'Y', 'territorio': self.territorio.pk}, format='json')
+        self.assertEqual(malo.status_code, 400)
+        creado = api.post('/api/v1/vecinos/', {'rut': rut(12345678), 'nombres': 'Luis', 'apellidos': 'Soto', 'territorio': self.territorio.pk}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        self.assertEqual(api.patch(f'/api/v1/vecinos/{pk}/', {'telefono': '+56 9 8765 4321'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/vecinos/{pk}/').status_code, 200)
+
+    def test_datos_personales_del_vecino_solo_para_el_administrador(self):
+        completo = self.como(self.admin).get(f'/api/v1/vecinos/{self.vecino.pk}/').json()
+        publico = self.como(self.profesional).get(f'/api/v1/vecinos/{self.vecino.pk}/').json()
+        for campo in ('rut', 'telefono', 'email', 'direccion'):
+            self.assertIn(campo, completo)
+            self.assertNotIn(campo, publico)
+
+    def test_profesional_no_registra_vecinos_de_otra_delegacion(self):
+        rural = Territorio.objects.create(nombre='Sector Rural', delegacion=self.rural)
+        respuesta = self.como(self.profesional).post('/api/v1/vecinos/', {'rut': rut(13131313), 'nombres': 'A', 'apellidos': 'B', 'territorio': rural.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_crud_organizaciones(self):
+        api = self.como(self.admin)
+        creado = api.post('/api/v1/organizaciones/', {'nombre': 'JJVV Centro', 'tipo': 'junta_vecinos', 'domicilio': 'Calle 1', 'territorio': 'Centro', 'delegacion': self.centro.pk}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        self.assertNotIn('domicilio', self.como(self.profesional).get(f'/api/v1/organizaciones/{pk}/').json())
+        self.assertEqual(self.como(self.admin).put(f'/api/v1/organizaciones/{pk}/', {'nombre': 'JJVV Centro Norte', 'territorio': 'Centro', 'delegacion': self.centro.pk}, format='json').status_code, 200)
+        self.assertEqual(self.como(self.admin).delete(f'/api/v1/organizaciones/{pk}/').status_code, 200)
+
+    def test_delegado_solo_marca_la_organizacion_como_verificada(self):
+        org = Organizacion.objects.create(nombre='Club Adulto Mayor', delegacion=self.centro)
+        api = self.como(self.delegado)
+        self.assertEqual(api.patch(f'/api/v1/organizaciones/{org.pk}/', {'nombre': 'Otro'}, format='json').status_code, 403)
+        self.assertEqual(api.patch(f'/api/v1/organizaciones/{org.pk}/', {'verificada': True}, format='json').status_code, 200)
+
+    def test_crear_tarea_es_una_transaccion_con_folio_historial_y_auditoria(self):
+        datos = {'vecino': self.vecino.pk, 'origen': 'externo', 'territorio': 'Villa Centro', 'descripcion': 'Reparar luminaria',
+                 'fecha_comprometida': str(timezone.localdate() + timedelta(days=10))}
+        respuesta = self.como(self.profesional).post('/api/v1/tareas/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        tarea = Compromiso.objects.get(pk=respuesta.json()['datos']['id'])
+        self.assertTrue(tarea.folio.startswith('AGR-'))
+        self.assertEqual(tarea.funcionario_responsable, self.autor)
+        self.assertEqual(tarea.solicitante, 'Ana Rojas')               # se completa con el vecino
+        self.assertEqual(tarea.historial.count(), 1)
+        self.assertNotIn('solicitante_rut', respuesta.json()['datos'])
+        self.assertTrue(Auditoria.objects.filter(entidad='Compromiso', evento='crear').exists())
+
+    def test_cambio_de_estado_agrega_historial_y_valida_la_transicion(self):
+        tarea = self.nuevo_compromiso()
+        api = self.como(self.profesional)
+        self.assertEqual(api.patch(f'/api/v1/tareas/{tarea.pk}/', {'estado': 'proceso', 'observacion_estado': 'Cuadrilla asignada'}, format='json').status_code, 200)
+        self.assertEqual(tarea.historial.get().observacion, 'Cuadrilla asignada')
+        self.assertEqual(api.patch(f'/api/v1/tareas/{tarea.pk}/', {'estado': 'ingresado'}, format='json').status_code, 400)
+
+    def test_solo_coordinacion_elimina_tareas(self):
+        tarea = self.nuevo_compromiso()
+        self.assertEqual(self.como(self.profesional).delete(f'/api/v1/tareas/{tarea.pk}/').status_code, 403)
+        self.assertEqual(self.como(self.coordinador).delete(f'/api/v1/tareas/{tarea.pk}/').status_code, 200)
+
+    def test_tarea_vencida_no_se_elimina(self):
+        tarea = self.nuevo_compromiso(dias=-5)
+        self.assertEqual(self.como(self.coordinador).delete(f'/api/v1/tareas/{tarea.pk}/').status_code, 400)
+
+
+# ===================================================================================== Integrante 3
+class Integrante3TerritorioTests(BaseAPI):
+
+    def setUp(self):
+        super().setUp()
+        self.territorio = Territorio.objects.create(nombre='Villa Centro', delegacion=self.centro)
+
+    def test_crud_delegaciones(self):
+        api = self.como(self.admin)
+        creado = api.post('/api/v1/delegaciones/', {'nombre': 'Avenida del Mar', 'ambito': 'Costero'}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        self.assertEqual(api.put(f'/api/v1/delegaciones/{pk}/', {'nombre': 'Avenida del Mar', 'ambito': 'Borde costero'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/delegaciones/{pk}/').status_code, 200)
+        # Con funcionarios, no se borra: queda desactivada.
+        self.assertEqual(api.delete(f'/api/v1/delegaciones/{self.centro.pk}/').status_code, 200)
+        self.centro.refresh_from_db()
+        self.assertFalse(self.centro.estado)
+
+    def test_profesional_no_modifica_delegaciones(self):
+        self.assertEqual(self.como(self.profesional).patch(f'/api/v1/delegaciones/{self.centro.pk}/', {'ambito': 'X'}, format='json').status_code, 403)
+
+    def test_crud_territorios_con_nombre_unico_por_delegacion(self):
+        api = self.como(self.admin)
+        repetido = api.post('/api/v1/territorios/', {'nombre': 'Villa Centro', 'delegacion': self.centro.pk}, format='json')
+        self.assertEqual(repetido.status_code, 400)
+        creado = api.post('/api/v1/territorios/', {'nombre': 'Villa Norte', 'delegacion': self.centro.pk}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        self.assertEqual(api.patch(f'/api/v1/territorios/{pk}/', {'descripcion': 'Sector alto'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/territorios/{pk}/').status_code, 200)
+
+    def test_crear_hito_con_responsables_en_una_transaccion(self):
+        apoyo = crear_funcionario('apoyo-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+        datos = {'nombre': 'Operativo de poda', 'delegacion': self.centro.pk, 'territorio': self.territorio.pk, 'fecha_programada': '2026-09-20',
+                 'responsable_principal': self.autor.pk, 'responsables_apoyo': [apoyo.pk]}
+        respuesta = self.como(self.admin).post('/api/v1/hitos/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        hito = Hito.objects.get()
+        self.assertEqual(set(hito.asignaciones.values_list('rol', flat=True)), {'principal', 'apoyo'})
+        self.assertIn('correo', respuesta.json()['datos']['responsables'][0])
+
+    def test_responsable_de_otra_delegacion_revierte_todo(self):
+        ajeno = crear_funcionario('rural-hito', 'funcionario', cargo=self.cargo, delegacion=self.rural).funcionario
+        datos = {'nombre': 'Hito', 'delegacion': self.centro.pk, 'fecha_programada': '2026-09-20', 'responsable_principal': ajeno.pk}
+        respuesta = self.como(self.admin).post('/api/v1/hitos/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertFalse(Hito.objects.exists())
+        self.assertFalse(ResponsableHito.objects.exists())
+
+    def test_delegado_crea_hitos_solo_en_su_delegacion_y_no_ve_correos(self):
+        datos = {'nombre': 'Reunión con dirigentes', 'delegacion': self.rural.pk, 'fecha_programada': '2026-09-25', 'responsable_principal': self.autor.pk}
+        respuesta = self.como(self.delegado).post('/api/v1/hitos/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertEqual(Hito.objects.get().delegacion, self.centro)
+        self.assertNotIn('correo', respuesta.json()['datos']['responsables'][0])
+
+    def test_hito_realizado_exige_fecha_y_se_elimina(self):
+        hito = Hito.objects.create(nombre='Hito', delegacion=self.centro, fecha_programada=date(2026, 9, 5))
+        ResponsableHito.objects.create(hito=hito, funcionario=self.autor, rol='principal')
+        api = self.como(self.admin)
+        self.assertEqual(api.patch(f'/api/v1/hitos/{hito.pk}/', {'estado': 'realizado'}, format='json').status_code, 400)
+        self.assertEqual(api.patch(f'/api/v1/hitos/{hito.pk}/', {'estado': 'realizado', 'fecha_realizacion': '2026-09-05'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/hitos/{hito.pk}/').status_code, 200)
+        self.assertFalse(ResponsableHito.objects.exists())
+
+
+# ===================================================================================== Integrante 4
+class Integrante4PersonasTests(BaseAPI):
+
+    def test_crear_funcionario_con_contrasena_temporal(self):
+        rol = Rol.objects.get(nombre_rol='funcionario')
+        datos = {'username': 'jperez', 'nombre': 'Juan Pérez', 'email': 'jperez@example.com', 'cargo': self.cargo.pk,
+                 'delegacion': self.centro.pk, 'perfil': 'Profesional', 'roles': [rol.pk]}
+        respuesta = self.como(self.admin).post('/api/v1/funcionarios/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        creado = respuesta.json()['datos']
+        self.assertTrue(creado['debe_cambiar_contrasena'])
+        funcionario = Funcionario.objects.get(pk=creado['id'])
+        self.assertTrue(funcionario.usuario.check_password(creado['contrasena_temporal']))
+        # La contraseña temporal no se vuelve a mostrar ni queda en la auditoría.
+        self.assertNotIn('contrasena_temporal', self.como(self.admin).get(f'/api/v1/funcionarios/{funcionario.pk}/').json())
+        self.assertFalse(Auditoria.objects.filter(valor_nuevo__contains=creado['contrasena_temporal']).exists())
+
+    def test_modificar_y_eliminar_funcionario(self):
+        rol = Rol.objects.get(nombre_rol='funcionario')
+        nuevo = crear_funcionario('temporal-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+        api = self.como(self.admin)
+        self.assertEqual(api.patch(f'/api/v1/funcionarios/{nuevo.pk}/', {'nombre': 'Nombre corregido', 'roles': [rol.pk]}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/funcionarios/{nuevo.pk}/').status_code, 200)
+        self.assertFalse(Funcionario.objects.filter(pk=nuevo.pk).exists())
+
+    def test_funcionario_con_registros_se_desactiva(self):
+        self.nueva_actividad()
+        respuesta = self.como(self.admin).delete(f'/api/v1/funcionarios/{self.autor.pk}/')
+        self.assertEqual(respuesta.status_code, 200)
+        self.autor.refresh_from_db()
+        self.assertFalse(self.autor.estado)
+
+    def test_datos_de_la_cuenta_ocultos_para_otros_perfiles(self):
+        publico = self.como(self.profesional).get(f'/api/v1/funcionarios/{self.verificador.pk}/').json()
+        for campo in ('username', 'email', 'perfil', 'roles'):
+            self.assertNotIn(campo, publico)
+        self.assertEqual(self.como(self.profesional).post('/api/v1/funcionarios/', {}, format='json').status_code, 403)
+
+    def test_crud_periodos(self):
+        api = self.como(self.admin)
+        creado = api.post('/api/v1/periodos/', {'nombre': 'Enero 2027', 'fecha_inicio': '2027-01-01', 'fecha_termino': '2027-01-31'}, format='json')
+        self.assertEqual(creado.status_code, 201, creado.content)
+        pk = creado.json()['datos']['id']
+        malo = api.patch(f'/api/v1/periodos/{pk}/', {'fecha_termino': '2026-12-01'}, format='json')
+        self.assertEqual(malo.status_code, 400)
+        self.assertEqual(api.patch(f'/api/v1/periodos/{pk}/', {'estado': 'abierto'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/periodos/{pk}/').status_code, 200)
+
+    def test_periodo_cerrado_no_se_modifica(self):
+        Periodo.objects.filter(pk=self.periodo.pk).update(estado='cerrado')
+        respuesta = self.como(self.admin).patch(f'/api/v1/periodos/{self.periodo.pk}/', {'nombre': 'Otro'}, format='json')
+        self.assertEqual(respuesta.status_code, 400)
+
+    def test_registrar_ausencia_es_una_transaccion_con_auditoria(self):
+        datos = {'funcionario': self.autor.pk, 'periodo': self.periodo.pk, 'tipo': 'licencia', 'desde': '2026-09-14', 'hasta': '2026-09-18'}
+        respuesta = self.como(self.delegado).post('/api/v1/ausencias/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        ausencia = Ausencia.objects.get()
+        self.assertEqual(ausencia.registrada_por, self.verificador)
+        self.assertNotIn('tipo', respuesta.json()['datos'])                 # licencia: dato sensible
+        self.assertEqual(self.como(self.admin).get(f'/api/v1/ausencias/{ausencia.pk}/').json()['tipo'], 'licencia')
+        self.assertTrue(Auditoria.objects.filter(entidad='Ausencia', evento='crear').exists())
+
+    def test_ausencia_superpuesta_o_con_fechas_invertidas_responde_400(self):
+        Ausencia.objects.create(funcionario=self.autor, periodo=self.periodo, tipo='vacaciones', desde=date(2026, 9, 14), hasta=date(2026, 9, 18), registrada_por=self.verificador)
+        api = self.como(self.admin)
+        base = {'funcionario': self.autor.pk, 'periodo': self.periodo.pk, 'tipo': 'administrativo'}
+        self.assertEqual(api.post('/api/v1/ausencias/', {**base, 'desde': '2026-09-16', 'hasta': '2026-09-17'}, format='json').status_code, 400)
+        self.assertEqual(api.post('/api/v1/ausencias/', {**base, 'desde': '2026-09-25', 'hasta': '2026-09-20'}, format='json').status_code, 400)
+        self.assertEqual(Ausencia.objects.count(), 1)
+
+    def test_delegado_no_registra_ausencias_de_otra_delegacion(self):
+        ajeno = crear_funcionario('rural-aus', 'funcionario', cargo=self.cargo, delegacion=self.rural).funcionario
+        datos = {'funcionario': ajeno.pk, 'periodo': self.periodo.pk, 'tipo': 'vacaciones', 'desde': '2026-09-14', 'hasta': '2026-09-15'}
+        self.assertEqual(self.como(self.delegado).post('/api/v1/ausencias/', datos, format='json').status_code, 403)
+
+    def test_profesional_ve_solo_sus_ausencias(self):
+        otro = crear_funcionario('otro-aus', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+        Ausencia.objects.create(funcionario=otro, periodo=self.periodo, tipo='vacaciones', desde=date(2026, 9, 1), hasta=date(2026, 9, 2), registrada_por=self.verificador)
+        propia = Ausencia.objects.create(funcionario=self.autor, periodo=self.periodo, tipo='vacaciones', desde=date(2026, 9, 3), hasta=date(2026, 9, 4), registrada_por=self.verificador)
+        ids = [a['id'] for a in self.como(self.profesional).get('/api/v1/ausencias/').json()['results']]
+        self.assertEqual(ids, [propia.pk])
+
+    def test_modificar_y_eliminar_ausencia(self):
+        ausencia = Ausencia.objects.create(funcionario=self.autor, periodo=self.periodo, tipo='vacaciones', desde=date(2026, 9, 14), hasta=date(2026, 9, 15), registrada_por=self.verificador)
+        api = self.como(self.admin)
+        self.assertEqual(api.patch(f'/api/v1/ausencias/{ausencia.pk}/', {'hasta': '2026-09-16'}, format='json').status_code, 200)
+        self.assertEqual(api.delete(f'/api/v1/ausencias/{ausencia.pk}/').status_code, 200)
+        self.assertFalse(Ausencia.objects.exists())
