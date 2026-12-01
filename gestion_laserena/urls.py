@@ -14,6 +14,8 @@ urlpatterns = [
     path('', include('delegaciones_app.urls')),
     path('gestion/', include('gestion_app.urls')),
     path('beneficiarios/', include('beneficiarios_app.urls')),
+    # Evaluación Sumativa 4: API RESTful con JWT y Swagger (docs/API_REST.md).
+    path('api/', include('api.urls')),
     path('login/', auth_views.LoginView.as_view(template_name='registration/login.html', redirect_authenticated_user=True, authentication_form=FormularioIngreso), name='login'),
     path('cuenta/cambiar-contrasena/', CambiarContrasena.as_view(), name='cambiar_contrasena'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),

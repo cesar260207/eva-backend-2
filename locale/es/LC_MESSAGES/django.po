@@ -1,0 +1,23 @@
+# Traducciones propias del SGR.
+#
+# Django REST Framework trae su propia traducción al español y reemplazaba algunos mensajes de Django en toda la
+# aplicación web (por ejemplo, «Este campo es obligatorio.» pasaba a «Este campo es requerido.»). LOCALE_PATHS tiene
+# prioridad sobre las traducciones de las apps, así que aquí se fijan los textos originales de Django.
+# Después de editar este archivo: python scripts/compilar_traducciones.py
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "This field is required."
+msgstr "Este campo es obligatorio."
+
+msgid "No file was submitted."
+msgstr "No se ha enviado ningún fichero"
+
+msgid "The submitted file is empty."
+msgstr "El fichero enviado está vacío."
+
+msgid "Upload a valid image. The file you uploaded was either not an image or a corrupted image."
+msgstr "Envíe una imagen válida. El fichero que ha enviado no era una imagen o se trataba de una imagen corrupta."
+
+msgid "Value must be valid JSON."
+msgstr "El valor debe ser un objeto JSON válido."
