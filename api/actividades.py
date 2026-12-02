@@ -19,7 +19,7 @@ from delegaciones_app.views import MENSAJE_SOLO_AUTOR, _actividades_autorizadas,
 
 from .base import RecursoBase, ValidacionDelModeloMixin
 
-TAG = 'Integrante 1 · Actividades'
+TAG = 'Actividades'
 
 
 # ---------------------------------------------------------------- Mantenedor 1: Catálogo

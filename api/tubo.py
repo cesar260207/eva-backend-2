@@ -21,7 +21,7 @@ from delegaciones_app.views import MENSAJE_SOLO_RESPONSABLE, MENSAJE_TAREA_CERRA
 
 from .base import AlcancePorDelegacionMixin, RecursoBase, ValidacionDelModeloMixin
 
-TAG = 'Integrante 2 · Tubo de trabajo'
+TAG = 'Tubo de trabajo'
 
 
 # ---------------------------------------------------------------- Mantenedor 1: Vecinos
