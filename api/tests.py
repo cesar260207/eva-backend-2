@@ -313,6 +313,12 @@ class Integrante3TerritorioTests(BaseAPI):
         self.assertEqual(api.patch(f'/api/v1/territorios/{pk}/', {'descripcion': 'Sector alto'}, format='json').status_code, 200)
         self.assertEqual(api.delete(f'/api/v1/territorios/{pk}/').status_code, 200)
 
+    def test_no_crea_territorio_en_delegacion_desactivada(self):
+        Delegacion.objects.filter(pk=self.rural.pk).update(estado=False)
+        respuesta = self.como(self.admin).post('/api/v1/territorios/', {'nombre': 'Sector Alto', 'delegacion': self.rural.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertFalse(Territorio.objects.filter(nombre='Sector Alto').exists())
+
     def test_crear_hito_con_responsables_en_una_transaccion(self):
         apoyo = crear_funcionario('apoyo-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
         datos = {'nombre': 'Operativo de poda', 'delegacion': self.centro.pk, 'territorio': self.territorio.pk, 'fecha_programada': '2026-09-20',
