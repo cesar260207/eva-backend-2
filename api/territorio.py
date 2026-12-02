@@ -18,7 +18,7 @@ from delegaciones_app.models import Delegacion, Funcionario, Hito, ResponsableHi
 
 from .base import AlcancePorDelegacionMixin, RecursoBase, ValidacionDelModeloMixin, es_administrador
 
-TAG = 'Integrante 3 · Territorio'
+TAG = 'Territorio'
 
 
 # ---------------------------------------------------------------- Mantenedor 1: Delegaciones

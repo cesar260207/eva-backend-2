@@ -300,9 +300,9 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_SETTINGS': {'persistAuthorization': True, 'displayRequestDuration': True},
     'TAGS': [
         {'name': 'Autenticación', 'description': 'Obtención, renovación, verificación y revocación de tokens JWT.'},
-        {'name': 'Integrante 1 · Actividades', 'description': 'Mantenedores Catálogo e Ítems medibles; transacción Registro de actividades.'},
-        {'name': 'Integrante 2 · Tubo de trabajo', 'description': 'Mantenedores Vecinos y Organizaciones; transacción Tareas del tubo de trabajo.'},
-        {'name': 'Integrante 3 · Territorio', 'description': 'Mantenedores Delegaciones y Territorios; transacción Hitos con responsables.'},
-        {'name': 'Integrante 4 · Personas', 'description': 'Mantenedores Funcionarios y Períodos; transacción Ausencias.'},
+        {'name': 'Actividades', 'description': 'Mantenedores Catálogo e Ítems medibles; transacción Registro de actividades.'},
+        {'name': 'Tubo de trabajo', 'description': 'Mantenedores Vecinos y Organizaciones; transacción Tareas del tubo de trabajo.'},
+        {'name': 'Territorio', 'description': 'Mantenedores Delegaciones y Territorios; transacción Hitos con responsables.'},
+        {'name': 'Personas', 'description': 'Mantenedores Funcionarios y Períodos; transacción Ausencias.'},
     ],
 }

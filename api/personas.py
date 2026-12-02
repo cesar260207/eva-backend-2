@@ -24,7 +24,7 @@ from delegaciones_app.permisos import PERFILES, funcionario_de
 
 from .base import AlcancePorDelegacionMixin, RecursoBase, ValidacionDelModeloMixin
 
-TAG = 'Integrante 4 · Personas'
+TAG = 'Personas'
 
 
 # ---------------------------------------------------------------- Mantenedor 1: Funcionarios
