@@ -600,15 +600,32 @@ class IngresoAlTuboTests(EscenarioBase, TestCase):
         datos.update(extra)
         return datos
 
-    def test_una_actividad_marcada_ingresa_al_tubo(self):
-        """CP-EVA-048 CU-01 Ingresar actividad al Tubo (RF-059, RF-020). Se crea la tarea vinculada con los datos ya ingresados."""
+    def test_el_profesional_no_ve_la_casilla_ni_ingresa_al_tubo(self):
+        """CP-EVA-048 CU-01 Ingresar actividad al Tubo (RF-059, RF-020). El Profesional no ve la casilla y, aunque la envíe, no se crea tarea.
+
+        Reemplaza a test_una_actividad_marcada_ingresa_al_tubo: antes cualquier perfil marcaba «Ingresar al Tubo» al
+        registrar; ahora lo deciden Administrador, Coordinador o Delegado, al registrar o al aprobar, y el Profesional no.
+        """
+        self.assertNotContains(self.client.get(reverse('actividad_nueva')), 'name="ingresar_al_tubo"')
         self.client.post(reverse('actividad_nueva'), self._datos_actividad(ingresar_al_tubo='on', plazo_tubo='2026-09-20'))
-        actividad = Actividad.objects.get(solicitud_problema='Luminaria apagada')
-        tarea = actividad.compromiso
-        self.assertIsNotNone(tarea)
-        self.assertEqual((tarea.solicitante, tarea.solicitante_telefono, tarea.fecha_comprometida, tarea.funcionario_responsable),
-                         ('Ana Rojas', '912345678', date(2026, 9, 20), self.autor))
-        self.assertEqual(tarea.historial.count(), 1)
+        self.assertIsNone(Actividad.objects.get(solicitud_problema='Luminaria apagada').compromiso)
+        self.assertFalse(Compromiso.objects.exists())
+
+    def test_el_delegado_y_el_administrador_ingresan_al_registrar(self):
+        """CP-EVA-070 CU-01 Ingresar actividad al Tubo (RF-059, RF-020). Delegado y Administrador ven la casilla y, marcada, se crea la tarea vinculada."""
+        administrador = crear_funcionario('admin-tubo', 'administrador', cargo=self.cargo, delegacion=self.centro)
+        for usuario in (self.usuario_verificador, administrador):
+            with self.subTest(usuario=usuario.username):
+                self.client.force_login(usuario)
+                self.assertContains(self.client.get(reverse('actividad_nueva')), 'name="ingresar_al_tubo"')
+                problema = f'Luminaria apagada {usuario.username}'
+                self.client.post(reverse('actividad_nueva'), self._datos_actividad(
+                    solicitud_problema=problema, ingresar_al_tubo='on', plazo_tubo='2026-09-20'))
+                tarea = Actividad.objects.get(solicitud_problema=problema).compromiso
+                self.assertIsNotNone(tarea)
+                self.assertEqual((tarea.solicitante, tarea.solicitante_telefono, tarea.fecha_comprometida, tarea.funcionario_responsable),
+                                 ('Ana Rojas', '912345678', date(2026, 9, 20), usuario.funcionario))
+                self.assertEqual(tarea.historial.get().autor, usuario.funcionario)
 
     def test_una_actividad_sin_marcar_no_ingresa_al_tubo(self):
         """CP-EVA-049 CU-01 Ingresar actividad al Tubo (RF-059). Sin marcar, no se crea ninguna tarea."""
@@ -646,6 +663,87 @@ class IngresoAlTuboTests(EscenarioBase, TestCase):
         self.client.force_login(self.usuario_autor)
         self.client.post(reverse('caso_social_editar', args=[caso.pk]), {'nombre_usuario': 'Ana María', 'telefono_usuario': '912345678', 'etapa': 1, 'tipo': 'pgu'})
         self.assertEqual(CasoSocial.objects.get(pk=caso.pk).nombre_usuario, 'Ana María')
+
+
+class IngresoAlTuboAlAprobarTests(EscenarioBase, TestCase):
+    """Quien aprueba una actividad (Administrador, Coordinador o Delegado) decide si ingresa al Tubo."""
+
+    def setUp(self):
+        self.crear_escenario()
+        fijar_hoy(self, FECHA_HOY)
+        self.actividad = self.nueva_actividad(contacto_nombre='Ana Rojas', contacto_telefono='912345678')
+        self.nueva_evidencia(self.actividad)
+        self.detalle = reverse('actividad_detalle', args=[self.actividad.codigo_verificador])
+
+    def _revisar(self, decision, actividad=None, **datos):
+        self.client.force_login(self.usuario_verificador)
+        codigo = (actividad or self.actividad).codigo_verificador
+        return self.client.post(reverse('revisar_actividad', args=[codigo, decision]), datos, follow=True)
+
+    def test_aprobar_con_la_casilla_crea_la_tarea_del_autor(self):
+        """CP-EVA-071 CU-07 Ingresar actividad al Tubo al aprobar (RF-059, RF-020). La tarea queda a cargo del autor, con el plazo y el revisor en el historial."""
+        plazo = timezone.localdate() + timedelta(days=10)
+        respuesta = self._revisar('aprobar', ingresar_al_tubo='on', plazo_tubo=plazo.isoformat())
+        self.actividad.refresh_from_db()
+        tarea = self.actividad.compromiso
+        self.assertEqual(self.actividad.estado, 'aprobada')
+        self.assertIsNotNone(tarea)
+        self.assertEqual((tarea.funcionario_responsable, tarea.fecha_comprometida, tarea.solicitante, tarea.delegacion),
+                         (self.autor, plazo, 'Ana Rojas', self.centro))
+        self.assertEqual(tarea.historial.get().autor, self.verificador)
+        self.assertContains(respuesta, f'Ingresó al Tubo con el folio {tarea.folio}')
+        auditoria = Auditoria.objects.get(evento='aprobar', identificador_registro=self.actividad.codigo_verificador)
+        self.assertEqual(auditoria.funcionario, self.verificador)
+        self.assertIn(tarea.folio, auditoria.valor_nuevo)
+
+    def test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea(self):
+        """CP-EVA-072 CU-07 Ingresar actividad al Tubo al aprobar (RF-059). Sin marcar no se crea tarea; al rechazar la casilla se ignora."""
+        self._revisar('aprobar')
+        self.actividad.refresh_from_db()
+        self.assertEqual((self.actividad.estado, self.actividad.compromiso), ('aprobada', None))
+        otra = self.nueva_actividad(solicitud_problema='Otra solicitud')
+        self.nueva_evidencia(otra)
+        self._revisar('rechazar', otra, observacion='La foto no corresponde.', ingresar_al_tubo='on')
+        otra.refresh_from_db()
+        self.assertEqual((otra.estado, otra.compromiso), ('rechazada', None))
+        self.assertFalse(Compromiso.objects.exists())
+
+    def test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea(self):
+        """CP-EVA-073 CU-07 Ingresar actividad al Tubo al aprobar (RF-059). La casilla aparece solo sin tarea vinculada y no se crea una segunda."""
+        self.client.force_login(self.usuario_verificador)
+        ayuda = 'Si la apruebas, se crea una tarea en el Tubo de la delegación para hacerle seguimiento.'
+        self.assertContains(self.client.get(self.detalle), ayuda)
+        tarea = self.nuevo_compromiso()
+        Actividad.objects.filter(pk=self.actividad.pk).update(compromiso=tarea)
+        self.assertNotContains(self.client.get(self.detalle), ayuda)
+        self._revisar('aprobar', ingresar_al_tubo='on')
+        self.actividad.refresh_from_db()
+        self.assertEqual((self.actividad.estado, self.actividad.compromiso), ('aprobada', tarea))
+        self.assertEqual(Compromiso.objects.count(), 1)
+
+    def test_un_plazo_anterior_a_hoy_no_aprueba(self):
+        """CP-EVA-074 CU-07 Ingresar actividad al Tubo al aprobar (RF-059). Un plazo anterior a hoy da error: no se aprueba ni se crea tarea."""
+        ayer = timezone.localdate() - timedelta(days=1)
+        respuesta = self._revisar('aprobar', ingresar_al_tubo='on', plazo_tubo=ayer.isoformat())
+        self.assertContains(respuesta, 'El plazo comprometido en el Tubo no puede ser anterior a hoy.')
+        self.actividad.refresh_from_db()
+        self.assertEqual(self.actividad.estado, 'pendiente')
+        self.assertFalse(Validacion.objects.exists())
+        self.assertFalse(Compromiso.objects.exists())
+
+    def test_puede_ingresar_al_tubo_segun_el_perfil(self):
+        """CP-EVA-075 CU-26 Perfiles y permisos (RF-002, RF-059). Ingresan al Tubo Administrador, Coordinador y Delegado; el Profesional no."""
+        from .permisos import puede_ingresar_al_tubo
+        perfiles = {
+            'Administrador': crear_funcionario('admin-perfil-tubo', 'administrador', cargo=self.cargo),
+            'Coordinador': crear_funcionario('coord-perfil-tubo', 'coordinador', cargo=self.cargo),
+            'Delegado': self.usuario_verificador,
+            'Profesional': self.usuario_autor,
+        }
+        for perfil, usuario in perfiles.items():
+            with self.subTest(perfil=perfil):
+                self.assertTrue(usuario.groups.filter(name=perfil).exists())
+                self.assertEqual(puede_ingresar_al_tubo(usuario), perfil != 'Profesional')
 
 
 class DashboardTests(EscenarioBase, TestCase):

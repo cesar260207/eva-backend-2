@@ -71,7 +71,7 @@ Generado con `python manage.py protocolo_pruebas` el 24-11-2026. No se edita a m
 | CP-20 | Tubo de cartas | REQ-07 | Alta | Funcional positiva | Profesional | Aprobado | DEF-02, DEF-06 |
 | CP-21 | Permisos del Tubo | REQ-07 | Alta | Permisos | Profesional compañero, responsable y Coordinador | Aprobado | DEF-04, DEF-05 |
 | CP-22 | Filtros del Tubo y RUT válido | REQ-09 | Media | Validación / filtros | Profesional | Aprobado | - |
-| CP-23 | Actividad y gestión social ingresan o no al Tubo | REQ-04 | Alta | Funcional positiva | Profesional | Aprobado | DEF-03 |
+| CP-23 | Actividad y gestión social ingresan o no al Tubo | REQ-04 | Alta | Funcional positiva | Delegado o Administrador (registro y aprobación) y Profesional | Aprobado | DEF-03 |
 | CP-24 | Autocompletado desde el registro de vecinos | REQ-09 | Media | Funcional positiva y negativa | Profesional | Aprobado | - |
 | CP-25 | Vecinos: RUT, unicidad y ámbito | REQ-03 | Alta | Validación / permisos | Coordinador y Delegado | Aprobado | - |
 | CP-26 | Membresía y dirigencia en juntas de vecinos | REQ-03 | Alta | Validación | Coordinador o Delegado | Aprobado | - |
@@ -602,16 +602,16 @@ Generado con `python manage.py protocolo_pruebas` el 24-11-2026. No se edita a m
 | Requerimiento asociado | REQ-04: Actividades, gestiones sociales y evidencias; ingreso opcional al Tubo (RF-009, RF-012, RF-015, RF-059) |
 | Prioridad | Alta |
 | Tipo de prueba | Funcional positiva (automatizada) |
-| Precondiciones | Período abierto, ítem del cargo. |
-| Perfil de usuario | Profesional |
-| Datos de prueba | Actividad con «Ingresar al Tubo» y sin marcar; gestión social igual. |
-| Pasos | 1. Registrar una actividad marcando «Ingresar al Tubo» con plazo. 2. Registrar otra sin marcar. 3. Repetir con gestiones sociales. |
-| Resultado esperado | Marcadas: se crea una tarea vinculada con nombre, teléfono, plazo y responsable; sin marcar no se crea tarea. |
-| Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
+| Precondiciones | Período abierto, ítem del cargo; actividad de un Profesional con evidencia pendiente. |
+| Perfil de usuario | Delegado o Administrador (registro y aprobación) y Profesional |
+| Datos de prueba | Actividad con «Ingresar al Tubo» y sin marcar, al registrar y al aprobar; plazo anterior a hoy; gestión social igual. |
+| Pasos | 1. Como Profesional, registrar una actividad: la casilla «Ingresar al Tubo» no aparece. 2. Como Delegado o Administrador, registrar una actividad marcando «Ingresar al Tubo» con plazo. 3. Como Delegado, aprobar la actividad del Profesional marcando «Ingresar al Tubo»; repetir sin marcar, al rechazar y con un plazo anterior a hoy. 4. Repetir con gestiones sociales. |
+| Resultado esperado | El Profesional no ve la casilla y no crea tareas aunque la envíe. Marcada por Administrador, Coordinador o Delegado, se crea una tarea vinculada con nombre, teléfono y plazo, a cargo del autor de la actividad; al aprobar, el revisor queda en el historial y la auditoría guarda el folio. Sin marcar, al rechazar, con tarea ya vinculada o con plazo anterior a hoy no se crea tarea. |
+| Resultado obtenido | Coincide con lo esperado: 9 de 9 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 24-11-2026 |
-| Evidencia | test_evaluacion3.IngresoAlTuboTests.test_una_actividad_marcada_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo |
+| Fecha de ejecución | 03-12-2026 |
+| Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_no_ve_la_casilla_ni_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo |
 | Defecto asociado | DEF-03 |
 | Corrección | actividad_form.html: subtipo en «Qué se hizo»; hito, ingreso y plazo del Tubo en «Vinculación». |
 | Reejecución | DEF-03: Aprobado |

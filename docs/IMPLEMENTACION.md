@@ -123,7 +123,7 @@ en los modelos y en módulos de servicio; las vistas solo coordinan permisos, fo
 | `delegaciones_app/permisos.py` | Perfiles (grupos con permisos) y roles (alcance por delegación). |
 | `delegaciones_app/cuentas.py`, `middleware.py` | Recuperación, contraseña temporal, cambio obligatorio y bloqueo por intentos. |
 | `delegaciones_app/crud.py` | 17 mantenedores genéricos con ámbito por delegación y auditoría. |
-| `delegaciones_app/tubo.py` | Ingreso opcional de actividades y gestiones sociales al Tubo. |
+| `delegaciones_app/tubo.py` | Ingreso opcional de actividades y gestiones sociales al Tubo. Una actividad la ingresan Administrador, Coordinador o Delegado, al registrarla o al aprobarla; el Profesional no. |
 | `delegaciones_app/views.py` | Actividades, evidencias, revisión, Tubo de trabajo y de cartas, gestiones sociales, búsqueda de vecinos. |
 | `delegaciones_app/rut.py` | Normalización y validación de RUT (módulo 11). |
 | `gestion_app/views.py`, `graficos.py` | Paneles por perfil, dashboard con gráficos, semáforo, resumen, informes. |

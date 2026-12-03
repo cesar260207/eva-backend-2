@@ -18,7 +18,8 @@ from .models import Actividad, Ajuste, Auditoria, Ausencia, CasoSocial, Comentar
 from .rut import es_rut_valido, normalizar_rut
 from .tubo import ingresar_actividad, ingresar_caso_social
 from .permisos import (
-    ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad, puede_revisar,
+    ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad,
+    puede_ingresar_al_tubo, puede_revisar,
     puede_ver_todo, registrar_acceso_denegado, rol_requerido, tiene_rol,
 )
 
@@ -228,6 +229,8 @@ def actividad_nueva(request):
     if request.method == 'POST' and form.is_valid():
         datos = dict(form.cleaned_data)
         ingresar, plazo = datos.pop('ingresar_al_tubo', False), datos.pop('plazo_tubo', None)
+        # Doble control: el formulario ya quita la casilla al Profesional, y aquí se vuelve a exigir el permiso.
+        ingresar = ingresar and puede_ingresar_al_tubo(request.user)
         try:
             with transaction.atomic():
                 actividad = funcionario.registrar_actividad(datos)
@@ -288,7 +291,8 @@ def actividad_detalle(request, codigo):
         'puede_validar': puede_revisar(request.user) and not es_autor,
         'puede_anular': puede_revisar(request.user) and not es_autor and actividad.estado == 'aprobada' and actividad.item.periodo.estado != 'cerrado',
         'hay_pendientes': any(evidencia.estado_revision == 'pendiente' for evidencia in actividad.evidencias.all()),
-        'revision_form': RevisionForm(),
+        # La casilla «Ingresar al Tubo» de la revisión: solo para quien puede decidirlo y si aún no hay tarea vinculada.
+        'revision_form': RevisionForm(ingreso_al_tubo=puede_ingresar_al_tubo(request.user) and not actividad.compromiso_id),
         'puede_comentar': puede_comentar,
         'comentarios': actividad.comentarios.select_related('autor').order_by('creado') if ver_comentarios else None,
     })
@@ -341,7 +345,10 @@ def evidencia_archivo(request, codigo):
 @login_required
 def revisar_actividad(request, codigo, decision):
     """Aprueba o rechaza (con motivo): una Validacion por cada evidencia pendiente (RN-009). RevisionForm
-    valida la decisión y el motivo antes de tocar la base de datos."""
+    valida la decisión y el motivo antes de tocar la base de datos.
+
+    Al aprobar, quien puede ingresar actividades al Tubo decide además si la actividad ingresa: la tarea se crea en la
+    misma transacción, a cargo del autor de la actividad, con el revisor en su primer historial."""
     if request.method != 'POST' or decision not in DECISIONES:
         return redirect('actividad_detalle', codigo=codigo)
     if not puede_revisar(request.user):
@@ -360,25 +367,35 @@ def revisar_actividad(request, codigo, decision):
         return redirect('actividad_detalle', codigo=codigo)
     datos = request.POST.copy()
     datos['decision'] = decision
-    form = RevisionForm(datos)
+    puede_ingresar = puede_ingresar_al_tubo(request.user) and not actividad.compromiso_id
+    form = RevisionForm(datos, ingreso_al_tubo=puede_ingresar)
     if not form.is_valid():
         messages.error(request, ' '.join(error for errores in form.errors.values() for error in errores))
         return redirect('actividad_detalle', codigo=codigo)
     observacion = form.cleaned_data['observacion']
+    # Al rechazar o solicitar antecedentes la casilla se ignora; tampoco cuenta si ya hay una tarea vinculada.
+    ingresar = puede_ingresar and decision == 'aprobar' and form.cleaned_data['ingresar_al_tubo']
     estado_anterior = actividad.estado
+    tarea = None
     try:
         with transaction.atomic():
             for evidencia in pendientes:
                 getattr(Validacion(evidencia=evidencia, funcionario_verificador=verificador), DECISIONES[decision])(observacion)
+            # El bloqueo de las actividades aprobadas está en las vistas de modificación (_bloqueo_actividad), no en el
+            # modelo: vincular la tarea a la actividad recién aprobada no choca con él. Si algo falla, no se aprueba nada.
+            if ingresar:
+                tarea = ingresar_actividad(actividad, actividad.funcionario_autor, form.cleaned_data['plazo_tubo'], autor_historial=verificador)
             actividad.actualizar_indicadores()
             Auditoria.registrar_evento(
                 request.user, decision, 'Actividad', actividad.codigo_verificador,
-                {'estado': estado_anterior}, {'estado': actividad.estado, 'observacion': observacion},
+                {'estado': estado_anterior},
+                {'estado': actividad.estado, 'observacion': observacion, **({'tubo': tarea.folio} if tarea else {})},
             )
     except ValidationError as error:
         messages.error(request, ' '.join(error.messages))
         return redirect('actividad_detalle', codigo=codigo)
-    messages.success(request, f'Actividad {actividad.codigo_verificador}: {actividad.get_estado_display()}.')
+    extra = f' Ingresó al Tubo con el folio {tarea.folio}.' if tarea else ''
+    messages.success(request, f'Actividad {actividad.codigo_verificador}: {actividad.get_estado_display()}.{extra}')
     return redirect('actividad_detalle', codigo=codigo)
 
 

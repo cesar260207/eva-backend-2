@@ -294,6 +294,10 @@ responde con un mensaje de éxito o de error.
   guardó antes.
 - **Qué guarda:** la actividad con un código verificador único e inmutable (`EVD-fecha-sufijo`) y el
   evento `crear` en la auditoría. Luego lleva a «Subir evidencia».
+- **Ingreso al Tubo:** la casilla «Ingresar al Tubo de seguimiento» (con su plazo) aparece solo para
+  Administrador, Coordinador y Delegado (`permisos.puede_ingresar_al_tubo`); marcada, crea una tarea en el
+  Tubo vinculada a la actividad. El Profesional no la ve y, aunque envíe el campo, no se crea la tarea: su
+  actividad ingresa al Tubo si quien la aprueba lo decide. Vincular una tarea que ya existe sigue abierto a todos.
 - **Después:** el autor o la coordinación la modifican mientras no esté aprobada ni su período esté
   cerrado. Eliminarla es una operación crítica: exige el permiso `delete_actividad` (Coordinador y
   Administrador) y una confirmación que avisa cuántas evidencias se borran con ella.
@@ -308,6 +312,11 @@ responde con un mensaje de éxito o de error.
 - **Qué guarda:** una `Validacion` por cada evidencia pendiente, el nuevo estado de la actividad, el
   recálculo de los indicadores de las metas y el evento `aprobar` o `rechazar` en la auditoría. Si se
   rechaza, el autor corrige y la actividad vuelve a revisión.
+- **Ingreso al Tubo al aprobar:** si la actividad no tiene tarea vinculada, quien revisa con perfil
+  Administrador, Coordinador o Delegado puede marcar «Ingresar al Tubo de seguimiento» y su plazo (no anterior
+  a hoy; vacío, 14 días). Al aprobar se crea la tarea en la misma transacción, a cargo del autor de la
+  actividad, con el revisor en el primer historial y el folio en la auditoría. Al rechazar o pedir
+  antecedentes la casilla se ignora.
 - **Anulación:** una aprobación se anula con motivo (vista `anular_actividad`): la actividad deja de sumar
   al avance y la validación original queda en el historial.
 

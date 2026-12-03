@@ -1,8 +1,9 @@
 """Ingreso opcional de actividades y gestiones sociales al Tubo de seguimiento (Evaluación 3).
 
-Una actividad o una gestión social puede ingresar o no al Tubo. Si ingresa, se crea una tarea (Compromiso) en la
-delegación de quien la registra, a su cargo, con los datos de contacto ya ingresados (campos autocompletados), y el
-registro queda vinculado a esa tarea. Desde ahí la tarea sigue el flujo normal del Tubo con su historial.
+Una actividad o una gestión social puede ingresar o no al Tubo. Una actividad la ingresan Administrador, Coordinador o
+Delegado (permisos.puede_ingresar_al_tubo), al registrarla o al aprobarla; el Profesional no. Si ingresa, se crea una
+tarea (Compromiso) en la delegación del registro, a cargo de quien lo registró, con los datos de contacto ya ingresados
+(campos autocompletados), y el registro queda vinculado a esa tarea. Desde ahí la tarea sigue el flujo normal del Tubo con su historial.
 """
 from datetime import timedelta
 
@@ -19,8 +20,13 @@ def _texto(valor, por_defecto):
     return (valor or '').strip() or por_defecto
 
 
-def crear_tarea(*, funcionario, delegacion, solicitante, telefono, descripcion, fecha_base, plazo=None, interna=False, territorio='', rut='', vecino=None):
-    """Crea la tarea del Tubo y su primer historial. La valida como cualquier otra tarea (full_clean)."""
+def crear_tarea(*, funcionario, delegacion, solicitante, telefono, descripcion, fecha_base, plazo=None, interna=False, territorio='', rut='', vecino=None,
+                autor_historial=None):
+    """Crea la tarea del Tubo y su primer historial. La valida como cualquier otra tarea (full_clean).
+
+    El responsable es `funcionario`; el primer historial lo firma `autor_historial` (quien decidió el ingreso, por
+    ejemplo el revisor que aprueba la actividad) o, si no se indica, el mismo responsable.
+    """
     if delegacion is None:
         raise ValidationError('Para ingresar al Tubo, el registro necesita una delegación.')
     tarea = Compromiso(
@@ -35,17 +41,21 @@ def crear_tarea(*, funcionario, delegacion, solicitante, telefono, descripcion, 
     tarea.folio = Compromiso.generar_folio('solicitud')
     tarea.full_clean()
     tarea.save()
-    tarea.registrar_historial(funcionario, '', 'Ingreso al Tubo desde un registro')
+    tarea.registrar_historial(autor_historial or funcionario, '', 'Ingreso al Tubo desde un registro')
     return tarea
 
 
-def ingresar_actividad(actividad, funcionario, plazo=None):
-    """Crea la tarea del Tubo para una actividad recién registrada y la vincula."""
+def ingresar_actividad(actividad, funcionario, plazo=None, autor_historial=None):
+    """Crea la tarea del Tubo para una actividad y la vincula: al registrarla o al aprobarla en la revisión.
+
+    `funcionario` es el responsable de la tarea (el autor de la actividad, que hace el seguimiento en terreno);
+    `autor_historial`, quien decidió el ingreso, si es otra persona.
+    """
     tarea = crear_tarea(
         funcionario=funcionario, delegacion=actividad.delegacion, solicitante=actividad.contacto_nombre,
         telefono=actividad.contacto_telefono, descripcion=actividad.solicitud_problema,
         fecha_base=timezone.localtime(actividad.fecha).date(), plazo=plazo, interna=actividad.gestion_interna,
-        territorio=actividad.lugar,
+        territorio=actividad.lugar, autor_historial=autor_historial,
     )
     actividad.compromiso = tarea
     actividad.save(update_fields=['compromiso', 'actualizada'])

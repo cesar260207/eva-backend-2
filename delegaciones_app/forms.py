@@ -15,7 +15,7 @@ from .cuentas import generar_contrasena_temporal
 from .rut import normalizar_rut
 from .permisos import (
     ADMINISTRADOR, COORDINADOR, DELEGADO, PERFIL_ADMINISTRADOR, PERFIL_DELEGADO, PERFIL_FUNCIONARIO, PERFILES, ROLES_DEL_SISTEMA, ROLES_RETIRADOS, asignar_perfil,
-    funcionario_de, perfil_sugerido, puede_ver_todo,
+    funcionario_de, perfil_sugerido, puede_ingresar_al_tubo, puede_ver_todo,
 )
 
 
@@ -384,8 +384,10 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
         self.fields['fecha'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M']
         if not self.instance.pk:
             self.fields['fecha'].initial = timezone.localtime().replace(second=0, microsecond=0)
-        else:
-            # Ingresar al Tubo es una decisión del registro; al modificar, la tarea ya vinculada se mantiene.
+        # Ingresar al Tubo es una decisión del registro y solo la toman Administrador, Coordinador y Delegado: el
+        # Profesional no ve la casilla y, aunque la envíe, no llega a cleaned_data. Al modificar, la tarea ya
+        # vinculada se mantiene.
+        if self.instance.pk or not (user and puede_ingresar_al_tubo(user)):
             del self.fields['ingresar_al_tubo']
             del self.fields['plazo_tubo']
 
@@ -467,9 +469,29 @@ class RevisionForm(FormularioBootstrap, forms.Form):
         label='Motivo u observación', required=False, max_length=1000,
         widget=forms.Textarea(attrs={'class': 'mb-3', 'rows': 2, 'placeholder': 'Obligatorio para rechazar o solicitar más antecedentes'}),
     )
+    # Solo cuentan al aprobar. La vista los quita (ingreso_al_tubo=False) si el revisor no puede ingresar actividades
+    # al Tubo o si la actividad ya tiene una tarea vinculada.
+    ingresar_al_tubo = forms.BooleanField(
+        required=False, label='Ingresar al Tubo de seguimiento',
+        help_text='Si la apruebas, se crea una tarea en el Tubo de la delegación para hacerle seguimiento.',
+    )
+    plazo_tubo = forms.DateField(
+        required=False, label='Plazo comprometido en el Tubo', widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text='Si lo dejas vacío, el plazo es 14 días después de la fecha de la actividad.',
+    )
+
+    def __init__(self, *args, ingreso_al_tubo=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sin el permiso de ingresar al Tubo (o con la tarea ya vinculada), la casilla no existe para el formulario.
+        if not ingreso_al_tubo:
+            del self.fields['ingresar_al_tubo']
+            del self.fields['plazo_tubo']
 
     def clean(self):
         cleaned_data = super().clean()
+        plazo = cleaned_data.get('plazo_tubo')
+        if cleaned_data.get('decision') == 'aprobar' and cleaned_data.get('ingresar_al_tubo') and plazo and plazo < timezone.localdate():
+            self.add_error('plazo_tubo', 'El plazo comprometido en el Tubo no puede ser anterior a hoy.')
         if cleaned_data.get('decision') == 'rechazar' and not cleaned_data.get('observacion'):
             self.add_error('observacion', self.MENSAJE_SIN_MOTIVO)
         if cleaned_data.get('decision') == 'antecedentes' and not cleaned_data.get('observacion'):
