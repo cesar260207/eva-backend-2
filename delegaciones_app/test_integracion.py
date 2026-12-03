@@ -1485,7 +1485,8 @@ class CompromisoVistasTests(BaseOperacion):
 		datos = {
 			'delegacion': self.centro.pk, 'funcionario_responsable': self.funcionario.funcionario.pk, 'origen': 'externo',
 			'solicitante': 'Organizacion demo', 'territorio': 'Centro', 'eje': 'Seguridad', 'descripcion': 'Compromiso de prueba',
-			'fecha_comprometida': '2026-09-30', 'area_apoyo': '', 'item': '', 'estado': 'pendiente', 'observacion': '',
+			# El plazo no puede ser anterior a hoy (CompromisoForm.clean_fecha_comprometida): se fija relativo a la fecha actual.
+			'fecha_comprometida': (timezone.localdate() + timedelta(days=30)).isoformat(), 'area_apoyo': '', 'item': '', 'estado': 'pendiente', 'observacion': '',
 		}
 		datos.update(cambios)
 		return datos

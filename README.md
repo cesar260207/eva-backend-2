@@ -326,6 +326,9 @@ responde con un mensaje de éxito o de error.
   y funcionario, para su delegación y a su cargo (`permisos.ROLES_CREAN_TAREAS`).
 - **Dónde:** `/agenda/`, botón «+ Agregar al tubo de trabajo» (vista `compromiso_nuevo`, formulario
   `CompromisoForm`).
+- **Plazo:** no puede ser anterior a hoy, igual que en la gestión social y al aprobar una actividad. Al
+  modificar una tarea ya vencida se corrigen sus otros datos sin cambiar el plazo; un plazo nuevo tampoco
+  puede ser pasado.
 - **Qué guarda:** la tarea con un folio único (`AGR-fecha-sufijo`), su primera línea de historial
   («Creación de la tarea») y el evento `crear` en la auditoría.
 - **Cambios de estado:** Ingresada, Pendiente, En proceso y Realizada, solo por transiciones permitidas

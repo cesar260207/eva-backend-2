@@ -551,6 +551,15 @@ class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm)
             return self.instance.tipo
         return self.cleaned_data.get('tipo') or 'solicitud'
 
+    def clean_fecha_comprometida(self):
+        # Igual que en la gestión social y en la aprobación de una actividad: una tarea no nace vencida. Al modificar,
+        # el plazo solo se valida si cambia, para poder corregir otros datos de una tarea que ya venció.
+        plazo = self.cleaned_data.get('fecha_comprometida')
+        cambia = not self.instance.pk or plazo != self.instance.fecha_comprometida
+        if plazo and cambia and plazo < timezone.localdate():
+            raise ValidationError('El plazo no puede ser anterior a hoy.')
+        return plazo
+
     def clean(self):
         cleaned_data = super().clean()
         delegacion, responsable = cleaned_data.get('delegacion'), cleaned_data.get('funcionario_responsable')
