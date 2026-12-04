@@ -1509,15 +1509,16 @@ class CompromisoVistasTests(BaseOperacion):
 		self.assertIn('funcionario_responsable', respuesta.context['form'].errors)
 
 	def test_cambio_de_estado_queda_en_el_historial_y_en_la_auditoria(self):
+		# El responsable (Profesional) la avanza a «En proceso»; «Realizada» la confirma el Delegado.
 		compromiso = self._compromiso()
 		self.client.force_login(self.funcionario)
-		self.client.post(reverse('compromiso_estado', args=[compromiso.pk, 'realizado']))
+		self.client.post(reverse('compromiso_estado', args=[compromiso.pk, 'proceso']))
 		compromiso.refresh_from_db()
-		self.assertEqual(compromiso.estado, 'realizado')
+		self.assertEqual(compromiso.estado, 'proceso')
 		registro = compromiso.historial.get()
-		self.assertEqual((registro.estado_anterior, registro.estado_nuevo), ('ingresado', 'realizado'))
+		self.assertEqual((registro.estado_anterior, registro.estado_nuevo), ('ingresado', 'proceso'))
 		auditoria = Auditoria.objects.get(evento='cambio_estado', identificador_registro=compromiso.folio)
-		self.assertEqual((auditoria.valor_anterior, auditoria.valor_nuevo), ('ingresado', 'realizado'))
+		self.assertEqual((auditoria.valor_anterior, auditoria.valor_nuevo), ('ingresado', 'proceso'))
 
 	def test_solo_el_responsable_o_la_coordinacion_modifican_un_compromiso(self):
 		compromiso = self._compromiso()
@@ -1740,9 +1741,9 @@ class SeedDemoTests(TestCase):
 		esperadas = {
 			# Dos períodos: julio-septiembre 2026 y el trimestre de la fecha actual, cada uno con sus 5 parámetros.
 			'Delegacion': 6, 'Funcionario': 9, 'FuncionarioRol': 9, 'UsuarioMaestro': 1, 'Periodo': 2, 'ParametroVersionado': 10,
-			# Julio-septiembre: un ítem por cargo (delegados y Profesional). Trimestre actual: el ítem del Profesional
-			# y los 80 ítems de los 13 cargos de la matriz (data/matriz_cargos.json).
-			'ItemMedible': 83, 'Meta': 7, 'Catalogo': 5, 'Indicador': 7, 'Compromiso': 9, 'HistorialCompromiso': 9,
+			# Julio-septiembre: un ítem por cargo (delegados y Profesional). Trimestre actual: el ítem del Profesional,
+			# el de delegado.demo (con su meta) y los 80 ítems de los 13 cargos de la matriz (data/matriz_cargos.json).
+			'ItemMedible': 84, 'Meta': 8, 'Catalogo': 5, 'Indicador': 8, 'Compromiso': 9, 'HistorialCompromiso': 9,
 			'Actividad': 1, 'Evidencia': 1, 'Validacion': 1, 'MedicionDelegacion': 6,
 			# Ejemplos ficticios de las reglas de octubre.
 			'Organizacion': 7, 'Ajuste': 1, 'Ausencia': 1, 'CasoSocial': 1,
@@ -1811,7 +1812,7 @@ class SeedDemoTests(TestCase):
 		# En julio-septiembre se reutilizan la meta y el ítem migrados; el trimestre actual agrega los suyos.
 		self.assertEqual(Meta.objects.filter(funcionario=migrado, item__periodo=periodo).count(), 1)
 		self.assertEqual(ItemMedible.objects.filter(cargo=cargo, periodo=periodo).count(), 1)
-		self.assertEqual((Funcionario.objects.count(), Meta.objects.count(), Periodo.objects.count()), (9, 7, 2))
+		self.assertEqual((Funcionario.objects.count(), Meta.objects.count(), Periodo.objects.count()), (9, 8, 2))
 
 
 class AuditoriaTests(BaseOperacion):

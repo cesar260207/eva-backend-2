@@ -133,6 +133,17 @@ def puede_ingresar_al_tubo(user):
     return perfil_de(user) in PERFILES_INGRESAN_AL_TUBO
 
 
+# Marcar una tarea del Tubo como Realizada es una confirmación: la hacen los mismos perfiles que deciden el ingreso.
+# El Profesional avanza sus tareas hasta «En proceso» y el Delegado de su delegación (o la coordinación) confirma
+# que se resolvieron. Así el ítem «Soluciones de ingresos al tubo» (RF-050) no sube sin que nadie lo revise.
+PERFILES_CONFIRMAN_TAREAS = PERFILES_INGRESAN_AL_TUBO
+
+
+def puede_confirmar_tarea(user):
+    """Lleva una tarea del Tubo a «Realizada»: todos los perfiles menos el Profesional."""
+    return perfil_de(user) in PERFILES_CONFIRMAN_TAREAS
+
+
 def puede_revisar(user):
     """Aprueba, rechaza o anula evidencias: un rol revisor con el permiso de su perfil. El perfil Profesional
     no tiene ese permiso, así que nunca revisa aunque tenga asignado un rol revisor."""

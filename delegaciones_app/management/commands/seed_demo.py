@@ -113,7 +113,7 @@ class Command(BaseCommand):
         compromisos = self._compromisos(delegaciones, delegados)
         self._actividad_demo(delegaciones['Centro'], centro, delegado_centro, metas['Centro'].item, catalogo[('atencion', 'Solicitud ciudadana')])
         mediciones = self._mediciones(delegaciones)
-        trimestre = self._trimestre_actual(centro)
+        trimestre = self._trimestre_actual(centro, delegado_centro)
         self._organizaciones(delegaciones)
         if trimestre:
             self._ejemplos_de_octubre(trimestre, centro, delegado_centro, administrador)
@@ -176,8 +176,9 @@ class Command(BaseCommand):
         ParametroVersionado.objects.get_or_create(periodo=periodo, clave='valor_reclamo', defaults={'valor': '-30', 'descripcion': 'Porcentaje por reclamo aplicado.'})
         return periodo
 
-    def _trimestre_actual(self, profesional):
-        """Trimestre de la fecha actual con los cargos de la matriz, el ítem del Profesional y su meta de 2."""
+    def _trimestre_actual(self, profesional, delegado=None):
+        """Trimestre de la fecha actual con los cargos de la matriz, el ítem del Profesional y su meta de 2 y, para que
+        delegado.demo también tenga su ficha y su semáforo en el trimestre en curso, un ítem de su cargo con su meta."""
         hoy = timezone.localdate()
         primer_mes = 3 * ((hoy.month - 1) // 3) + 1
         ultimo_mes = primer_mes + 2
@@ -196,6 +197,13 @@ class Command(BaseCommand):
         Meta.objects.get_or_create(
             item=item, funcionario=profesional, defaults={'valor_objetivo': 2, 'unidad': 'actividades', 'ponderador': 100},
         )
+        if delegado is not None:
+            item_delegado = ItemMedible.objects.get_or_create(
+                nombre=ITEM, cargo=delegado.cargo, periodo=trimestre, defaults={'ponderacion': 100},
+            )[0]
+            Meta.objects.get_or_create(
+                item=item_delegado, funcionario=delegado, defaults={'valor_objetivo': 3, 'unidad': 'actividades', 'ponderador': 100},
+            )
         return trimestre
 
     def _organizaciones(self, delegaciones):

@@ -15,7 +15,7 @@ from .cuentas import generar_contrasena_temporal
 from .rut import normalizar_rut
 from .permisos import (
     ADMINISTRADOR, COORDINADOR, DELEGADO, PERFIL_ADMINISTRADOR, PERFIL_DELEGADO, PERFIL_FUNCIONARIO, PERFILES, ROLES_DEL_SISTEMA, ROLES_RETIRADOS, asignar_perfil,
-    funcionario_de, perfil_sugerido, puede_ingresar_al_tubo, puede_ver_todo,
+    funcionario_de, perfil_sugerido, puede_confirmar_tarea, puede_ingresar_al_tubo, puede_ver_todo,
 )
 
 
@@ -499,6 +499,20 @@ class RevisionForm(FormularioBootstrap, forms.Form):
         return cleaned_data
 
 
+class IngresoTuboForm(FormularioBootstrap, forms.Form):
+    """Ingreso al Tubo de una actividad ya aprobada que no se ingresó al registrarla ni al revisarla."""
+    plazo_tubo = forms.DateField(
+        required=False, label='Plazo comprometido en el Tubo', widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text='Si lo dejas vacío, el plazo es 14 días después de la fecha de la actividad o, si esa fecha ya pasó, 14 días desde hoy.',
+    )
+
+    def clean_plazo_tubo(self):
+        plazo = self.cleaned_data.get('plazo_tubo')
+        if plazo and plazo < timezone.localdate():
+            raise ValidationError('El plazo comprometido en el Tubo no puede ser anterior a hoy.')
+        return plazo
+
+
 class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -542,6 +556,9 @@ class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm)
             # El estado cambia con las acciones de la agenda, que dejan su historial; el tipo de registro no cambia.
             del self.fields['estado']
             self.fields['tipo'].disabled = True
+        elif not (user and puede_confirmar_tarea(user)):
+            # El Profesional no crea una tarea ya realizada: la confirma el Delegado o la coordinación.
+            self.fields['estado'].choices = [(valor, etiqueta) for valor, etiqueta in self.fields['estado'].choices if valor != 'realizado']
 
     def clean_solicitante_rut(self):
         return normalizar_rut(self.cleaned_data.get('solicitante_rut'))

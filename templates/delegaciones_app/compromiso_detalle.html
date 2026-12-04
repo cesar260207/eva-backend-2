@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ compromiso.folio }} | SGR{% endblock %}
+{% block content %}
+<a class="btn btn-sm btn-link px-0 mb-2" href="{{ url_lista }}">&larr; Volver al Tubo</a>
+<div class="page-header">
+    <div>
+        <div class="page-kicker">{% if compromiso.tipo == 'carta' %}Tubo de cartas{% else %}Tarea del Tubo de seguimiento{% endif %}</div>
+        <h1 class="page-title">{{ compromiso.folio }}</h1>
+        <p class="page-intro mb-0">{{ compromiso.descripcion }}</p>
+    </div>
+    <div class="acciones">
+        <span class="badge badge-soft fs-6">{{ compromiso.get_estado_display }}</span>
+        {% include 'includes/_semaforo_insignia.html' with estado=compromiso.estado_display estado_class=compromiso.estado_class %}
+        {% if puede_modificar %}<a class="btn btn-outline-sgr" href="{% url 'compromiso_editar' compromiso.pk %}">Modificar</a>{% endif %}
+        {% if puede_eliminar %}<a class="btn btn-outline-danger" href="{% url 'compromiso_eliminar' compromiso.pk %}">Eliminar</a>{% endif %}
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="row g-3">
+                <div class="col-md-6"><div class="section-label">Delegación</div><strong>{{ compromiso.delegacion }}</strong></div>
+                <div class="col-md-6"><div class="section-label">Responsable</div><strong>{{ compromiso.funcionario_responsable.nombre|default:'Sin responsable' }}</strong></div>
+                <div class="col-md-6"><div class="section-label">Ingreso</div><strong>{{ compromiso.fecha_ingreso|date:'d-m-Y' }}</strong></div>
+                <div class="col-md-6"><div class="section-label">Plazo</div><strong>{{ compromiso.fecha_comprometida|date:'d-m-Y' }}</strong></div>
+                <div class="col-md-6"><div class="section-label">Solicitante</div><strong>{{ compromiso.solicitante }}</strong>{% if compromiso.solicitante_telefono %}<div class="small text-muted">{{ compromiso.solicitante_telefono }}</div>{% endif %}</div>
+                <div class="col-md-6"><div class="section-label">Territorio</div><strong>{{ compromiso.territorio|default:'-' }}</strong></div>
+                {% if compromiso.item %}<div class="col-12"><div class="section-label">Ítem medible</div><strong>{{ compromiso.item.nombre }}</strong></div>{% endif %}
+                {% if actividades %}<div class="col-12"><div class="section-label">Actividad de origen</div>{% for actividad in actividades %}<div><a href="{% url 'actividad_detalle' actividad.codigo_verificador %}">{{ actividad.codigo_verificador }}</a> <span class="small text-muted">{{ actividad.solicitud_problema|truncatechars:60 }}</span></div>{% endfor %}</div>{% endif %}
+                <div class="col-12"><div class="section-label">Última observación</div><p class="mb-0">{{ compromiso.observacion|default:'Sin observaciones' }}</p></div>
+            </div>
+        </div>
+        {% if botones_estado %}
+        <div class="panel mt-4">
+            <div class="section-label mb-2">Cambiar estado</div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="volver" value="ficha">
+                <input class="form-control mb-3" name="observacion" placeholder="Observación del cambio (opcional)" aria-label="Observación del cambio de estado">
+                <div class="d-flex flex-wrap gap-2">{% for valor, etiqueta in botones_estado %}<button class="btn {% if valor == 'realizado' %}btn-sgr{% else %}btn-outline-sgr{% endif %}" type="submit" formaction="{% url 'compromiso_estado' compromiso.pk valor %}">{% if valor == 'realizado' and not puede_modificar %}Confirmar realizada{% else %}{{ etiqueta }}{% endif %}</button>{% endfor %}</div>
+            </form>
+        </div>
+        {% elif puede_modificar and not confirma_tareas and compromiso.estado != 'realizado' %}
+        <p class="small text-muted mt-3">Cuando la termines, déjala En proceso: el Delegado la confirma como Realizada.</p>
+        {% endif %}
+    </div>
+    <div class="col-lg-7">
+        <section class="panel" aria-labelledby="titulo-historial">
+            <div class="section-label mb-1">Historial</div>
+            <h2 class="h5" id="titulo-historial">Cambios de estado de la tarea</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Fecha</th><th>Cambio</th><th>Hecho por</th><th>Observación</th></tr></thead>
+                    <tbody>
+                    {% for fila in historial %}
+                    <tr>
+                        <td class="text-nowrap">{{ fila.registro.fecha|date:'d-m-Y H:i' }}</td>
+                        <td>{% if fila.registro.estado_anterior %}{{ fila.anterior }} &rarr; {{ fila.nuevo }}{% else %}Ingreso ({{ fila.nuevo }}){% endif %}</td>
+                        <td>{{ fila.registro.autor.nombre }}</td>
+                        <td>{{ fila.registro.observacion|default:'-' }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center py-3">Esta tarea todavía no tiene cambios registrados.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

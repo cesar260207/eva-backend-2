@@ -20,7 +20,7 @@ from .cuentas import generar_contrasena_temporal
 from .forms import CompromisoForm, MetaForm
 from .models import (
     Actividad, Auditoria, CasoSocial, Catalogo, Compromiso, Funcionario, Hito, MembresiaOrganizacion, Meta, Organizacion,
-    SubtipoAtencion, Territorio, Validacion, Vecino,
+    Periodo, SubtipoAtencion, Territorio, Validacion, Vecino,
 )
 from .pruebas_base import CLAVE_PRUEBA, EscenarioBase, crear_funcionario, fijar_hoy
 from .rut import digito_verificador, es_rut_valido, normalizar_rut
@@ -744,6 +744,136 @@ class IngresoAlTuboAlAprobarTests(EscenarioBase, TestCase):
             with self.subTest(perfil=perfil):
                 self.assertTrue(usuario.groups.filter(name=perfil).exists())
                 self.assertEqual(puede_ingresar_al_tubo(usuario), perfil != 'Profesional')
+
+
+class ConfirmacionHistorialEIngresoTardioTests(EscenarioBase, TestCase):
+    """El Delegado confirma las tareas realizadas, el historial de cada tarea se consulta y una actividad aprobada
+    puede ingresar al Tubo después."""
+
+    def setUp(self):
+        self.crear_escenario()
+        self.coordinador = crear_funcionario('coord-confirma', 'coordinador', cargo=self.cargo)
+        self.tarea = self.nuevo_compromiso(folio='AGR-CONF-0001')
+        self.agenda = reverse('agenda')
+
+    def _estado(self, usuario, estado, tarea=None, **datos):
+        self.client.force_login(usuario)
+        return self.client.post(reverse('compromiso_estado', args=[(tarea or self.tarea).pk, estado]), datos, follow=True)
+
+    def _actividad_aprobada(self, **cambios):
+        actividad = self.nueva_actividad(contacto_nombre='Ana Rojas', contacto_telefono='912345678', **cambios)
+        Actividad.objects.filter(pk=actividad.pk).update(estado='aprobada')
+        actividad.refresh_from_db()
+        return actividad
+
+    def test_el_profesional_avanza_su_tarea_pero_no_la_marca_realizada(self):
+        """CP-EVA-076 CU-13.2 Reflejar cierre de compromiso (RF-018, RF-050). El Profesional lleva su tarea a En proceso; Realizada no aparece y se rechaza aunque la envíe."""
+        self.client.force_login(self.usuario_autor)
+        tablero = self.client.get(self.agenda)
+        self.assertContains(tablero, reverse('compromiso_estado', args=[self.tarea.pk, 'proceso']))
+        self.assertNotContains(tablero, reverse('compromiso_estado', args=[self.tarea.pk, 'realizado']))
+        self.assertContains(tablero, 'el Delegado la confirma como Realizada')
+        self._estado(self.usuario_autor, 'proceso', observacion='Se envió la solicitud a alumbrado')
+        respuesta = self._estado(self.usuario_autor, 'realizado')
+        self.assertContains(respuesta, 'lo confirma el Delegado de tu delegación o la coordinación')
+        self.assertEqual(Compromiso.objects.get(pk=self.tarea.pk).estado, 'proceso')
+        self.assertTrue(Auditoria.objects.filter(evento='acceso_denegado', identificador_registro=self.tarea.folio).exists())
+        # Tampoco puede crear una tarea ya realizada.
+        self.assertNotIn('realizado', dict(CompromisoForm(user=self.usuario_autor).fields['estado'].choices))
+        self.assertIn('realizado', dict(CompromisoForm(user=self.usuario_verificador).fields['estado'].choices))
+
+    def test_el_delegado_confirma_la_tarea_del_profesional_de_su_delegacion(self):
+        """CP-EVA-077 CU-13.2 Reflejar cierre de compromiso (RF-018, RF-050). El Delegado confirma Realizada la tarea de otro responsable de su delegación, sin poder cambiarle otro estado."""
+        self._estado(self.usuario_autor, 'proceso')
+        self.client.force_login(self.usuario_verificador)
+        tablero = self.client.get(self.agenda)
+        self.assertContains(tablero, 'Confirmar realizada')
+        self.assertNotContains(tablero, reverse('compromiso_editar', args=[self.tarea.pk]))
+        respuesta = self._estado(self.usuario_verificador, 'pendiente')
+        self.assertContains(respuesta, 'No tienes permiso para modificar esta tarea')
+        self._estado(self.usuario_verificador, 'realizado', observacion='Confirmado con el vecino')
+        tarea = Compromiso.objects.get(pk=self.tarea.pk)
+        self.assertEqual(tarea.estado, 'realizado')
+        ultimo = tarea.historial.latest('pk')
+        self.assertEqual((ultimo.autor, ultimo.estado_nuevo, ultimo.observacion), (self.verificador, 'realizado', 'Confirmado con el vecino'))
+
+    def test_el_delegado_no_confirma_tareas_de_otra_delegacion(self):
+        """CP-EVA-078 CU-29.1 Ámbito de la delegación (RF-018). Una tarea de otra delegación no se confirma: responde 404."""
+        ajeno = crear_funcionario('prof-rural', 'funcionario', cargo=self.cargo, delegacion=self.rural)
+        tarea = self.nuevo_compromiso(folio='AGR-CONF-RURAL', delegacion=self.rural, funcionario_responsable=ajeno.funcionario)
+        self.client.force_login(self.usuario_verificador)
+        respuesta = self.client.post(reverse('compromiso_estado', args=[tarea.pk, 'realizado']))
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertEqual(Compromiso.objects.get(pk=tarea.pk).estado, 'ingresado')
+        self.client.force_login(self.coordinador)
+        self.client.post(reverse('compromiso_estado', args=[tarea.pk, 'realizado']))
+        self.assertEqual(Compromiso.objects.get(pk=tarea.pk).estado, 'realizado')
+
+    def test_la_ficha_de_la_tarea_muestra_su_historial(self):
+        """CP-EVA-079 CU-13 Consultar historial de compromiso (RF-017, RF-034). La ficha lista cada cambio con su autor y observación; otra delegación responde 404."""
+        self.tarea.registrar_historial(self.autor, '', 'Creación de la tarea')
+        self._estado(self.usuario_autor, 'proceso', observacion='Se envió la solicitud a alumbrado')
+        self._estado(self.usuario_verificador, 'realizado', observacion='Confirmado con el vecino')
+        ficha = reverse('compromiso_detalle', args=[self.tarea.pk])
+        self.client.force_login(crear_funcionario('companero-ficha', 'funcionario', cargo=self.cargo, delegacion=self.centro))
+        self.assertContains(self.client.get(self.agenda), ficha)
+        respuesta = self.client.get(ficha)
+        for texto in ('Creación de la tarea', 'Ingresada &rarr; En proceso', 'Se envió la solicitud a alumbrado',
+                      'En proceso &rarr; Realizada', 'Confirmado con el vecino', self.verificador.nombre):
+            self.assertContains(respuesta, texto, msg_prefix=texto)
+        self.client.force_login(crear_funcionario('prof-rural-ficha', 'funcionario', cargo=self.cargo, delegacion=self.rural))
+        self.assertEqual(self.client.get(ficha).status_code, 404)
+
+    def test_una_actividad_aprobada_ingresa_despues_al_tubo(self):
+        """CP-EVA-080 CU-07 Ingresar actividad al Tubo (RF-059, RF-020). Aprobada sin tarea, el Delegado la ingresa desde su ficha: la tarea es del autor, con plazo que no nace vencido y auditoría."""
+        actividad = self._actividad_aprobada()
+        detalle = reverse('actividad_detalle', args=[actividad.codigo_verificador])
+        self.client.force_login(self.usuario_verificador)
+        self.assertContains(self.client.get(detalle), reverse('actividad_ingresar_tubo', args=[actividad.codigo_verificador]))
+        respuesta = self.client.post(reverse('actividad_ingresar_tubo', args=[actividad.codigo_verificador]), follow=True)
+        actividad.refresh_from_db()
+        tarea = actividad.compromiso
+        self.assertIsNotNone(tarea)
+        self.assertEqual(actividad.estado, 'aprobada')
+        self.assertContains(respuesta, f'ingresó al Tubo con el folio {tarea.folio}')
+        # La actividad es del 10-09-2026: 14 días desde esa fecha ya pasaron, así que el plazo se cuenta desde hoy.
+        self.assertEqual((tarea.funcionario_responsable, tarea.solicitante, tarea.fecha_comprometida),
+                         (self.autor, 'Ana Rojas', timezone.localdate() + timedelta(days=14)))
+        self.assertEqual(tarea.historial.get().autor, self.verificador)
+        self.assertIn(tarea.folio, Auditoria.objects.get(evento='ingresar_tubo', identificador_registro=actividad.codigo_verificador).valor_nuevo)
+        # Ya vinculada, el formulario no aparece y no se crea una segunda tarea.
+        self.assertNotContains(self.client.get(detalle), reverse('actividad_ingresar_tubo', args=[actividad.codigo_verificador]))
+        self.client.post(reverse('actividad_ingresar_tubo', args=[actividad.codigo_verificador]))
+        self.assertEqual(Compromiso.objects.filter(folio__startswith='AGR-').exclude(pk=self.tarea.pk).count(), 1)
+
+    def test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido(self):
+        """CP-EVA-081 CU-07 Ingresar actividad al Tubo (RF-059). El Profesional no la ingresa; una pendiente o de período cerrado tampoco; un plazo anterior a hoy da error."""
+        aprobada = self._actividad_aprobada()
+        url = reverse('actividad_ingresar_tubo', args=[aprobada.codigo_verificador])
+        self.client.force_login(self.usuario_autor)
+        self.assertNotContains(self.client.get(reverse('actividad_detalle', args=[aprobada.codigo_verificador])), url)
+        self.client.post(url)
+        self.client.force_login(self.usuario_verificador)
+        respuesta = self.client.post(url, {'plazo_tubo': (timezone.localdate() - timedelta(days=1)).isoformat()}, follow=True)
+        self.assertContains(respuesta, 'no puede ser anterior a hoy')
+        pendiente = self.nueva_actividad(solicitud_problema='Pendiente')
+        respuesta = self.client.post(reverse('actividad_ingresar_tubo', args=[pendiente.codigo_verificador]), follow=True)
+        self.assertContains(respuesta, 'Solo se ingresa así al Tubo una actividad aprobada')
+        Periodo.objects.filter(pk=self.periodo.pk).update(estado='cerrado')
+        respuesta = self.client.post(url, follow=True)
+        self.assertContains(respuesta, 'Solo se ingresa así al Tubo una actividad aprobada')
+        self.assertFalse(Actividad.objects.exclude(compromiso=None).exists())
+
+    def test_puede_confirmar_tarea_segun_el_perfil(self):
+        """CP-EVA-082 CU-26 Perfiles y permisos (RF-002, RF-018). Confirman tareas Administrador, Coordinador y Delegado; el Profesional no."""
+        from .permisos import puede_confirmar_tarea
+        perfiles = {
+            'Administrador': crear_funcionario('admin-confirma', 'administrador', cargo=self.cargo),
+            'Coordinador': self.coordinador, 'Delegado': self.usuario_verificador, 'Profesional': self.usuario_autor,
+        }
+        for perfil, usuario in perfiles.items():
+            with self.subTest(perfil=perfil):
+                self.assertEqual(puede_confirmar_tarea(usuario), perfil != 'Profesional')
 
 
 class DashboardTests(EscenarioBase, TestCase):

@@ -123,7 +123,7 @@ en los modelos y en módulos de servicio; las vistas solo coordinan permisos, fo
 | `delegaciones_app/permisos.py` | Perfiles (grupos con permisos) y roles (alcance por delegación). |
 | `delegaciones_app/cuentas.py`, `middleware.py` | Recuperación, contraseña temporal, cambio obligatorio y bloqueo por intentos. |
 | `delegaciones_app/crud.py` | 17 mantenedores genéricos con ámbito por delegación y auditoría. |
-| `delegaciones_app/tubo.py` | Ingreso opcional de actividades y gestiones sociales al Tubo. Una actividad la ingresan Administrador, Coordinador o Delegado, al registrarla o al aprobarla; el Profesional no. |
+| `delegaciones_app/tubo.py` | Ingreso opcional de actividades y gestiones sociales al Tubo. Una actividad la ingresan Administrador, Coordinador o Delegado, al registrarla, al aprobarla o después, si ya está aprobada; el Profesional no. |
 | `delegaciones_app/views.py` | Actividades, evidencias, revisión, Tubo de trabajo y de cartas, gestiones sociales, búsqueda de vecinos. |
 | `delegaciones_app/rut.py` | Normalización y validación de RUT (módulo 11). |
 | `gestion_app/views.py`, `graficos.py` | Paneles por perfil, dashboard con gráficos, semáforo, resumen, informes. |
@@ -135,6 +135,8 @@ en los modelos y en módulos de servicio; las vistas solo coordinan permisos, fo
 |---|---|
 | `/cuenta/cambiar-contrasena/` | Cambio de contraseña (obligatorio con contraseña temporal). |
 | `/agenda/?tubo=carta` | Tubo de cartas (el Tubo de trabajo es `/agenda/`). Acepta `q`, `responsable`, `estado`, `plazo`, `desde`, `hasta` y `parcial=1` (búsqueda al escribir). |
+| `/agenda/<id>/` | Ficha de una tarea del Tubo con su historial (ingreso y cambios de estado, con autor, fecha y observación). |
+| `/actividad/<código>/tubo/` | Ingresa al Tubo una actividad ya aprobada sin tarea vinculada (Administrador, Coordinador o Delegado; solo POST). |
 | `/casos-sociales/`, `/casos-sociales/<id>/editar/` | Lista y edición de gestiones sociales. |
 | `/vecinos/buscar/?rut=` o `?id=` | Datos de un vecino para autocompletar (JSON, con permiso y dentro del ámbito). |
 | `/gestion/tablero/` | Dashboard con gráficos y filtros (período, delegación, funcionario, fechas). |
@@ -159,8 +161,8 @@ scripts/                 respaldo.sh (MySQL) y medición de tiempos
 |---|---|---|
 | Administrador | Todas las delegaciones | Todo, incluidos usuarios, perfiles y auditoría. |
 | Coordinador | Todas las delegaciones | Mantenedores operativos (también territorios, vecinos, membresías, hitos y subtipos), revisión, ajustes, reabrir tareas realizadas. |
-| Delegado | Su delegación | Revisar evidencias (aprobar, rechazar, pedir antecedentes), informar ajustes y ausencias, mantener vecinos, membresías e hitos. |
-| Profesional | Su delegación | Registrar actividades, evidencias, tareas, gestiones sociales y vecinos; consultar el Tubo y modificar solo lo propio no cerrado. |
+| Delegado | Su delegación | Revisar evidencias (aprobar, rechazar, pedir antecedentes), ingresar actividades al Tubo, confirmar como Realizadas las tareas de su delegación, informar ajustes y ausencias, mantener vecinos, membresías e hitos. |
+| Profesional | Su delegación | Registrar actividades, evidencias, tareas, gestiones sociales y vecinos; consultar el Tubo y el historial de cada tarea, y modificar solo lo propio no cerrado. Avanza sus tareas hasta En proceso: Realizada la confirma el Delegado. |
 
 ## 7. Respaldo y recuperación
 

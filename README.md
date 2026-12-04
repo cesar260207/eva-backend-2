@@ -147,7 +147,9 @@ repite cuando se cargan metas o actividades directamente en la base.
 
 `seed_demo` crea dos períodos: julio-septiembre 2026 y el trimestre que incluye la fecha actual. En este
 último carga los 13 cargos de la matriz (`data/matriz_cargos.json`), el ítem «Atención de casos sociales» con
-una meta de 2 para `funcionario.centro` (aprobar una actividad cambia el semáforo de rojo a ámbar), y ejemplos
+una meta de 2 para `funcionario.centro` (aprobar una actividad cambia el semáforo de rojo a ámbar), el ítem
+«Seguridad y prevencion» con una meta de 3 para `delegado.demo` (así el Delegado también tiene su ficha y su
+semáforo en el trimestre en curso), y ejemplos
 ficticios de organización, felicitación por decidir, ausencia y atención social.
 
 Datos del municipio (nunca se suben a GitHub; se copian al servidor por `scp`):
@@ -224,7 +226,8 @@ Los datos son sinteticos y solo sirven para demostracion academica.
   evidencias, revisión y anulación de la aprobación.
 - `/evidencia/<código>/archivo/`: abre o descarga el archivo de una evidencia, con los mismos permisos de su actividad.
 - `/agenda/`: tubo de trabajo (sus tareas), con búsqueda al escribir por código, RUT o nombre, filtros por funcionario,
-  estado, plazo y fechas, y alerta de vencimiento. `/agenda/?tubo=carta`: Tubo de cartas.
+  estado, plazo y fechas, y alerta de vencimiento. `/agenda/?tubo=carta`: Tubo de cartas. `/agenda/<id>/`: ficha de
+  una tarea con su historial.
 - `/cuenta/cambiar-contrasena/`: cambio de contraseña (obligatorio si la cuenta tiene una contraseña temporal).
 - `/casos-sociales/`: gestiones sociales (pueden ingresar o no al Tubo).
 - `/gestion/tablero/`: dashboard con gráficos (cumplimiento, semáforo por funcionario, compromisos, carga y tendencia).
@@ -317,6 +320,11 @@ responde con un mensaje de éxito o de error.
   a hoy; vacío, 14 días). Al aprobar se crea la tarea en la misma transacción, a cargo del autor de la
   actividad, con el revisor en el primer historial y el folio en la auditoría. Al rechazar o pedir
   antecedentes la casilla se ignora.
+- **Ingreso al Tubo después de aprobar:** si una actividad se aprobó sin ingresar al Tubo, el mismo perfil
+  puede ingresarla después desde su ficha (panel «Tubo de seguimiento», vista `actividad_ingresar_tubo`),
+  mientras su período esté abierto. La tarea queda a cargo del autor, con quien la ingresó en el primer
+  historial y el evento `ingresar_tubo` en la auditoría. Si no se indica plazo, son 14 días desde la fecha de
+  la actividad o, si ese día ya pasó, 14 días desde hoy: una tarea no nace vencida.
 - **Anulación:** una aprobación se anula con motivo (vista `anular_actividad`): la actividad deja de sumar
   al avance y la validación original queda en el historial.
 
@@ -334,6 +342,14 @@ responde con un mensaje de éxito o de error.
 - **Cambios de estado:** Ingresada, Pendiente, En proceso y Realizada, solo por transiciones permitidas
   (`Compromiso.set_estado`). Los hace el responsable o la coordinación; cada cambio agrega una línea al
   historial con su observación y queda en la auditoría.
+- **Confirmar Realizada:** marcar una tarea como Realizada lo hacen Administrador, Coordinador o Delegado
+  (`permisos.puede_confirmar_tarea`). El Profesional avanza sus tareas hasta En proceso y el Delegado de su
+  delegación la confirma con el botón «Confirmar realizada», sin poder cambiarle otro estado. Así el ítem
+  «Soluciones de ingresos al tubo» (RF-050) no sube sin revisión. El Profesional tampoco crea una tarea ya
+  realizada.
+- **Historial:** el botón «Ver historial» de cada tarea abre su ficha (`/agenda/<id>/`, vista
+  `compromiso_detalle`) con el ingreso y cada cambio de estado, su autor, fecha y observación. La consulta
+  quien ve la tarea en el Tubo.
 - **Eliminar:** solo coordinación y administración. Una tarea vencida sin realizar no se elimina: se
   conserva con su historial.
 

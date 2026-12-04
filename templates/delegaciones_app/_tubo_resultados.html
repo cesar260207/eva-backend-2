@@ -28,16 +28,18 @@
                         <div><dt>Responsable</dt><dd>{{ compromiso.funcionario_responsable.nombre|default:'Sin responsable' }}</dd></div>
                     </dl>
                     <div class="acciones-tarea">
-                        {% if compromiso.puede_modificar %}
+                        {% if compromiso.botones_estado %}
                         <form method="post" class="acciones-tarea">{% csrf_token %}
                             <input class="form-control form-control-sm" name="observacion" placeholder="Observación del cambio (opcional)" aria-label="Observación del cambio de estado de {{ compromiso.folio }}">
-                            <div class="acciones">{% for valor, etiqueta in compromiso.estados_permitidos %}<button class="btn btn-sm btn-outline-sgr" type="submit" formaction="{% url 'compromiso_estado' compromiso.pk valor %}">{{ etiqueta }}</button>{% endfor %}</div>
+                            <div class="acciones">{% for valor, etiqueta in compromiso.botones_estado %}<button class="btn btn-sm {% if valor == 'realizado' %}btn-sgr{% else %}btn-outline-sgr{% endif %}" type="submit" formaction="{% url 'compromiso_estado' compromiso.pk valor %}">{% if valor == 'realizado' and not compromiso.puede_modificar %}Confirmar realizada{% else %}{{ etiqueta }}{% endif %}</button>{% endfor %}</div>
                         </form>
                         {% endif %}
+                        {% if compromiso.puede_modificar and not confirma_tareas and compromiso.estado != 'realizado' %}<p class="small text-muted mb-0">Cuando la termines, déjala En proceso: el Delegado la confirma como Realizada.</p>{% endif %}
                         <div class="acciones">
+                            <a class="btn btn-sm btn-outline-sgr" href="{% url 'compromiso_detalle' compromiso.pk %}">Ver historial</a>
                             {% if compromiso.puede_modificar %}<a class="btn btn-sm btn-sgr" href="{% url 'compromiso_editar' compromiso.pk %}">Modificar</a>{% endif %}
                             {% if puede_eliminar_compromiso %}<a class="btn btn-sm btn-outline-danger" href="{% url 'compromiso_eliminar' compromiso.pk %}">Eliminar</a>{% endif %}
-                            {% if not compromiso.puede_modificar and not puede_eliminar_compromiso %}<span class="small text-muted">Solo lectura</span>{% endif %}
+                            {% if not compromiso.puede_modificar and not compromiso.botones_estado and not puede_eliminar_compromiso %}<span class="small text-muted">Solo lectura</span>{% endif %}
                         </div>
                     </div>
                 </article>

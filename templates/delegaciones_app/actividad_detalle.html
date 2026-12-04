@@ -27,7 +27,7 @@
                 <div class="col-md-6"><div class="section-label">Contacto</div><strong>{{ actividad.contacto_nombre|default:'-' }}</strong>{% if actividad.contacto_telefono %}<div class="small text-muted">{{ actividad.contacto_telefono }}</div>{% endif %}</div>
                 {% if actividad.hito %}<div class="col-md-6"><div class="section-label">Hito</div><strong>{{ actividad.hito.nombre }}</strong><div class="small text-muted">{{ actividad.hito.fecha_programada|date:'d-m-Y' }}</div></div>{% endif %}
                 {% if not actividad.cuenta_puntaje %}<div class="col-md-6"><div class="section-label">Puntaje</div><strong>No suma a la meta</strong><div class="small text-muted">{{ actividad.motivo_sin_puntaje }}</div></div>{% endif %}
-                {% if actividad.compromiso %}<div class="col-12"><div class="section-label">Tarea del tubo de trabajo vinculada</div><strong>{{ actividad.compromiso.folio }}</strong> {{ actividad.compromiso.descripcion|truncatechars:80 }}</div>{% endif %}
+                {% if actividad.compromiso %}<div class="col-12"><div class="section-label">Tarea del tubo de trabajo vinculada</div><a href="{% url 'compromiso_detalle' actividad.compromiso.pk %}"><strong>{{ actividad.compromiso.folio }}</strong></a> {{ actividad.compromiso.descripcion|truncatechars:80 }} <span class="small text-muted">({{ actividad.compromiso.get_estado_display }})</span></div>{% endif %}
                 <div class="col-12"><div class="section-label">Acción ejecutada</div><p class="mb-0">{{ actividad.accion }}</p></div>
             </div>
         </div>
@@ -50,6 +50,17 @@
                     <button class="btn btn-outline-sgr" type="submit" formaction="{% url 'revisar_actividad' actividad.codigo_verificador 'antecedentes' %}">Solicitar más antecedentes</button>
                     <button class="btn btn-outline-danger" type="submit" formaction="{% url 'revisar_actividad' actividad.codigo_verificador 'rechazar' %}">Rechazar</button>
                 </div>
+            </form>
+        </div>
+        {% endif %}
+        {% if ingreso_tubo_form %}
+        <div class="panel mt-4">
+            <div class="section-label mb-2">Tubo de seguimiento</div>
+            <p class="small text-muted">Esta actividad está aprobada y no ingresó al Tubo. Si quedó algo pendiente, ingrésala: se crea una tarea en el Tubo de la delegación, a cargo de quien la registró, para hacerle seguimiento. La actividad no cambia.</p>
+            <form method="post" action="{% url 'actividad_ingresar_tubo' actividad.codigo_verificador %}">
+                {% csrf_token %}
+                {% with campo=ingreso_tubo_form.plazo_tubo %}{% include 'includes/_campo.html' %}{% endwith %}
+                <button class="btn btn-outline-sgr" type="submit">Ingresar al Tubo</button>
             </form>
         </div>
         {% endif %}

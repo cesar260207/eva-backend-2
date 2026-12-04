@@ -1,7 +1,7 @@
 """Ingreso opcional de actividades y gestiones sociales al Tubo de seguimiento (Evaluación 3).
 
 Una actividad o una gestión social puede ingresar o no al Tubo. Una actividad la ingresan Administrador, Coordinador o
-Delegado (permisos.puede_ingresar_al_tubo), al registrarla o al aprobarla; el Profesional no. Si ingresa, se crea una
+Delegado (permisos.puede_ingresar_al_tubo), al registrarla, al aprobarla o después, si ya está aprobada; el Profesional no. Si ingresa, se crea una
 tarea (Compromiso) en la delegación del registro, a cargo de quien lo registró, con los datos de contacto ya ingresados
 (campos autocompletados), y el registro queda vinculado a esa tarea. Desde ahí la tarea sigue el flujo normal del Tubo con su historial.
 """
@@ -29,6 +29,12 @@ def crear_tarea(*, funcionario, delegacion, solicitante, telefono, descripcion, 
     """
     if delegacion is None:
         raise ValidationError('Para ingresar al Tubo, el registro necesita una delegación.')
+    if plazo is None:
+        # 14 días desde el registro; si ese día ya pasó (una actividad antigua que ingresa después), 14 días desde hoy:
+        # una tarea no nace vencida.
+        plazo = fecha_base + timedelta(days=DIAS_PLAZO_POR_DEFECTO)
+        if plazo < timezone.localdate():
+            plazo = timezone.localdate() + timedelta(days=DIAS_PLAZO_POR_DEFECTO)
     tarea = Compromiso(
         tipo='solicitud', delegacion=delegacion, funcionario_responsable=funcionario,
         origen='interno' if interna else 'externo',
@@ -36,7 +42,7 @@ def crear_tarea(*, funcionario, delegacion, solicitante, telefono, descripcion, 
         solicitante_rut=rut or '', vecino=vecino,
         territorio=_texto(territorio, delegacion.nombre)[:255], descripcion=_texto(descripcion, 'Sin descripción'),
         fecha_ingreso=timezone.localdate(),
-        fecha_comprometida=plazo or (fecha_base + timedelta(days=DIAS_PLAZO_POR_DEFECTO)),
+        fecha_comprometida=plazo,
     )
     tarea.folio = Compromiso.generar_folio('solicitud')
     tarea.full_clean()
@@ -46,7 +52,8 @@ def crear_tarea(*, funcionario, delegacion, solicitante, telefono, descripcion, 
 
 
 def ingresar_actividad(actividad, funcionario, plazo=None, autor_historial=None):
-    """Crea la tarea del Tubo para una actividad y la vincula: al registrarla o al aprobarla en la revisión.
+    """Crea la tarea del Tubo para una actividad y la vincula: al registrarla, al aprobarla en la revisión o
+    después, desde la ficha de una actividad ya aprobada.
 
     `funcionario` es el responsable de la tarea (el autor de la actividad, que hace el seguimiento en terreno);
     `autor_historial`, quien decidió el ingreso, si es otra persona.
