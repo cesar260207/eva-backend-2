@@ -513,6 +513,18 @@ class IngresoTuboForm(FormularioBootstrap, forms.Form):
         return plazo
 
 
+class PlazoTareaForm(FormularioBootstrap, forms.Form):
+    """Cambio del plazo de una tarea por el Delegado o la coordinación, con su motivo (queda en el historial)."""
+    fecha_comprometida = forms.DateField(label='Nuevo plazo', widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
+    motivo = forms.CharField(label='Motivo del cambio', max_length=500)
+
+    def clean_fecha_comprometida(self):
+        plazo = self.cleaned_data.get('fecha_comprometida')
+        if plazo and plazo < timezone.localdate():
+            raise ValidationError('El plazo no puede ser anterior a hoy.')
+        return plazo
+
+
 class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -556,6 +568,10 @@ class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm)
             # El estado cambia con las acciones de la agenda, que dejan su historial; el tipo de registro no cambia.
             del self.fields['estado']
             self.fields['tipo'].disabled = True
+            if not (user and puede_confirmar_tarea(user)):
+                # El plazo comprometido lo mueven el Delegado o la coordinación: el Profesional lo fija al crear la tarea.
+                self.fields['fecha_comprometida'].disabled = True
+                self.fields['fecha_comprometida'].help_text = 'El plazo lo cambia el Delegado de tu delegación o la coordinación.'
         elif not (user and puede_confirmar_tarea(user)):
             # El Profesional no crea una tarea ya realizada: la confirma el Delegado o la coordinación.
             self.fields['estado'].choices = [(valor, etiqueta) for valor, etiqueta in self.fields['estado'].choices if valor != 'realizado']

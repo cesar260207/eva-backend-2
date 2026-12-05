@@ -7,6 +7,7 @@ urlpatterns = [
     path('agenda/', views.agenda, name='agenda'),
     path('agenda/nueva/', views.compromiso_nuevo, name='compromiso_nuevo'),
     path('agenda/<int:pk>/', views.compromiso_detalle, name='compromiso_detalle'),
+    path('agenda/<int:pk>/plazo/', views.compromiso_plazo, name='compromiso_plazo'),
     path('agenda/<int:pk>/estado/<str:estado>/', views.compromiso_estado, name='compromiso_estado'),
     path('agenda/<int:pk>/editar/', views.compromiso_editar, name='compromiso_editar'),
     path('agenda/<int:pk>/eliminar/', views.compromiso_eliminar, name='compromiso_eliminar'),

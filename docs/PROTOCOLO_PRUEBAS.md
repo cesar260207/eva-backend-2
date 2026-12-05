@@ -10,7 +10,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Python | 3.13.14 |
 | Django | 5.2.20 |
 | Base de datos de pruebas | sqlite3 (base temporal creada por el runner de Django) |
-| Suite completa | 836 pruebas, 0 con falla |
+| Suite completa | 843 pruebas, 0 con falla |
 
 ## 2. Indicadores de cobertura y resultados
 
@@ -22,10 +22,10 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Fallidos | 0 |
 | Bloqueados | 0 |
 | No ejecutados (manuales pendientes) | 2 |
-| Defectos registrados | 11 |
-| Defectos corregidos | 11 |
-| Casos reejecutados tras corrección | 7 |
-| Pruebas automáticas que respaldan casos | 118 |
+| Defectos registrados | 13 |
+| Defectos corregidos | 13 |
+| Casos reejecutados tras corrección | 8 |
+| Pruebas automáticas que respaldan casos | 124 |
 | Requerimientos de la guía cubiertos | 12 |
 
 ### Cobertura por requerimiento de la guía
@@ -54,9 +54,9 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | CP-03 | Cambio obligatorio en el primer ingreso | REQ-02 | Alta | Seguridad | Profesional con contraseña temporal | Aprobado | - |
 | CP-04 | Recuperación de contraseña con token que vence | REQ-02 | Alta | Seguridad | Sin sesión | Aprobado | - |
 | CP-05 | Envío real del correo de recuperación (SMTP) | REQ-02 | Media | Configuración | Sin sesión | No ejecutado | - |
-| CP-06 | Bloqueo de ingreso por intentos fallidos | REQ-11 | Alta | Seguridad | Sin sesión | Aprobado | DEF-09 |
+| CP-06 | Bloqueo de ingreso por intentos fallidos | REQ-11 | Alta | Seguridad | Sin sesión | Aprobado | DEF-09, DEF-12 |
 | CP-07 | Contraseñas con hash, sesión que vence y vistas protegidas | REQ-11 | Alta | Seguridad | Cualquiera | Aprobado | - |
-| CP-08 | Autorización por perfil y control de acceso a evidencias | REQ-11 | Alta | Permisos | Profesional y usuario sin sesión | Aprobado | - |
+| CP-08 | Autorización por perfil y control de acceso a evidencias | REQ-11 | Alta | Permisos | Profesional y usuario sin sesión | Aprobado | DEF-13 |
 | CP-09 | Solicitar más antecedentes | REQ-06 | Alta | Funcional positiva y negativa | Delegado (revisor) y Profesional (autor) | Aprobado | - |
 | CP-10 | Completar antecedentes y aprobar | REQ-06 | Alta | Funcional positiva | Profesional (autor) y Delegado | Aprobado | DEF-07 |
 | CP-11 | Bloqueo posterior a la aprobación | REQ-06 | Alta | Funcional negativa | Profesional (autor) y Coordinador | Aprobado | - |
@@ -214,16 +214,16 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Precondiciones | LOGIN_MAX_INTENTOS = 3 en la prueba (5 por defecto). |
 | Perfil de usuario | Sin sesión |
 | Datos de prueba | Usuario existente con clave incorrecta y luego correcta. |
-| Pasos | 1. Ingresar tres veces con clave incorrecta. 2. Ingresar con la clave correcta. 3. Ingresar con otra cuenta. |
-| Resultado esperado | El cuarto intento se rechaza aunque la clave sea correcta y queda en la auditoría; otra cuenta no se ve afectada; un ingreso correcto reinicia el contador. |
-| Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
+| Pasos | 1. Ingresar tres veces con clave incorrecta. 2. Ingresar con la clave correcta. 3. Ingresar con otra cuenta. 4. Detrás del proxy (LOGIN_IP_HEADER), fallar desde una IP e ingresar desde otra. 5. Sin LOGIN_IP_HEADER, cambiar la cabecera X-Real-IP en cada intento. |
+| Resultado esperado | El cuarto intento se rechaza aunque la clave sea correcta y queda en la auditoría; otra cuenta no se ve afectada; un ingreso correcto reinicia el contador. Detrás del proxy el bloqueo es por usuario e IP real: quien falla desde otra IP no bloquea al dueño; sin configurar, la cabecera no se usa. |
+| Resultado obtenido | Coincide con lo esperado: 6 de 6 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
 | Fecha de ejecución | 04-12-2026 |
-| Evidencia | test_evaluacion3.BloqueoDeIngresoTests.test_tras_los_intentos_fallidos_se_bloquea_aunque_la_clave_sea_correcta; test_evaluacion3.BloqueoDeIngresoTests.test_el_bloqueo_no_afecta_a_otra_cuenta; test_evaluacion3.BloqueoDeIngresoTests.test_un_ingreso_correcto_reinicia_el_contador; test_evaluacion3.CacheCompartidaTests.test_en_el_servidor_la_cache_es_compartida_por_los_procesos |
-| Defecto asociado | DEF-09 |
-| Corrección | settings.py: caché en archivos compartida por todos los procesos del servidor (CACHE_DIR, por defecto .cache/). |
-| Reejecución | DEF-09: Aprobado |
+| Evidencia | test_evaluacion3.BloqueoDeIngresoTests.test_tras_los_intentos_fallidos_se_bloquea_aunque_la_clave_sea_correcta; test_evaluacion3.BloqueoDeIngresoTests.test_el_bloqueo_no_afecta_a_otra_cuenta; test_evaluacion3.BloqueoDeIngresoTests.test_un_ingreso_correcto_reinicia_el_contador; test_evaluacion3.CacheCompartidaTests.test_en_el_servidor_la_cache_es_compartida_por_los_procesos; test_evaluacion3.BloqueoDeIngresoTests.test_detras_del_proxy_el_bloqueo_usa_la_ip_real; test_evaluacion3.BloqueoDeIngresoTests.test_sin_configurar_no_se_confia_en_la_cabecera |
+| Defecto asociado | DEF-09, DEF-12 |
+| Corrección | settings.py: caché en archivos compartida por todos los procesos del servidor (CACHE_DIR, por defecto .cache/).; cuentas.py y settings.py: con LOGIN_IP_HEADER (por ejemplo HTTP_X_REAL_IP, que Nginx sobrescribe) el bloqueo usa la IP real; sin configurar no se confía en la cabecera. |
+| Reejecución | DEF-09: Aprobado; DEF-12: Aprobado |
 
 ### CP-07 · Contraseñas con hash, sesión que vence y vistas protegidas
 
@@ -260,16 +260,16 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Precondiciones | Evidencia cargada. |
 | Perfil de usuario | Profesional y usuario sin sesión |
 | Datos de prueba | Archivo PDF de evidencia; archivo de 6 MB. |
-| Pasos | 1. Como Profesional abrir mantenedores críticos, perfiles y auditoría. 2. Abrir el archivo de una evidencia propia. 3. Abrirlo sin sesión. 4. Subir un archivo de más de 5 MB. |
-| Resultado esperado | El Profesional no entra a operaciones críticas; el archivo se sirve solo a quien ve la actividad; sin sesión se pide ingresar; el archivo pesado se rechaza. |
-| Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
+| Pasos | 1. Como Profesional abrir mantenedores críticos, perfiles y auditoría. 2. Abrir el archivo de una evidencia propia. 3. Abrirlo sin sesión. 4. Subir un archivo de más de 5 MB. 5. Exportar a CSV y Excel registros con textos que empiezan con =, +, - o @. |
+| Resultado esperado | El Profesional no entra a operaciones críticas; el archivo se sirve solo a quien ve la actividad; sin sesión se pide ingresar; el archivo pesado se rechaza; los textos con forma de fórmula se exportan como texto. |
+| Resultado obtenido | Coincide con lo esperado: 7 de 7 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
 | Fecha de ejecución | 04-12-2026 |
-| Evidencia | test_unit_seguridad.AccesoPorPerfilTests.test_el_funcionario_no_entra_a_operaciones_criticas; test_integracion.EvidenciaArchivoTests.test_el_autor_abre_el_archivo_en_el_navegador; test_integracion.EvidenciaArchivoTests.test_sin_sesion_se_pide_iniciar_sesion; test_integracion.EvidenciaTamanoTests.test_subir_evidencia_rechaza_un_archivo_demasiado_pesado |
-| Defecto asociado | Ninguno |
-| Corrección | - |
-| Reejecución | - |
+| Evidencia | test_unit_seguridad.AccesoPorPerfilTests.test_el_funcionario_no_entra_a_operaciones_criticas; test_integracion.EvidenciaArchivoTests.test_el_autor_abre_el_archivo_en_el_navegador; test_integracion.EvidenciaArchivoTests.test_sin_sesion_se_pide_iniciar_sesion; test_integracion.EvidenciaTamanoTests.test_subir_evidencia_rechaza_un_archivo_demasiado_pesado; test_evaluacion3.ExportacionSeguraTests.test_el_csv_neutraliza_los_textos_que_parecen_formula; test_evaluacion3.ExportacionSeguraTests.test_el_excel_guarda_como_texto_lo_que_parece_formula; test_evaluacion3.ExportacionSeguraTests.test_la_exportacion_de_organizaciones_neutraliza_formulas |
+| Defecto asociado | DEF-13 |
+| Corrección | informes.py: texto_seguro antepone un apóstrofo en el CSV (también en la exportación de organizaciones) y el Excel guarda esas celdas como texto. |
+| Reejecución | DEF-13: Aprobado |
 
 ### CP-09 · Solicitar más antecedentes
 
@@ -559,13 +559,13 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Precondiciones | Tarea de otro funcionario de la delegación; tarea realizada. |
 | Perfil de usuario | Profesional compañero, responsable, Delegado y Coordinador |
 | Datos de prueba | Ver casos. |
-| Pasos | 1. Como compañero consultar el Tubo e intentar modificar la tarea ajena. 2. Como responsable (Profesional) llevar su tarea a En proceso e intentar marcarla Realizada. 3. Como Delegado confirmarla como Realizada e intentar cambiarle otro estado. 4. Abrir la ficha de la tarea y revisar su historial. 5. Como responsable intentar modificar su tarea realizada. 6. Como coordinación reabrirla. 7. Abrir o confirmar una tarea de otra delegación. |
-| Resultado esperado | Todos consultan la tarea y su historial; solo el responsable modifica lo suyo no cerrado; Realizada la confirman el Delegado de la delegación o la coordinación, nunca el Profesional; la realizada solo la reabre coordinación; otra delegación responde 404. |
-| Resultado obtenido | Coincide con lo esperado: 9 de 9 pruebas automáticas aprobadas. |
+| Pasos | 1. Como compañero consultar el Tubo e intentar modificar la tarea ajena. 2. Como responsable (Profesional) llevar su tarea a En proceso e intentar marcarla Realizada. 3. Como Delegado confirmarla como Realizada e intentar cambiarle otro estado. 4. Como responsable (Profesional) intentar cambiar el plazo; como Delegado cambiarlo con motivo. 5. Abrir la ficha de la tarea y revisar su historial. 6. Como responsable intentar modificar su tarea realizada. 7. Como coordinación reabrirla. 8. Abrir o confirmar una tarea de otra delegación. |
+| Resultado esperado | Todos consultan la tarea y su historial; solo el responsable modifica lo suyo no cerrado; Realizada la confirman el Delegado de la delegación o la coordinación, nunca el Profesional; el plazo lo cambian el Delegado (con motivo, en el historial) o la coordinación, no el Profesional; la realizada solo la reabre coordinación; otra delegación responde 404. |
+| Resultado obtenido | Coincide con lo esperado: 10 de 10 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
 | Fecha de ejecución | 04-12-2026 |
-| Evidencia | test_evaluacion3.TuboTests.test_toda_la_delegacion_consulta_pero_solo_el_responsable_modifica; test_evaluacion3.TuboTests.test_una_tarea_realizada_queda_cerrada_para_su_responsable; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_avanza_su_tarea_pero_no_la_marca_realizada; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_confirma_la_tarea_del_profesional_de_su_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_no_confirma_tareas_de_otra_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_la_ficha_de_la_tarea_muestra_su_historial; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_puede_confirmar_tarea_segun_el_perfil; test_unit_delegaciones.ModificarEnSuPaginaTests.test_cambiar_el_estado_exige_ser_responsable; test_unit_delegaciones.ModificarEnSuPaginaTests.test_modificar_una_tarea_de_otra_delegacion_responde_404 |
+| Evidencia | test_evaluacion3.TuboTests.test_toda_la_delegacion_consulta_pero_solo_el_responsable_modifica; test_evaluacion3.TuboTests.test_una_tarea_realizada_queda_cerrada_para_su_responsable; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_avanza_su_tarea_pero_no_la_marca_realizada; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_confirma_la_tarea_del_profesional_de_su_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_no_confirma_tareas_de_otra_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_la_ficha_de_la_tarea_muestra_su_historial; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_puede_confirmar_tarea_segun_el_perfil; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_no_cambia_el_plazo_y_el_delegado_si; test_unit_delegaciones.ModificarEnSuPaginaTests.test_cambiar_el_estado_exige_ser_responsable; test_unit_delegaciones.ModificarEnSuPaginaTests.test_modificar_una_tarea_de_otra_delegacion_responde_404 |
 | Defecto asociado | DEF-04, DEF-05 |
 | Corrección | La página conserva «Tubo de trabajo»; las pestañas distinguen «Tubo de trabajo (seguimiento)» y «Tubo de cartas». El nombre del menú se decidió después con el equipo: «Tubo» (ver cambios de requisito).; agenda.html: el parámetro tubo solo se agrega en el Tubo de cartas. |
 | Reejecución | DEF-04: Aprobado; DEF-05: Aprobado |
@@ -907,6 +907,8 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | DEF-09 | CP-06 | 25-11-2026 | Alta | Revisión de código del despliegue (Gunicorn con 3 workers) | El contador de intentos fallidos vivía en la caché en memoria, propia de cada proceso de Gunicorn. | Las pruebas corren en un solo proceso, así que no podían mostrar el problema; se detectó al revisar el despliegue. | Con 3 workers un atacante tenía hasta 15 intentos en vez de 5, y el bloqueo dependía del proceso que atendía cada intento. | settings.py: caché en archivos compartida por todos los procesos del servidor (CACHE_DIR, por defecto .cache/). | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-10 | CP-20 | 25-11-2026 | Media | Revisión de código del cálculo de metas | El ítem «Soluciones de ingresos al tubo» contaba también las cartas a las que se asignaba ese ítem. | Al agregar el Tubo de cartas sobre el mismo modelo, el cálculo del ítem no filtró por tipo. | Las cartas cambiaban el porcentaje de tareas realizadas y el semáforo del funcionario. | models.py (Indicador.calcular_avance): el ítem tipo tubo cuenta solo las tareas del Tubo de trabajo. | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-11 | CP-20 | 25-11-2026 | Baja | Revisión de los informes exportables | El informe del Tubo mezclaba tareas y cartas sin una columna que las distinguiera. | Las columnas del informe eran anteriores al Tubo de cartas. | El informe exportado no permitía separar tareas de cartas ni ver el RUT del solicitante. | informes.py: columnas «Tubo» (Trabajo o Cartas) y «RUT», al final para no mover las columnas existentes. | Aprobado (1 prueba/s) | Corregido y verificado |
+| DEF-12 | CP-06 | 04-12-2026 | Media | Revisión de seguridad del despliegue (Nginx con socket unix) | Detrás de Nginx el bloqueo por intentos fallidos no conocía la IP de quien intentaba y contaba solo por usuario. | Con Gunicorn en un socket unix, REMOTE_ADDR llega vacío; el bloqueo no leía la IP real que envía el proxy. | Cualquiera podía bloquear una cuenta ajena equivocándose a propósito con su usuario. | cuentas.py y settings.py: con LOGIN_IP_HEADER (por ejemplo HTTP_X_REAL_IP, que Nginx sobrescribe) el bloqueo usa la IP real; sin configurar no se confía en la cabecera. | Aprobado (2 prueba/s) | Corregido y verificado |
+| DEF-13 | CP-08 | 04-12-2026 | Media | Revisión de seguridad de los informes exportables | Un texto escrito por un usuario que empezaba con «=» se exportaba como fórmula en el Excel y en el CSV. | openpyxl guarda como fórmula todo texto que empieza con «=», y el CSV no neutralizaba los caracteres de inicio de fórmula. | Al abrir el informe, la planilla ejecutaba la fórmula (por ejemplo, un enlace a un sitio externo). | informes.py: texto_seguro antepone un apóstrofo en el CSV (también en la exportación de organizaciones) y el Excel guarda esas celdas como texto. | Aprobado (2 prueba/s) | Corregido y verificado |
 
 ## 6. Pruebas actualizadas por cambio de requisito
 
@@ -931,7 +933,7 @@ No son defectos: la guía de la Evaluación 3 cambió el comportamiento esperado
 | 3 | 24-11-2026 | 784 | 1 | Defecto del caso de prueba DEF-06. |
 | 4 | 24-11-2026 | 74 | 1 | Ejecución parcial (protocolo y plan): 1 falla por el catálogo de requisitos ampliado (cambio de requisito, sección 6). |
 | 5 | 25-11-2026 | 796 | 1 | La corrección de DEF-11 agregó la columna «Tubo» al inicio del informe y movió las existentes; se trasladó al final. |
-| 6 | 04-12-2026 | 836 | 0 | Ejecución que generó este protocolo (52 s). |
+| 6 | 04-12-2026 | 843 | 0 | Ejecución que generó este protocolo (53 s). |
 
 ## 8. Incidencias de configuración resueltas
 

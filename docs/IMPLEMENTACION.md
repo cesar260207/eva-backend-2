@@ -106,6 +106,7 @@ Todas se documentan en [`.env.example`](../.env.example). El `.env` real no se v
 | `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `PASSWORD_RESET_TIMEOUT` | En producción | Correo de recuperación y vigencia del enlace (3600 s). |
 | `SESSION_INACTIVIDAD_MINUTOS` | No (30) | Cierre de sesión por inactividad. |
 | `LOGIN_MAX_INTENTOS`, `LOGIN_BLOQUEO_MINUTOS` | No (5 y 15) | Bloqueo de ingreso por intentos fallidos. |
+| `LOGIN_IP_HEADER` | No (vacío) | Cabecera con la IP real que envía el proxy, para el bloqueo de ingreso. En el servidor: `HTTP_X_REAL_IP`, con `proxy_set_header X-Real-IP $remote_addr;` en Nginx. Vacía, se usa `REMOTE_ADDR`. |
 | `CACHE_DIR` | No (`.cache/` del proyecto) | Caché en archivos compartida por los procesos de Gunicorn (guarda el contador de intentos). El usuario del servicio debe poder escribir en ella. |
 | `COOKIES_SEGURAS`, `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `CSRF_TRUSTED_ORIGINS` | Con HTTPS | Cookies solo por HTTPS, redirección y HSTS. |
 | `EVIDENCIA_TAMANO_MAXIMO_MB`, `COMPROMISO_DIAS_ALERTA`, `ALERTA_DIAS_SIN_REGISTRO` | No | Reglas configurables. |
@@ -136,6 +137,7 @@ en los modelos y en módulos de servicio; las vistas solo coordinan permisos, fo
 | `/cuenta/cambiar-contrasena/` | Cambio de contraseña (obligatorio con contraseña temporal). |
 | `/agenda/?tubo=carta` | Tubo de cartas (el Tubo de trabajo es `/agenda/`). Acepta `q`, `responsable`, `estado`, `plazo`, `desde`, `hasta` y `parcial=1` (búsqueda al escribir). |
 | `/agenda/<id>/` | Ficha de una tarea del Tubo con su historial (ingreso y cambios de estado, con autor, fecha y observación). |
+| `/agenda/<id>/plazo/` | Cambio del plazo de una tarea con su motivo (Delegado o coordinación; solo POST). |
 | `/actividad/<código>/tubo/` | Ingresa al Tubo una actividad ya aprobada sin tarea vinculada (Administrador, Coordinador o Delegado; solo POST). |
 | `/casos-sociales/`, `/casos-sociales/<id>/editar/` | Lista y edición de gestiones sociales. |
 | `/vecinos/buscar/?rut=` o `?id=` | Datos de un vecino para autocompletar (JSON, con permiso y dentro del ámbito). |

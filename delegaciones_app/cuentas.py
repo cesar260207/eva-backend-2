@@ -91,7 +91,14 @@ def _clave_intentos(username, ip):
 
 
 def _ip(request):
-    return request.META.get('REMOTE_ADDR', '') if request else ''
+    """IP de quien intenta ingresar: la cabecera del proxy si está configurada (LOGIN_IP_HEADER), si no REMOTE_ADDR."""
+    if request is None:
+        return ''
+    cabecera = getattr(settings, 'LOGIN_IP_HEADER', '')
+    if cabecera and request.META.get(cabecera):
+        # X-Real-IP trae una sola IP; si fuera una lista (X-Forwarded-For), la primera es la del cliente.
+        return request.META[cabecera].split(',')[0].strip()[:45]
+    return request.META.get('REMOTE_ADDR', '')
 
 
 MENSAJE_BLOQUEO = 'Demasiados intentos fallidos. Por seguridad, el ingreso con este usuario quedó bloqueado por %(minutos)s minutos.'

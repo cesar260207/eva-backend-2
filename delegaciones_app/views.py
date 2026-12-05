@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import (
-    ActividadForm, AjusteForm, AsignarDelegadoForm, AusenciaForm, CasoSocialForm, ComentarioForm, CompromisoForm, EvidenciaForm, IngresoTuboForm, RevisionForm,
+    ActividadForm, AjusteForm, AsignarDelegadoForm, AusenciaForm, CasoSocialForm, ComentarioForm, CompromisoForm, EvidenciaForm, IngresoTuboForm, PlazoTareaForm, RevisionForm,
 )
 from .informes import PLAZOS, filtrar_actividades, filtrar_compromisos, resumen_por_responsable, situacion_de_plazo
 from .medicion import periodo_vigente, promedio_general, resultados_por_delegacion
@@ -696,10 +696,43 @@ def compromiso_detalle(request, pk):
         'actividades': _actividades_autorizadas(request.user).filter(compromiso=compromiso),
         'botones_estado': _estados_de_tarea(request.user)(compromiso),
         'puede_modificar': _editor_de_compromisos(request.user)(compromiso),
+        'plazo_form': PlazoTareaForm(initial={'fecha_comprometida': compromiso.fecha_comprometida}) if _puede_cambiar_plazo(request.user, compromiso) else None,
         'puede_eliminar': puede_ver_todo(request.user),
         'confirma_tareas': puede_confirmar_tarea(request.user),
         'url_lista': _url_de_lista(request, 'agenda'),
     })
+
+
+def _puede_cambiar_plazo(user, compromiso):
+    """El plazo de una tarea abierta lo mueven el Delegado (en su delegación) y la coordinación, no el Profesional."""
+    return puede_confirmar_tarea(user) and compromiso.estado != 'realizado'
+
+
+@login_required
+def compromiso_plazo(request, pk):
+    """Cambia el plazo de una tarea con su motivo. Queda en el historial (sin cambio de estado) y en la auditoría."""
+    compromiso = _obtener_autorizado(request, _compromisos_autorizados(request.user), 'Compromiso', pk=pk)
+    if request.method != 'POST':
+        return redirect('compromiso_detalle', pk=pk)
+    if not _puede_cambiar_plazo(request.user, compromiso):
+        registrar_acceso_denegado(request, 'Compromiso', compromiso.folio, 'cambio de plazo reservado')
+        messages.error(request, 'El plazo de una tarea abierta lo cambia el Delegado de la delegación o la coordinación.')
+        return redirect('compromiso_detalle', pk=pk)
+    funcionario = _funcionario_requerido(request)
+    if funcionario is None:
+        return redirect('compromiso_detalle', pk=pk)
+    form = PlazoTareaForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, ' '.join(error for errores in form.errors.values() for error in errores))
+        return redirect('compromiso_detalle', pk=pk)
+    anterior, nuevo = compromiso.fecha_comprometida, form.cleaned_data['fecha_comprometida']
+    with transaction.atomic():
+        compromiso.fecha_comprometida = nuevo
+        compromiso.save(update_fields=['fecha_comprometida'])
+        compromiso.registrar_historial(funcionario, compromiso.estado, f'Plazo cambiado del {anterior:%d-%m-%Y} al {nuevo:%d-%m-%Y}: {form.cleaned_data["motivo"]}')
+        Auditoria.registrar_evento(request.user, 'cambiar_plazo', 'Compromiso', compromiso.folio, anterior.isoformat(), nuevo.isoformat())
+    messages.success(request, f'El plazo de la tarea {compromiso.folio} quedó para el {nuevo:%d-%m-%Y}.')
+    return redirect('compromiso_detalle', pk=pk)
 
 
 @login_required

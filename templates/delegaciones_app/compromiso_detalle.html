@@ -43,6 +43,18 @@
         {% elif puede_modificar and not confirma_tareas and compromiso.estado != 'realizado' %}
         <p class="small text-muted mt-3">Cuando la termines, déjala En proceso: el Delegado la confirma como Realizada.</p>
         {% endif %}
+        {% if plazo_form %}
+        <div class="panel mt-4">
+            <div class="section-label mb-2">Cambiar plazo</div>
+            <p class="small text-muted">El nuevo plazo y su motivo quedan en el historial de la tarea.</p>
+            <form method="post" action="{% url 'compromiso_plazo' compromiso.pk %}">
+                {% csrf_token %}
+                {% with campo=plazo_form.fecha_comprometida %}{% include 'includes/_campo.html' %}{% endwith %}
+                {% with campo=plazo_form.motivo %}{% include 'includes/_campo.html' %}{% endwith %}
+                <button class="btn btn-outline-sgr" type="submit">Cambiar plazo</button>
+            </form>
+        </div>
+        {% endif %}
     </div>
     <div class="col-lg-7">
         <section class="panel" aria-labelledby="titulo-historial">
@@ -55,7 +67,7 @@
                     {% for fila in historial %}
                     <tr>
                         <td class="text-nowrap">{{ fila.registro.fecha|date:'d-m-Y H:i' }}</td>
-                        <td>{% if fila.registro.estado_anterior %}{{ fila.anterior }} &rarr; {{ fila.nuevo }}{% else %}Ingreso ({{ fila.nuevo }}){% endif %}</td>
+                        <td>{% if fila.registro.estado_anterior == fila.registro.estado_nuevo %}Sin cambio de estado ({{ fila.nuevo }}){% elif fila.registro.estado_anterior %}{{ fila.anterior }} &rarr; {{ fila.nuevo }}{% else %}Ingreso ({{ fila.nuevo }}){% endif %}</td>
                         <td>{{ fila.registro.autor.nombre }}</td>
                         <td>{{ fila.registro.observacion|default:'-' }}</td>
                     </tr>

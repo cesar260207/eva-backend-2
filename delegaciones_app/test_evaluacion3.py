@@ -188,6 +188,54 @@ class BloqueoDeIngresoTests(TestCase):
             self._ingresar('bloqueo-e3', 'incorrecta')
         self.assertRedirects(self._ingresar('bloqueo-e3', CLAVE_PRUEBA), reverse('panel'), fetch_redirect_response=False)
 
+    @override_settings(LOGIN_IP_HEADER='HTTP_X_REAL_IP')
+    def test_detras_del_proxy_el_bloqueo_usa_la_ip_real(self):
+        """CP-EVA-083 CU-26 Bloquear ingreso por intentos fallidos (RF-061, RNF-004). Con la IP que envía Nginx, quien falla desde otra IP no bloquea al dueño de la cuenta."""
+        for _ in range(3):
+            self.client.post(reverse('login'), {'username': 'bloqueo-e3', 'password': 'incorrecta'}, HTTP_X_REAL_IP='203.0.113.9', REMOTE_ADDR='')
+        bloqueado = self.client.post(reverse('login'), {'username': 'bloqueo-e3', 'password': CLAVE_PRUEBA}, HTTP_X_REAL_IP='203.0.113.9', REMOTE_ADDR='')
+        self.assertContains(bloqueado, 'Demasiados intentos fallidos')
+        self.assertIn('203.0.113.9', Auditoria.objects.get(evento='bloqueo_ingreso').valor_nuevo)
+        respuesta = self.client.post(reverse('login'), {'username': 'bloqueo-e3', 'password': CLAVE_PRUEBA}, HTTP_X_REAL_IP='198.51.100.20', REMOTE_ADDR='')
+        self.assertRedirects(respuesta, reverse('panel'), fetch_redirect_response=False)
+
+    def test_sin_configurar_no_se_confia_en_la_cabecera(self):
+        """CP-EVA-084 CU-26 Bloquear ingreso por intentos fallidos (RNF-004). Sin LOGIN_IP_HEADER, cambiar la cabecera X-Real-IP no evita el bloqueo."""
+        for numero in range(3):
+            self.client.post(reverse('login'), {'username': 'bloqueo-e3', 'password': 'incorrecta'}, HTTP_X_REAL_IP=f'192.0.2.{numero}')
+        respuesta = self.client.post(reverse('login'), {'username': 'bloqueo-e3', 'password': CLAVE_PRUEBA}, HTTP_X_REAL_IP='192.0.2.99')
+        self.assertContains(respuesta, 'Demasiados intentos fallidos')
+
+
+class ExportacionSeguraTests(TestCase):
+    """Los informes exportados no ejecutan como fórmula un texto escrito por un usuario (inyección de fórmulas)."""
+
+    def test_el_csv_neutraliza_los_textos_que_parecen_formula(self):
+        """CP-EVA-085 CU-21 Exportar informe (RF-030, RNF-017). Un texto que empieza con =, +, - o @ sale con apóstrofo; números y textos normales no cambian."""
+        from .informes import respuesta_csv
+        filas = [['=HYPERLINK("http://ejemplo.invalid")', '+56912345678', '-5', '@SUMA(A1)', '-1+1', 'Luminaria', 3]]
+        contenido = respuesta_csv('prueba.csv', ['a', 'b', 'c', 'd', 'e', 'f', 'g'], filas).content.decode('utf-8-sig')
+        self.assertIn('"\'=HYPERLINK(""http://ejemplo.invalid"")"', contenido)
+        self.assertIn(";+56912345678;-5;'@SUMA(A1);'-1+1;Luminaria;3", contenido)
+
+    def test_el_excel_guarda_como_texto_lo_que_parece_formula(self):
+        """CP-EVA-086 CU-21 Exportar informe (RF-030, RNF-017). En el Excel la celda queda como texto, con el mismo valor visible."""
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from .informes import respuesta_excel
+        respuesta = respuesta_excel('prueba.xlsx', ['Texto', 'Número'], [['=1+1', 5], ['Normal', 6]])
+        hoja = load_workbook(BytesIO(respuesta.content)).active
+        self.assertEqual((hoja['A4'].value, hoja['A4'].data_type), ('=1+1', 's'))
+        self.assertEqual((hoja['B4'].value, hoja['A5'].value), (5, 'Normal'))
+
+    def test_la_exportacion_de_organizaciones_neutraliza_formulas(self):
+        """CP-EVA-087 CU-21 Exportar informe (RF-030). Un nombre de organización con forma de fórmula sale como texto en el CSV."""
+        usuario = crear_funcionario('admin-export', 'administrador')
+        Organizacion.objects.create(nombre='=CMD|calc', tipo=Organizacion._meta.get_field('tipo').choices[0][0], territorio='Centro')
+        self.client.force_login(usuario)
+        contenido = self.client.get(reverse('exportar_organizaciones')).content.decode('utf-8-sig')
+        self.assertIn("'=CMD|calc", contenido)
+
 
 class CacheCompartidaTests(TestCase):
     """El contador de intentos de ingreso se comparte entre los procesos de Gunicorn del servidor."""
@@ -863,6 +911,37 @@ class ConfirmacionHistorialEIngresoTardioTests(EscenarioBase, TestCase):
         respuesta = self.client.post(url, follow=True)
         self.assertContains(respuesta, 'Solo se ingresa así al Tubo una actividad aprobada')
         self.assertFalse(Actividad.objects.exclude(compromiso=None).exists())
+
+    def test_el_profesional_no_cambia_el_plazo_y_el_delegado_si(self):
+        """CP-EVA-088 CU-13 Modificar compromiso (RF-016, RF-018). El Profesional no mueve el plazo de su tarea; el Delegado lo cambia con motivo y queda en el historial."""
+        plazo_original = self.tarea.fecha_comprometida
+        nuevo = timezone.localdate() + timedelta(days=90)
+        self.client.force_login(self.usuario_autor)
+        formulario = self.client.get(reverse('compromiso_editar', args=[self.tarea.pk])).context['form']
+        self.assertTrue(formulario.fields['fecha_comprometida'].disabled)
+        datos = {campo: valor for campo, valor in formulario.initial.items() if valor is not None and campo not in ('tipo',)}
+        datos.update({'fecha_comprometida': nuevo.isoformat(), 'descripcion': 'Poda de árboles y retiro', 'version': self.tarea.version,
+                      'delegacion': self.centro.pk, 'funcionario_responsable': self.autor.pk})
+        self.client.post(reverse('compromiso_editar', args=[self.tarea.pk]), datos)
+        tarea = Compromiso.objects.get(pk=self.tarea.pk)
+        self.assertEqual((tarea.descripcion, tarea.fecha_comprometida), ('Poda de árboles y retiro', plazo_original))
+        self.assertNotContains(self.client.get(reverse('compromiso_detalle', args=[self.tarea.pk])), reverse('compromiso_plazo', args=[self.tarea.pk]))
+        self.client.post(reverse('compromiso_plazo', args=[self.tarea.pk]), {'fecha_comprometida': nuevo.isoformat(), 'motivo': 'Intento'})
+        self.assertEqual(Compromiso.objects.get(pk=self.tarea.pk).fecha_comprometida, plazo_original)
+
+        self.client.force_login(self.usuario_verificador)
+        ficha = reverse('compromiso_detalle', args=[self.tarea.pk])
+        self.assertContains(self.client.get(ficha), reverse('compromiso_plazo', args=[self.tarea.pk]))
+        respuesta = self.client.post(reverse('compromiso_plazo', args=[self.tarea.pk]), {'fecha_comprometida': (timezone.localdate() - timedelta(days=1)).isoformat(), 'motivo': 'x'}, follow=True)
+        self.assertContains(respuesta, 'El plazo no puede ser anterior a hoy.')
+        self.client.post(reverse('compromiso_plazo', args=[self.tarea.pk]), {'fecha_comprometida': nuevo.isoformat(), 'motivo': 'El vecino pidió más tiempo'})
+        tarea = Compromiso.objects.get(pk=self.tarea.pk)
+        self.assertEqual(tarea.fecha_comprometida, nuevo)
+        registro = tarea.historial.latest('pk')
+        self.assertEqual((registro.autor, registro.estado_anterior, registro.estado_nuevo), (self.verificador, 'ingresado', 'ingresado'))
+        self.assertIn('El vecino pidió más tiempo', registro.observacion)
+        self.assertTrue(Auditoria.objects.filter(evento='cambiar_plazo', identificador_registro=tarea.folio).exists())
+        self.assertContains(self.client.get(ficha), 'Sin cambio de estado')
 
     def test_puede_confirmar_tarea_segun_el_perfil(self):
         """CP-EVA-082 CU-26 Perfiles y permisos (RF-002, RF-018). Confirman tareas Administrador, Coordinador y Delegado; el Profesional no."""

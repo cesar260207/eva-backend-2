@@ -1724,7 +1724,13 @@ CLAVE_DEMO = 'Clave-segura-2026'
 
 
 def cargar_demo():
-	call_command('seed_demo', password=CLAVE_DEMO, stdout=StringIO())
+	# seed_demo crea el PDF ficticio de su evidencia: en las pruebas, en una carpeta temporal y no en media/.
+	media = tempfile.mkdtemp()
+	try:
+		with override_settings(MEDIA_ROOT=media):
+			call_command('seed_demo', password=CLAVE_DEMO, stdout=StringIO())
+	finally:
+		shutil.rmtree(media, ignore_errors=True)
 
 
 def contar_filas():
@@ -1753,6 +1759,19 @@ class SeedDemoTests(TestCase):
 		for modelo, total in esperadas.items():
 			with self.subTest(modelo=modelo):
 				self.assertEqual(filas[modelo], total, modelo)
+
+	def test_la_evidencia_de_demostracion_tiene_su_archivo(self):
+		"""Regresión: el enlace al archivo de la evidencia demo abría un 404 porque el archivo no existía."""
+		media = tempfile.mkdtemp()
+		self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+		with override_settings(MEDIA_ROOT=media):
+			call_command('seed_demo', password=CLAVE_DEMO, stdout=StringIO())
+			evidencia = Evidencia.objects.get(actividad__codigo_verificador='EVD-DEMO-0001')
+			self.assertTrue(evidencia.archivo_vinculo.storage.exists(evidencia.archivo_vinculo.name))
+			self.client.force_login(User.objects.get(username='delegado.demo'))
+			respuesta = self.client.get(reverse('evidencia_archivo', args=[evidencia.codigo_evidencia]))
+			self.assertEqual(respuesta.status_code, 200)
+			self.assertTrue(b''.join(respuesta.streaming_content).startswith(b'%PDF-1.4'))
 
 	def test_cuentas_demo_y_delegados_inactivos(self):
 		cargar_demo()

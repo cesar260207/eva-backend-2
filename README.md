@@ -149,7 +149,8 @@ repite cuando se cargan metas o actividades directamente en la base.
 último carga los 13 cargos de la matriz (`data/matriz_cargos.json`), el ítem «Atención de casos sociales» con
 una meta de 2 para `funcionario.centro` (aprobar una actividad cambia el semáforo de rojo a ámbar), el ítem
 «Seguridad y prevencion» con una meta de 3 para `delegado.demo` (así el Delegado también tiene su ficha y su
-semáforo en el trimestre en curso), y ejemplos
+semáforo en el trimestre en curso), el PDF ficticio de la evidencia de la actividad aprobada de ejemplo (si
+falta, se crea en `media/`), y ejemplos
 ficticios de organización, felicitación por decidir, ausencia y atención social.
 
 Datos del municipio (nunca se suben a GitHub; se copian al servidor por `scp`):
@@ -336,7 +337,9 @@ responde con un mensaje de éxito o de error.
   `CompromisoForm`).
 - **Plazo:** no puede ser anterior a hoy, igual que en la gestión social y al aprobar una actividad. Al
   modificar una tarea ya vencida se corrigen sus otros datos sin cambiar el plazo; un plazo nuevo tampoco
-  puede ser pasado.
+  puede ser pasado. El Profesional fija el plazo al crear su tarea, pero después no lo cambia: lo hacen el
+  Delegado, desde la ficha de la tarea («Cambiar plazo», con motivo que queda en el historial y el evento
+  `cambiar_plazo` en la auditoría), o la coordinación.
 - **Qué guarda:** la tarea con un folio único (`AGR-fecha-sufijo`), su primera línea de historial
   («Creación de la tarea») y el evento `crear` en la auditoría.
 - **Cambios de estado:** Ingresada, Pendiente, En proceso y Realizada, solo por transiciones permitidas
@@ -688,8 +691,21 @@ evidencia se entregan solo por la vista `evidencia/<código>/archivo/`, que exig
 sesión y revisa que el usuario pueda ver la actividad (RNF-017). Si la
 configuración tiene un bloque `location /media/`, se elimina.
 
+**IP real para el bloqueo de ingreso.** Como Gunicorn escucha en un socket unix, Django no recibe la IP de
+quien intenta ingresar. Para que el bloqueo por intentos fallidos cuente por usuario e IP (y nadie pueda
+bloquear una cuenta ajena), el bloque `location /` que pasa a Gunicorn debe incluir:
+
+```nginx
+proxy_set_header X-Real-IP $remote_addr;
+```
+
+y el `.env` del servidor, la línea `LOGIN_IP_HEADER=HTTP_X_REAL_IP`. Nginx sobrescribe esa cabecera, así que
+el cliente no puede inventarla. Sin la variable, Django no confía en la cabecera y el bloqueo cuenta solo por
+usuario. Después se reinicia Gunicorn.
+
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl restart gunicorn
 ```
 
 Se accede con `http://<IP_PUBLICA_EC2>/` (sin https).
