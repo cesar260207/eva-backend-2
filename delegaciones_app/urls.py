@@ -6,6 +6,8 @@ urlpatterns = [
     path('solicitudes/', views.solicitudes, name='solicitudes'),
     path('agenda/', views.agenda, name='agenda'),
     path('agenda/nueva/', views.compromiso_nuevo, name='compromiso_nuevo'),
+    path('agenda/<int:pk>/', views.compromiso_detalle, name='compromiso_detalle'),
+    path('agenda/<int:pk>/plazo/', views.compromiso_plazo, name='compromiso_plazo'),
     path('agenda/<int:pk>/estado/<str:estado>/', views.compromiso_estado, name='compromiso_estado'),
     path('agenda/<int:pk>/editar/', views.compromiso_editar, name='compromiso_editar'),
     path('agenda/<int:pk>/eliminar/', views.compromiso_eliminar, name='compromiso_eliminar'),
@@ -18,6 +20,7 @@ urlpatterns = [
     path('actividad/<str:codigo>/eliminar/', views.actividad_eliminar, name='actividad_eliminar'),
     path('actividad/<str:codigo>/anular/', views.anular_actividad, name='anular_actividad'),
     path('actividad/<str:codigo>/comentario/', views.comentario_nuevo, name='comentario_nuevo'),
+    path('actividad/<str:codigo>/tubo/', views.actividad_ingresar_tubo, name='actividad_ingresar_tubo'),
     path('actividad/<str:codigo>/<str:decision>/', views.revisar_actividad, name='revisar_actividad'),
     path('evidencia/<str:codigo>/archivo/', views.evidencia_archivo, name='evidencia_archivo'),
     # Mantenedores de las tablas maestras (ver crud.py).

@@ -218,6 +218,11 @@ PASSWORD_RESET_TIMEOUT = env.int('PASSWORD_RESET_TIMEOUT', default=3600)
 # desde la misma IP, el ingreso se bloquea LOGIN_BLOQUEO_MINUTOS minutos.
 LOGIN_MAX_INTENTOS = env.int('LOGIN_MAX_INTENTOS', default=5)
 LOGIN_BLOQUEO_MINUTOS = env.int('LOGIN_BLOQUEO_MINUTOS', default=15)
+# Detrás de Nginx con socket unix, REMOTE_ADDR llega vacío y el bloqueo contaría solo por usuario: cualquiera podría
+# bloquear una cuenta ajena equivocándose a propósito. Con Nginx enviando «proxy_set_header X-Real-IP $remote_addr;»,
+# LOGIN_IP_HEADER=HTTP_X_REAL_IP hace que el bloqueo use la IP real. Vacío (por defecto) se usa REMOTE_ADDR: no se
+# confía en una cabecera que el proxy no sobrescribe, porque el cliente podría inventarla.
+LOGIN_IP_HEADER = env('LOGIN_IP_HEADER', default='')
 
 # El contador de intentos vive en la caché. Con Gunicorn hay varios procesos (workers) y la caché en memoria es propia de
 # cada uno: el bloqueo se saltaría repartiendo los intentos. Por eso se usa una caché en archivos, compartida por todos

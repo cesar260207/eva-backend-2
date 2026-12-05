@@ -27,6 +27,7 @@ from django.views import View
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .auditoria import cambios_de_formulario
+from .informes import texto_seguro
 from .forms import (
     AjusteForm, AusenciaForm, CargoForm, CatalogoForm, DelegacionForm, FuncionarioForm, HitoForm, ItemMedibleForm, MembresiaOrganizacionForm, MetaForm,
     OrganizacionForm, ParametroVersionadoForm, PeriodoForm, RolForm, SubtipoAtencionForm, TerritorioForm, VecinoForm,
@@ -387,11 +388,11 @@ def exportar_organizaciones(request):
     escritor = csv.writer(respuesta)
     escritor.writerow(['Nombre', 'Tipo', 'Territorio', 'Delegación', 'Verificada', 'Domicilio'])
     for organizacion in registros:
-        escritor.writerow([
+        escritor.writerow([texto_seguro(valor) for valor in (
             organizacion.nombre, organizacion.get_tipo_display(), organizacion.territorio,
             organizacion.delegacion.nombre if organizacion.delegacion else '', 'Sí' if organizacion.verificada else 'No',
             organizacion.domicilio,
-        ])
+        )])
     return respuesta
 
 def _texto(objeto, acceso):

@@ -11,14 +11,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import ActividadForm, AjusteForm, AsignarDelegadoForm, AusenciaForm, CasoSocialForm, ComentarioForm, CompromisoForm, EvidenciaForm, RevisionForm
+from .forms import (
+    ActividadForm, AjusteForm, AsignarDelegadoForm, AusenciaForm, CasoSocialForm, ComentarioForm, CompromisoForm, EvidenciaForm, IngresoTuboForm, PlazoTareaForm, RevisionForm,
+)
 from .informes import PLAZOS, filtrar_actividades, filtrar_compromisos, resumen_por_responsable, situacion_de_plazo
 from .medicion import periodo_vigente, promedio_general, resultados_por_delegacion
 from .models import Actividad, Ajuste, Auditoria, Ausencia, CasoSocial, Comentario, Compromiso, Delegacion, Evidencia, Funcionario, Periodo, Validacion, Vecino
 from .rut import es_rut_valido, normalizar_rut
 from .tubo import ingresar_actividad, ingresar_caso_social
 from .permisos import (
-    ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad, puede_revisar,
+    ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad,
+    puede_confirmar_tarea, puede_ingresar_al_tubo, puede_revisar,
     puede_ver_todo, registrar_acceso_denegado, rol_requerido, tiene_rol,
 )
 
@@ -228,6 +231,8 @@ def actividad_nueva(request):
     if request.method == 'POST' and form.is_valid():
         datos = dict(form.cleaned_data)
         ingresar, plazo = datos.pop('ingresar_al_tubo', False), datos.pop('plazo_tubo', None)
+        # Doble control: el formulario ya quita la casilla al Profesional, y aquí se vuelve a exigir el permiso.
+        ingresar = ingresar and puede_ingresar_al_tubo(request.user)
         try:
             with transaction.atomic():
                 actividad = funcionario.registrar_actividad(datos)
@@ -288,7 +293,10 @@ def actividad_detalle(request, codigo):
         'puede_validar': puede_revisar(request.user) and not es_autor,
         'puede_anular': puede_revisar(request.user) and not es_autor and actividad.estado == 'aprobada' and actividad.item.periodo.estado != 'cerrado',
         'hay_pendientes': any(evidencia.estado_revision == 'pendiente' for evidencia in actividad.evidencias.all()),
-        'revision_form': RevisionForm(),
+        # La casilla «Ingresar al Tubo» de la revisión: solo para quien puede decidirlo y si aún no hay tarea vinculada.
+        'revision_form': RevisionForm(ingreso_al_tubo=puede_ingresar_al_tubo(request.user) and not actividad.compromiso_id),
+        # Una actividad aprobada sin tarea vinculada todavía puede ingresar al Tubo, mientras su período esté abierto.
+        'ingreso_tubo_form': IngresoTuboForm() if _puede_ingresar_aprobada(request.user, actividad) else None,
         'puede_comentar': puede_comentar,
         'comentarios': actividad.comentarios.select_related('autor').order_by('creado') if ver_comentarios else None,
     })
@@ -341,7 +349,10 @@ def evidencia_archivo(request, codigo):
 @login_required
 def revisar_actividad(request, codigo, decision):
     """Aprueba o rechaza (con motivo): una Validacion por cada evidencia pendiente (RN-009). RevisionForm
-    valida la decisión y el motivo antes de tocar la base de datos."""
+    valida la decisión y el motivo antes de tocar la base de datos.
+
+    Al aprobar, quien puede ingresar actividades al Tubo decide además si la actividad ingresa: la tarea se crea en la
+    misma transacción, a cargo del autor de la actividad, con el revisor en su primer historial."""
     if request.method != 'POST' or decision not in DECISIONES:
         return redirect('actividad_detalle', codigo=codigo)
     if not puede_revisar(request.user):
@@ -360,25 +371,79 @@ def revisar_actividad(request, codigo, decision):
         return redirect('actividad_detalle', codigo=codigo)
     datos = request.POST.copy()
     datos['decision'] = decision
-    form = RevisionForm(datos)
+    puede_ingresar = puede_ingresar_al_tubo(request.user) and not actividad.compromiso_id
+    form = RevisionForm(datos, ingreso_al_tubo=puede_ingresar)
     if not form.is_valid():
         messages.error(request, ' '.join(error for errores in form.errors.values() for error in errores))
         return redirect('actividad_detalle', codigo=codigo)
     observacion = form.cleaned_data['observacion']
+    # Al rechazar o solicitar antecedentes la casilla se ignora; tampoco cuenta si ya hay una tarea vinculada.
+    ingresar = puede_ingresar and decision == 'aprobar' and form.cleaned_data['ingresar_al_tubo']
     estado_anterior = actividad.estado
+    tarea = None
     try:
         with transaction.atomic():
             for evidencia in pendientes:
                 getattr(Validacion(evidencia=evidencia, funcionario_verificador=verificador), DECISIONES[decision])(observacion)
+            # El bloqueo de las actividades aprobadas está en las vistas de modificación (_bloqueo_actividad), no en el
+            # modelo: vincular la tarea a la actividad recién aprobada no choca con él. Si algo falla, no se aprueba nada.
+            if ingresar:
+                tarea = ingresar_actividad(actividad, actividad.funcionario_autor, form.cleaned_data['plazo_tubo'], autor_historial=verificador)
             actividad.actualizar_indicadores()
             Auditoria.registrar_evento(
                 request.user, decision, 'Actividad', actividad.codigo_verificador,
-                {'estado': estado_anterior}, {'estado': actividad.estado, 'observacion': observacion},
+                {'estado': estado_anterior},
+                {'estado': actividad.estado, 'observacion': observacion, **({'tubo': tarea.folio} if tarea else {})},
             )
     except ValidationError as error:
         messages.error(request, ' '.join(error.messages))
         return redirect('actividad_detalle', codigo=codigo)
-    messages.success(request, f'Actividad {actividad.codigo_verificador}: {actividad.get_estado_display()}.')
+    extra = f' Ingresó al Tubo con el folio {tarea.folio}.' if tarea else ''
+    messages.success(request, f'Actividad {actividad.codigo_verificador}: {actividad.get_estado_display()}.{extra}')
+    return redirect('actividad_detalle', codigo=codigo)
+
+
+MENSAJE_INGRESO_NO_DISPONIBLE = 'Solo se ingresa así al Tubo una actividad aprobada, sin tarea vinculada y de un período abierto.'
+
+
+def _puede_ingresar_aprobada(user, actividad):
+    """Si el usuario puede ingresar al Tubo, desde su ficha, una actividad ya aprobada que aún no tiene tarea."""
+    return (puede_ingresar_al_tubo(user) and actividad.estado == 'aprobada' and not actividad.compromiso_id
+            and actividad.item_id is not None and actividad.item.periodo.estado != 'cerrado')
+
+
+@login_required
+def actividad_ingresar_tubo(request, codigo):
+    """Ingresa al Tubo una actividad ya aprobada que no se ingresó al registrarla ni al revisarla.
+
+    Lo hacen Administrador, Coordinador o Delegado (permisos.puede_ingresar_al_tubo), dentro de su ámbito. La tarea
+    queda a cargo del autor de la actividad, como al aprobar, y el primer historial y la auditoría nombran a quien
+    decidió el ingreso. La actividad sigue aprobada y bloqueada: solo se le vincula la tarea."""
+    if request.method != 'POST':
+        return redirect('actividad_detalle', codigo=codigo)
+    if not puede_ingresar_al_tubo(request.user):
+        registrar_acceso_denegado(request, 'Actividad', codigo, 'perfil sin ingreso al Tubo')
+        messages.error(request, 'Solo Administrador, Coordinador o Delegado ingresan actividades al Tubo.')
+        return redirect('actividad_detalle', codigo=codigo)
+    funcionario = _funcionario_requerido(request)
+    if funcionario is None:
+        return redirect('actividad_detalle', codigo=codigo)
+    actividad = _obtener_autorizado(request, _actividades_autorizadas(request.user), 'Actividad', codigo_verificador=codigo)
+    if not _puede_ingresar_aprobada(request.user, actividad):
+        messages.error(request, MENSAJE_INGRESO_NO_DISPONIBLE)
+        return redirect('actividad_detalle', codigo=codigo)
+    form = IngresoTuboForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, ' '.join(error for errores in form.errors.values() for error in errores))
+        return redirect('actividad_detalle', codigo=codigo)
+    try:
+        with transaction.atomic():
+            tarea = ingresar_actividad(actividad, actividad.funcionario_autor, form.cleaned_data['plazo_tubo'], autor_historial=funcionario)
+            Auditoria.registrar_evento(request.user, 'ingresar_tubo', 'Actividad', actividad.codigo_verificador, None, {'tubo': tarea.folio})
+    except ValidationError as error:
+        messages.error(request, ' '.join(error.messages))
+        return redirect('actividad_detalle', codigo=codigo)
+    messages.success(request, f'La actividad {actividad.codigo_verificador} ingresó al Tubo con el folio {tarea.folio}.')
     return redirect('actividad_detalle', codigo=codigo)
 
 
@@ -515,7 +580,14 @@ def compromiso_estado(request, pk, estado):
     if funcionario is None:
         return redirect(_url_de_lista(request, 'agenda'))
     compromiso = _obtener_autorizado(request, _compromisos_autorizados(request.user), 'Compromiso', pk=pk)
-    if _denegar_edicion_de_tarea(request, compromiso):
+    # Confirmar (llevar a «Realizada») lo hacen el Delegado y la coordinación, también en tareas de otro responsable de
+    # su ámbito; el Profesional avanza las suyas hasta «En proceso».
+    confirma = estado == 'realizado' and puede_confirmar_tarea(request.user)
+    if estado == 'realizado' and not confirma and _editor_de_compromisos(request.user)(compromiso):
+        registrar_acceso_denegado(request, 'Compromiso', compromiso.folio, 'confirmación reservada')
+        messages.error(request, MENSAJE_CONFIRMA_DELEGADO)
+        return redirect(_url_de_lista(request, 'agenda'))
+    if not confirma and _denegar_edicion_de_tarea(request, compromiso):
         return redirect(_url_de_lista(request, 'agenda'))
     anterior = compromiso.estado
     observacion = request.POST.get('observacion', '').strip()
@@ -528,11 +600,34 @@ def compromiso_estado(request, pk, estado):
         messages.error(request, ' '.join(error.messages))
     else:
         messages.success(request, f'La tarea {compromiso.folio} cambió a {compromiso.get_estado_display()}.')
+    # Desde la ficha de la tarea se vuelve a la ficha, para ver el cambio en su historial.
+    if request.POST.get('volver') == 'ficha':
+        return redirect('compromiso_detalle', pk=compromiso.pk)
     return redirect(_url_de_lista(request, 'agenda'))
 
 
 MENSAJE_SOLO_RESPONSABLE = 'No tienes permiso para modificar esta tarea: lo hace su responsable o la coordinación.'
 MENSAJE_TAREA_CERRADA = 'La tarea ya está realizada: queda cerrada y solo la coordinación puede reabrirla.'
+MENSAJE_CONFIRMA_DELEGADO = ('Marcar una tarea como Realizada lo confirma el Delegado de tu delegación o la coordinación. '
+                             'Déjala En proceso con una observación de lo que hiciste.')
+
+
+def _estados_de_tarea(user):
+    """Función que da los estados a los que el usuario puede llevar cada tarea: los botones del Tubo.
+
+    Quien modifica la tarea (su responsable o la coordinación) la avanza; «Realizada» solo aparece si además puede
+    confirmar (permisos.puede_confirmar_tarea). El Delegado confirma también las tareas de los demás responsables de
+    su delegación, sin poder cambiarles otro estado."""
+    editor, confirma = _editor_de_compromisos(user), puede_confirmar_tarea(user)
+
+    def estados(compromiso):
+        permitidos = compromiso.estados_permitidos()
+        if editor(compromiso):
+            return [(valor, etiqueta) for valor, etiqueta in permitidos if confirma or valor != 'realizado']
+        if confirma:
+            return [(valor, etiqueta) for valor, etiqueta in permitidos if valor == 'realizado']
+        return []
+    return estados
 
 
 def _editor_de_compromisos(user):
@@ -584,6 +679,63 @@ def compromiso_editar(request, pk):
 
 
 @login_required
+def compromiso_detalle(request, pk):
+    """Ficha de una tarea del Tubo con su historial: quién la ingresó y cada cambio de estado, con su autor, fecha y
+    observación. La consulta quien ve la tarea en el Tubo (toda su delegación y la coordinación)."""
+    compromiso = _obtener_autorizado(request, _compromisos_autorizados(request.user).select_related('item', 'organizacion'), 'Compromiso', pk=pk)
+    compromiso.estado_display, compromiso.estado_class = situacion_de_plazo(compromiso)
+    etiquetas = dict(Compromiso.ESTADOS)
+    historial = [
+        {'registro': registro, 'anterior': etiquetas.get(registro.estado_anterior, registro.estado_anterior), 'nuevo': etiquetas.get(registro.estado_nuevo, registro.estado_nuevo)}
+        for registro in compromiso.historial.select_related('autor').order_by('fecha', 'pk')
+    ]
+    return render(request, 'delegaciones_app/compromiso_detalle.html', {
+        'compromiso': compromiso,
+        'historial': historial,
+        # Registros que originaron la tarea, si el usuario puede verlos.
+        'actividades': _actividades_autorizadas(request.user).filter(compromiso=compromiso),
+        'botones_estado': _estados_de_tarea(request.user)(compromiso),
+        'puede_modificar': _editor_de_compromisos(request.user)(compromiso),
+        'plazo_form': PlazoTareaForm(initial={'fecha_comprometida': compromiso.fecha_comprometida}) if _puede_cambiar_plazo(request.user, compromiso) else None,
+        'puede_eliminar': puede_ver_todo(request.user),
+        'confirma_tareas': puede_confirmar_tarea(request.user),
+        'url_lista': _url_de_lista(request, 'agenda'),
+    })
+
+
+def _puede_cambiar_plazo(user, compromiso):
+    """El plazo de una tarea abierta lo mueven el Delegado (en su delegación) y la coordinación, no el Profesional."""
+    return puede_confirmar_tarea(user) and compromiso.estado != 'realizado'
+
+
+@login_required
+def compromiso_plazo(request, pk):
+    """Cambia el plazo de una tarea con su motivo. Queda en el historial (sin cambio de estado) y en la auditoría."""
+    compromiso = _obtener_autorizado(request, _compromisos_autorizados(request.user), 'Compromiso', pk=pk)
+    if request.method != 'POST':
+        return redirect('compromiso_detalle', pk=pk)
+    if not _puede_cambiar_plazo(request.user, compromiso):
+        registrar_acceso_denegado(request, 'Compromiso', compromiso.folio, 'cambio de plazo reservado')
+        messages.error(request, 'El plazo de una tarea abierta lo cambia el Delegado de la delegación o la coordinación.')
+        return redirect('compromiso_detalle', pk=pk)
+    funcionario = _funcionario_requerido(request)
+    if funcionario is None:
+        return redirect('compromiso_detalle', pk=pk)
+    form = PlazoTareaForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, ' '.join(error for errores in form.errors.values() for error in errores))
+        return redirect('compromiso_detalle', pk=pk)
+    anterior, nuevo = compromiso.fecha_comprometida, form.cleaned_data['fecha_comprometida']
+    with transaction.atomic():
+        compromiso.fecha_comprometida = nuevo
+        compromiso.save(update_fields=['fecha_comprometida'])
+        compromiso.registrar_historial(funcionario, compromiso.estado, f'Plazo cambiado del {anterior:%d-%m-%Y} al {nuevo:%d-%m-%Y}: {form.cleaned_data["motivo"]}')
+        Auditoria.registrar_evento(request.user, 'cambiar_plazo', 'Compromiso', compromiso.folio, anterior.isoformat(), nuevo.isoformat())
+    messages.success(request, f'El plazo de la tarea {compromiso.folio} quedó para el {nuevo:%d-%m-%Y}.')
+    return redirect('compromiso_detalle', pk=pk)
+
+
+@login_required
 def compromiso_eliminar(request, pk):
     if not puede_ver_todo(request.user):
         registrar_acceso_denegado(request, 'Compromiso', str(pk), 'rol insuficiente')
@@ -628,10 +780,11 @@ def agenda(request):
     filtros = request.GET.copy()
     filtros['tubo'] = tipo
     compromisos = list(filtrar_compromisos(_compromisos_autorizados(request.user), filtros).select_related('vecino'))
-    puede_modificar = _editor_de_compromisos(request.user)
+    puede_modificar, estados_de = _editor_de_compromisos(request.user), _estados_de_tarea(request.user)
     for compromiso in compromisos:
         compromiso.estado_display, compromiso.estado_class = situacion_de_plazo(compromiso)
         compromiso.puede_modificar = puede_modificar(compromiso)
+        compromiso.botones_estado = estados_de(compromiso)
     resumen_responsables, resumen_total = resumen_por_responsable(compromisos)
     # Búsqueda dinámica: al escribir, el navegador pide solo el tablero (parcial=1) y lo reemplaza sin recargar.
     plantilla = 'delegaciones_app/_tubo_resultados.html' if request.GET.get('parcial') == '1' else 'delegaciones_app/agenda.html'
@@ -644,6 +797,7 @@ def agenda(request):
         'estado_filtro': estado or '',
         'estados_filtro': Compromiso.ESTADOS,
         'puede_crear_compromiso': puede_crear_tarea(request.user),
+        'confirma_tareas': puede_confirmar_tarea(request.user),
         'puede_eliminar_compromiso': puede_ver_todo(request.user),
         'delegacion_filtro': delegacion_id or '',
         'filtros': request.GET,

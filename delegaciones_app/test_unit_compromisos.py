@@ -26,7 +26,8 @@ class CompromisoFormUnitTests(CompromisoBase):
     def _datos(self, **cambios):
         datos = {
             'delegacion': self.centro.pk, 'funcionario_responsable': self.autor.pk, 'origen': 'externo', 'solicitante': 'Junta de vecinos',
-            'territorio': 'Centro', 'eje': 'Gestión Social', 'descripcion': 'Poda de árboles', 'fecha_comprometida': '2026-12-15', 'estado': 'ingresado',
+            'territorio': 'Centro', 'eje': 'Gestión Social', 'descripcion': 'Poda de árboles',
+            'fecha_comprometida': (timezone.localdate() + timedelta(days=12)).isoformat(), 'estado': 'ingresado',
         }
         datos.update(cambios)
         return datos
@@ -60,6 +61,27 @@ class CompromisoFormUnitTests(CompromisoBase):
         formulario = CompromisoForm(self._datos(fecha_comprometida='31/31/2026'), user=self.coordinador)
         self.assertFalse(formulario.is_valid())
         self.assertIn('fecha_comprometida', formulario.errors)
+
+    def test_el_plazo_no_puede_ser_anterior_a_hoy(self):
+        """CU-02.1 Validar datos de compromiso (RF-017, RF-019). Una tarea nueva no nace vencida: ayer se rechaza, hoy se acepta."""
+        ayer = timezone.localdate() - timedelta(days=1)
+        rechazada = CompromisoForm(self._datos(fecha_comprometida=ayer.isoformat()), user=self.coordinador)
+        self.assertFalse(rechazada.is_valid())
+        self.assertEqual(rechazada.errors['fecha_comprometida'], ['El plazo no puede ser anterior a hoy.'])
+        self.assertTrue(CompromisoForm(self._datos(fecha_comprometida=timezone.localdate().isoformat()), user=self.coordinador).is_valid())
+
+    def test_una_tarea_vencida_se_modifica_si_no_se_cambia_su_plazo(self):
+        """CU-13 Actualización de compromisos (RF-017, RF-019). Con el plazo vencido se corrigen otros datos; un plazo nuevo no puede ser pasado."""
+        vencida = self.nuevo_compromiso(dias=-5)
+        datos = self._datos(fecha_comprometida=vencida.fecha_comprometida.isoformat(), descripcion='Poda corregida', version=vencida.version)
+        del datos['estado']
+        self.assertTrue(CompromisoForm(datos, instance=Compromiso.objects.get(pk=vencida.pk), user=self.coordinador).is_valid())
+        otro_pasado = {**datos, 'fecha_comprometida': (timezone.localdate() - timedelta(days=1)).isoformat()}
+        formulario = CompromisoForm(otro_pasado, instance=Compromiso.objects.get(pk=vencida.pk), user=self.coordinador)
+        self.assertFalse(formulario.is_valid())
+        self.assertIn('fecha_comprometida', formulario.errors)
+        futuro = {**datos, 'fecha_comprometida': (timezone.localdate() + timedelta(days=7)).isoformat()}
+        self.assertTrue(CompromisoForm(futuro, instance=Compromiso.objects.get(pk=vencida.pk), user=self.coordinador).is_valid())
 
     def test_el_eje_debe_ser_uno_de_los_definidos(self):
         """CU-02.1 Validar datos de compromiso (RF-016). Un eje inventado se rechaza."""

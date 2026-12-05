@@ -7,3 +7,8 @@ DEF-05;CP-21;24-11-2026;Media;Ejecución 2 de la suite de regresión (2 pruebas 
 DEF-06;CP-20;24-11-2026;Baja;Ejecución 3 de la suite (1 prueba con error);Aprobado;Corregido y verificado
 DEF-07;CP-10;24-11-2026;Media;Revisión de las pantallas que muestran estados de actividad;Aprobado;Corregido y verificado
 DEF-08;CP-35;25-11-2026;Baja;Auditoría de la matriz de accesos (sin sesión);Aprobado;Corregido y verificado
+DEF-09;CP-06;25-11-2026;Alta;Revisión de código del despliegue (Gunicorn con 3 workers);Aprobado;Corregido y verificado
+DEF-10;CP-20;25-11-2026;Media;Revisión de código del cálculo de metas;Aprobado;Corregido y verificado
+DEF-11;CP-20;25-11-2026;Baja;Revisión de los informes exportables;Aprobado;Corregido y verificado
+DEF-12;CP-06;04-12-2026;Media;Revisión de seguridad del despliegue (Nginx con socket unix);Aprobado;Corregido y verificado
+DEF-13;CP-08;04-12-2026;Media;Revisión de seguridad de los informes exportables;Aprobado;Corregido y verificado

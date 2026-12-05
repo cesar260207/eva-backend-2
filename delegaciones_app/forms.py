@@ -15,7 +15,7 @@ from .cuentas import generar_contrasena_temporal
 from .rut import normalizar_rut
 from .permisos import (
     ADMINISTRADOR, COORDINADOR, DELEGADO, PERFIL_ADMINISTRADOR, PERFIL_DELEGADO, PERFIL_FUNCIONARIO, PERFILES, ROLES_DEL_SISTEMA, ROLES_RETIRADOS, asignar_perfil,
-    funcionario_de, perfil_sugerido, puede_ver_todo,
+    funcionario_de, perfil_sugerido, puede_confirmar_tarea, puede_ingresar_al_tubo, puede_ver_todo,
 )
 
 
@@ -370,7 +370,12 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
         if not ve_todo:
             hitos &= Q(delegacion_id=funcionario.delegacion_id) if funcionario and funcionario.delegacion_id else Q(pk__in=[])
         self.fields['hito'].queryset = Hito.objects.filter(hitos | Q(pk=self.instance.hito_id))
-        self.fields['compromiso'].queryset = (compromisos if compromisos is not None else Compromiso.objects.all()).select_related('delegacion')
+        # Se vincula una tarea abierta del Tubo de trabajo: no una carta ni una tarea ya realizada. La tarea que ya tenía
+        # la actividad se conserva en la lista aunque haya cambiado, para poder modificar la actividad sin perderla.
+        tareas = compromisos if compromisos is not None else Compromiso.objects.all()
+        self.fields['compromiso'].queryset = tareas.filter(
+            (Q(tipo='solicitud') & ~Q(estado='realizado')) | Q(pk=self.instance.compromiso_id)
+        ).select_related('delegacion')
         organizaciones = Q(activa=True)
         if not ve_todo:
             organizaciones &= Q(delegacion_id=funcionario.delegacion_id) if funcionario and funcionario.delegacion_id else Q(pk__in=[])
@@ -384,8 +389,10 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
         self.fields['fecha'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M']
         if not self.instance.pk:
             self.fields['fecha'].initial = timezone.localtime().replace(second=0, microsecond=0)
-        else:
-            # Ingresar al Tubo es una decisión del registro; al modificar, la tarea ya vinculada se mantiene.
+        # Ingresar al Tubo es una decisión del registro y solo la toman Administrador, Coordinador y Delegado: el
+        # Profesional no ve la casilla y, aunque la envíe, no llega a cleaned_data. Al modificar, la tarea ya
+        # vinculada se mantiene.
+        if self.instance.pk or not (user and puede_ingresar_al_tubo(user)):
             del self.fields['ingresar_al_tubo']
             del self.fields['plazo_tubo']
 
@@ -421,7 +428,7 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
             'contacto_telefono', 'organizacion', 'hito', 'tipo_accion', 'compromiso', 'gestion_interna',
         ]
         labels = {
-            'gestion_interna': 'Gestión interna (el usuario es el delegado)', 'subtipo_atencion': 'Subtipo de atención (opcional)',
+            'gestion_interna': 'Gestión interna: la pidió el delegado, no un vecino', 'subtipo_atencion': 'Subtipo de atención (opcional)',
             'hito': 'Hito de la delegación (opcional)',
             'item': 'Ítem de medición', 'catalogo': 'Tipo de atención', 'fecha': 'Fecha y hora', 'lugar': 'Lugar (opcional)',
             'solicitud_problema': 'Solicitud o problema', 'accion': 'Acción ejecutada',
@@ -431,7 +438,8 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
             'lugar': 'Dónde se hizo, por ejemplo una sede vecinal, una calle o un sector.',
             'item': 'Solo ítems de períodos abiertos. La fecha debe caer dentro del período del ítem.',
             # Regla 1 de octubre: se guarda para el historial como «otra gestión», sin puntaje.
-            'gestion_interna': 'Marcar si la actividad la pidió el delegado: queda como «otra gestión» y no suma puntaje. Con una tarea del tubo vinculada, manda el origen de la tarea.',
+            'compromiso': 'Si esta actividad es parte del seguimiento de una tarea que ya está en el Tubo, elígela. Solo aparecen las tareas abiertas del Tubo de trabajo.',
+            'gestion_interna': 'Márcala si la actividad la pidió el delegado: queda como «otra gestión» y no suma puntaje. Si vinculas una tarea del Tubo, vale lo que diga la tarea (interna o externa).',
         }
         widgets = {
             'fecha': forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
@@ -467,14 +475,60 @@ class RevisionForm(FormularioBootstrap, forms.Form):
         label='Motivo u observación', required=False, max_length=1000,
         widget=forms.Textarea(attrs={'class': 'mb-3', 'rows': 2, 'placeholder': 'Obligatorio para rechazar o solicitar más antecedentes'}),
     )
+    # Solo cuentan al aprobar. La vista los quita (ingreso_al_tubo=False) si el revisor no puede ingresar actividades
+    # al Tubo o si la actividad ya tiene una tarea vinculada.
+    ingresar_al_tubo = forms.BooleanField(
+        required=False, label='Ingresar al Tubo de seguimiento',
+        help_text='Si la apruebas, se crea una tarea en el Tubo de la delegación para hacerle seguimiento.',
+    )
+    plazo_tubo = forms.DateField(
+        required=False, label='Plazo comprometido en el Tubo', widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text='Si lo dejas vacío, el plazo es 14 días después de la fecha de la actividad.',
+    )
+
+    def __init__(self, *args, ingreso_al_tubo=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sin el permiso de ingresar al Tubo (o con la tarea ya vinculada), la casilla no existe para el formulario.
+        if not ingreso_al_tubo:
+            del self.fields['ingresar_al_tubo']
+            del self.fields['plazo_tubo']
 
     def clean(self):
         cleaned_data = super().clean()
+        plazo = cleaned_data.get('plazo_tubo')
+        if cleaned_data.get('decision') == 'aprobar' and cleaned_data.get('ingresar_al_tubo') and plazo and plazo < timezone.localdate():
+            self.add_error('plazo_tubo', 'El plazo comprometido en el Tubo no puede ser anterior a hoy.')
         if cleaned_data.get('decision') == 'rechazar' and not cleaned_data.get('observacion'):
             self.add_error('observacion', self.MENSAJE_SIN_MOTIVO)
         if cleaned_data.get('decision') == 'antecedentes' and not cleaned_data.get('observacion'):
             self.add_error('observacion', self.MENSAJE_SIN_DETALLE)
         return cleaned_data
+
+
+class IngresoTuboForm(FormularioBootstrap, forms.Form):
+    """Ingreso al Tubo de una actividad ya aprobada que no se ingresó al registrarla ni al revisarla."""
+    plazo_tubo = forms.DateField(
+        required=False, label='Plazo comprometido en el Tubo', widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text='Si lo dejas vacío, el plazo es 14 días después de la fecha de la actividad o, si esa fecha ya pasó, 14 días desde hoy.',
+    )
+
+    def clean_plazo_tubo(self):
+        plazo = self.cleaned_data.get('plazo_tubo')
+        if plazo and plazo < timezone.localdate():
+            raise ValidationError('El plazo comprometido en el Tubo no puede ser anterior a hoy.')
+        return plazo
+
+
+class PlazoTareaForm(FormularioBootstrap, forms.Form):
+    """Cambio del plazo de una tarea por el Delegado o la coordinación, con su motivo (queda en el historial)."""
+    fecha_comprometida = forms.DateField(label='Nuevo plazo', widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
+    motivo = forms.CharField(label='Motivo del cambio', max_length=500)
+
+    def clean_fecha_comprometida(self):
+        plazo = self.cleaned_data.get('fecha_comprometida')
+        if plazo and plazo < timezone.localdate():
+            raise ValidationError('El plazo no puede ser anterior a hoy.')
+        return plazo
 
 
 class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
@@ -520,6 +574,13 @@ class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm)
             # El estado cambia con las acciones de la agenda, que dejan su historial; el tipo de registro no cambia.
             del self.fields['estado']
             self.fields['tipo'].disabled = True
+            if not (user and puede_confirmar_tarea(user)):
+                # El plazo comprometido lo mueven el Delegado o la coordinación: el Profesional lo fija al crear la tarea.
+                self.fields['fecha_comprometida'].disabled = True
+                self.fields['fecha_comprometida'].help_text = 'El plazo lo cambia el Delegado de tu delegación o la coordinación.'
+        elif not (user and puede_confirmar_tarea(user)):
+            # El Profesional no crea una tarea ya realizada: la confirma el Delegado o la coordinación.
+            self.fields['estado'].choices = [(valor, etiqueta) for valor, etiqueta in self.fields['estado'].choices if valor != 'realizado']
 
     def clean_solicitante_rut(self):
         return normalizar_rut(self.cleaned_data.get('solicitante_rut'))
@@ -528,6 +589,15 @@ class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm)
         if self.instance.pk:
             return self.instance.tipo
         return self.cleaned_data.get('tipo') or 'solicitud'
+
+    def clean_fecha_comprometida(self):
+        # Igual que en la gestión social y en la aprobación de una actividad: una tarea no nace vencida. Al modificar,
+        # el plazo solo se valida si cambia, para poder corregir otros datos de una tarea que ya venció.
+        plazo = self.cleaned_data.get('fecha_comprometida')
+        cambia = not self.instance.pk or plazo != self.instance.fecha_comprometida
+        if plazo and cambia and plazo < timezone.localdate():
+            raise ValidationError('El plazo no puede ser anterior a hoy.')
+        return plazo
 
     def clean(self):
         cleaned_data = super().clean()

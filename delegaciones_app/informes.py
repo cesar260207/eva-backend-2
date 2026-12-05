@@ -195,6 +195,19 @@ def filas_de_cumplimiento(resultados, esperado):
     return columnas, filas
 
 
+# Inyección de fórmulas (CSV injection, OWASP): un texto que empieza con estos caracteres una planilla lo toma como
+# fórmula al abrir el archivo. Los números escritos como texto (un teléfono +569..., un -5) no son fórmulas.
+INICIO_DE_FORMULA = ('=', '+', '-', '@', '\t', '\r')
+SOLO_NUMERO = re.compile(r'^[+-]?[\d\s.,]+$')
+
+
+def texto_seguro(valor):
+    """Valor para un CSV: si un texto podría leerse como fórmula, le antepone un apóstrofo y queda como texto."""
+    if isinstance(valor, str) and valor.startswith(INICIO_DE_FORMULA) and not SOLO_NUMERO.match(valor):
+        return "'" + valor
+    return valor
+
+
 def respuesta_csv(nombre_archivo, columnas, filas):
     """CSV con BOM y separador «;» para que Excel en configuración regional chilena lo abra con tildes y columnas."""
     respuesta = HttpResponse(content_type='text/csv; charset=utf-8')
@@ -202,7 +215,7 @@ def respuesta_csv(nombre_archivo, columnas, filas):
     respuesta.write('﻿')
     escritor = csv.writer(respuesta, delimiter=';')
     escritor.writerow(columnas)
-    escritor.writerows(filas)
+    escritor.writerows([texto_seguro(valor) for valor in fila] for fila in filas)
     return respuesta
 
 
@@ -221,6 +234,10 @@ def respuesta_excel(nombre_archivo, columnas, filas):
         celda.font = Font(bold=True)
     for fila in filas:
         hoja.append(list(fila))
+        # openpyxl guarda como fórmula todo texto que empieza con «=»: se fuerza a texto, sin alterar lo que se ve.
+        for celda in hoja[hoja.max_row]:
+            if celda.data_type == 'f':
+                celda.data_type = 's'
     hoja.freeze_panes = 'A4'
     hoja.auto_filter.ref = hoja.dimensions
     for columna in hoja.columns:

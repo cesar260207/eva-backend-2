@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -58,6 +59,29 @@ CATALOGO = [
     ('AT-SOL', 'atencion', 'Solicitud ciudadana'),
     ('ITEM-SEG', 'item', ITEM),
 ]
+
+def pdf_demo(texto):
+    """PDF mínimo de una página con una línea de texto, para el archivo ficticio de la evidencia de demostración."""
+    salto = b'\n'
+    contenido = f'BT /F1 14 Tf 60 760 Td ({texto}) Tj ET'.encode('latin-1')
+    objetos = [
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        salto.join([b'<< /Length ' + str(len(contenido)).encode() + b' >>', b'stream', contenido, b'endstream']),
+        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ]
+    salida, posiciones = bytearray(b'%PDF-1.4' + salto), []
+    for numero, objeto in enumerate(objetos, start=1):
+        posiciones.append(len(salida))
+        salida += salto.join([f'{numero} 0 obj'.encode(), objeto, b'endobj', b''])
+    inicio_xref = len(salida)
+    lineas = ['xref', f'0 {len(objetos) + 1}', '0000000000 65535 f ']
+    lineas += [f'{posicion:010d} 00000 n ' for posicion in posiciones]
+    lineas += ['trailer', f'<< /Size {len(objetos) + 1} /Root 1 0 R >>', 'startxref', str(inicio_xref), '%%EOF', '']
+    salida += salto.join(linea.encode() for linea in lineas)
+    return bytes(salida)
+
 
 ESTADOS_COMPROMISO = {'Pendiente': 'pendiente', 'En proceso': 'proceso', 'Realizado': 'realizado'}
 ESTADOS_MEDICION = {'Verde': 'verde', 'Amarillo': 'amarillo', 'Rojo': 'rojo'}
@@ -113,7 +137,7 @@ class Command(BaseCommand):
         compromisos = self._compromisos(delegaciones, delegados)
         self._actividad_demo(delegaciones['Centro'], centro, delegado_centro, metas['Centro'].item, catalogo[('atencion', 'Solicitud ciudadana')])
         mediciones = self._mediciones(delegaciones)
-        trimestre = self._trimestre_actual(centro)
+        trimestre = self._trimestre_actual(centro, delegado_centro)
         self._organizaciones(delegaciones)
         if trimestre:
             self._ejemplos_de_octubre(trimestre, centro, delegado_centro, administrador)
@@ -176,8 +200,9 @@ class Command(BaseCommand):
         ParametroVersionado.objects.get_or_create(periodo=periodo, clave='valor_reclamo', defaults={'valor': '-30', 'descripcion': 'Porcentaje por reclamo aplicado.'})
         return periodo
 
-    def _trimestre_actual(self, profesional):
-        """Trimestre de la fecha actual con los cargos de la matriz, el ítem del Profesional y su meta de 2."""
+    def _trimestre_actual(self, profesional, delegado=None):
+        """Trimestre de la fecha actual con los cargos de la matriz, el ítem del Profesional y su meta de 2 y, para que
+        delegado.demo también tenga su ficha y su semáforo en el trimestre en curso, un ítem de su cargo con su meta."""
         hoy = timezone.localdate()
         primer_mes = 3 * ((hoy.month - 1) // 3) + 1
         ultimo_mes = primer_mes + 2
@@ -196,6 +221,13 @@ class Command(BaseCommand):
         Meta.objects.get_or_create(
             item=item, funcionario=profesional, defaults={'valor_objetivo': 2, 'unidad': 'actividades', 'ponderador': 100},
         )
+        if delegado is not None:
+            item_delegado = ItemMedible.objects.get_or_create(
+                nombre=ITEM, cargo=delegado.cargo, periodo=trimestre, defaults={'ponderacion': 100},
+            )[0]
+            Meta.objects.get_or_create(
+                item=item_delegado, funcionario=delegado, defaults={'valor_objetivo': 3, 'unidad': 'actividades', 'ponderador': 100},
+            )
         return trimestre
 
     def _organizaciones(self, delegaciones):
@@ -314,12 +346,17 @@ class Command(BaseCommand):
             'accion': 'Derivacion a unidad municipal responsable y seguimiento territorial.',
         })
         if creada:
-            # La evidencia es ficticia (sin archivo): permite mostrar una actividad aprobada que suma al avance (RN-009).
+            # La evidencia es ficticia: permite mostrar una actividad aprobada que suma al avance (RN-009).
             evidencia = Evidencia.objects.create(
                 actividad=actividad, funcionario_autor=autor, archivo_vinculo='evidencias/demo/acta-demo.pdf',
-                metadatos={'comentario': 'Evidencia ficticia de demostracion, sin archivo.'},
+                metadatos={'comentario': 'Evidencia ficticia de demostracion.'},
             )
             Validacion(evidencia=evidencia, funcionario_verificador=verificador).aprobar_evidencia('Aprobada en la carga de demostracion.')
+        # Su archivo se crea si falta (también en una base ya cargada), para que el enlace «Ver archivo» abra.
+        for evidencia in Evidencia.objects.filter(actividad=actividad, archivo_vinculo='evidencias/demo/acta-demo.pdf'):
+            almacen = evidencia.archivo_vinculo.storage
+            if not almacen.exists(evidencia.archivo_vinculo.name):
+                almacen.save(evidencia.archivo_vinculo.name, ContentFile(pdf_demo('Evidencia ficticia de demostracion SGR')))
 
     def _mediciones(self, delegaciones):
         archivo = Path(__file__).resolve().parents[3] / 'data' / 'metas_delegaciones.json'

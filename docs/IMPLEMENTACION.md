@@ -106,6 +106,7 @@ Todas se documentan en [`.env.example`](../.env.example). El `.env` real no se v
 | `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `PASSWORD_RESET_TIMEOUT` | En producción | Correo de recuperación y vigencia del enlace (3600 s). |
 | `SESSION_INACTIVIDAD_MINUTOS` | No (30) | Cierre de sesión por inactividad. |
 | `LOGIN_MAX_INTENTOS`, `LOGIN_BLOQUEO_MINUTOS` | No (5 y 15) | Bloqueo de ingreso por intentos fallidos. |
+| `LOGIN_IP_HEADER` | No (vacío) | Cabecera con la IP real que envía el proxy, para el bloqueo de ingreso. En el servidor: `HTTP_X_REAL_IP`, con `proxy_set_header X-Real-IP $remote_addr;` en Nginx. Vacía, se usa `REMOTE_ADDR`. |
 | `CACHE_DIR` | No (`.cache/` del proyecto) | Caché en archivos compartida por los procesos de Gunicorn (guarda el contador de intentos). El usuario del servicio debe poder escribir en ella. |
 | `COOKIES_SEGURAS`, `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `CSRF_TRUSTED_ORIGINS` | Con HTTPS | Cookies solo por HTTPS, redirección y HSTS. |
 | `EVIDENCIA_TAMANO_MAXIMO_MB`, `COMPROMISO_DIAS_ALERTA`, `ALERTA_DIAS_SIN_REGISTRO` | No | Reglas configurables. |
@@ -123,7 +124,7 @@ en los modelos y en módulos de servicio; las vistas solo coordinan permisos, fo
 | `delegaciones_app/permisos.py` | Perfiles (grupos con permisos) y roles (alcance por delegación). |
 | `delegaciones_app/cuentas.py`, `middleware.py` | Recuperación, contraseña temporal, cambio obligatorio y bloqueo por intentos. |
 | `delegaciones_app/crud.py` | 17 mantenedores genéricos con ámbito por delegación y auditoría. |
-| `delegaciones_app/tubo.py` | Ingreso opcional de actividades y gestiones sociales al Tubo. |
+| `delegaciones_app/tubo.py` | Ingreso opcional de actividades y gestiones sociales al Tubo. Una actividad la ingresan Administrador, Coordinador o Delegado, al registrarla, al aprobarla o después, si ya está aprobada; el Profesional no. |
 | `delegaciones_app/views.py` | Actividades, evidencias, revisión, Tubo de trabajo y de cartas, gestiones sociales, búsqueda de vecinos. |
 | `delegaciones_app/rut.py` | Normalización y validación de RUT (módulo 11). |
 | `gestion_app/views.py`, `graficos.py` | Paneles por perfil, dashboard con gráficos, semáforo, resumen, informes. |
@@ -135,6 +136,9 @@ en los modelos y en módulos de servicio; las vistas solo coordinan permisos, fo
 |---|---|
 | `/cuenta/cambiar-contrasena/` | Cambio de contraseña (obligatorio con contraseña temporal). |
 | `/agenda/?tubo=carta` | Tubo de cartas (el Tubo de trabajo es `/agenda/`). Acepta `q`, `responsable`, `estado`, `plazo`, `desde`, `hasta` y `parcial=1` (búsqueda al escribir). |
+| `/agenda/<id>/` | Ficha de una tarea del Tubo con su historial (ingreso y cambios de estado, con autor, fecha y observación). |
+| `/agenda/<id>/plazo/` | Cambio del plazo de una tarea con su motivo (Delegado o coordinación; solo POST). |
+| `/actividad/<código>/tubo/` | Ingresa al Tubo una actividad ya aprobada sin tarea vinculada (Administrador, Coordinador o Delegado; solo POST). |
 | `/casos-sociales/`, `/casos-sociales/<id>/editar/` | Lista y edición de gestiones sociales. |
 | `/vecinos/buscar/?rut=` o `?id=` | Datos de un vecino para autocompletar (JSON, con permiso y dentro del ámbito). |
 | `/gestion/tablero/` | Dashboard con gráficos y filtros (período, delegación, funcionario, fechas). |
@@ -159,8 +163,8 @@ scripts/                 respaldo.sh (MySQL) y medición de tiempos
 |---|---|---|
 | Administrador | Todas las delegaciones | Todo, incluidos usuarios, perfiles y auditoría. |
 | Coordinador | Todas las delegaciones | Mantenedores operativos (también territorios, vecinos, membresías, hitos y subtipos), revisión, ajustes, reabrir tareas realizadas. |
-| Delegado | Su delegación | Revisar evidencias (aprobar, rechazar, pedir antecedentes), informar ajustes y ausencias, mantener vecinos, membresías e hitos. |
-| Profesional | Su delegación | Registrar actividades, evidencias, tareas, gestiones sociales y vecinos; consultar el Tubo y modificar solo lo propio no cerrado. |
+| Delegado | Su delegación | Revisar evidencias (aprobar, rechazar, pedir antecedentes), ingresar actividades al Tubo, confirmar como Realizadas las tareas de su delegación, informar ajustes y ausencias, mantener vecinos, membresías e hitos. |
+| Profesional | Su delegación | Registrar actividades, evidencias, tareas, gestiones sociales y vecinos; consultar el Tubo y el historial de cada tarea, y modificar solo lo propio no cerrado. Avanza sus tareas hasta En proceso: Realizada la confirma el Delegado. |
 
 ## 7. Respaldo y recuperación
 

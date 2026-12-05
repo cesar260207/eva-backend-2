@@ -2,13 +2,15 @@
 usuario de cada perfil y cada pantalla responde 200 solo a los perfiles que el cuadro declara como actores.
 Reemplaza a docs/casos_uso/fuente/probe.py, que hacía la misma comparación a mano."""
 import importlib.util
+import shutil
+import tempfile
 from io import StringIO
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Actividad, Compromiso, Delegacion
@@ -39,7 +41,13 @@ class ActoresDeLosCasosDeUsoTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        call_command('seed_demo', password='Clave-segura-2026', stdout=StringIO())
+        # seed_demo crea el PDF ficticio de su evidencia: en una carpeta temporal y no en media/.
+        media = tempfile.mkdtemp()
+        try:
+            with override_settings(MEDIA_ROOT=media):
+                call_command('seed_demo', password='Clave-segura-2026', stdout=StringIO())
+        finally:
+            shutil.rmtree(media, ignore_errors=True)
 
     def pantallas(self):
         """Caso de uso (clave en datos_v2.py) y las pantallas que se abren con GET para usarlo."""
