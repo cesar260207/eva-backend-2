@@ -301,7 +301,8 @@ responde con un mensaje de éxito o de error.
 - **Ingreso al Tubo:** la casilla «Ingresar al Tubo de seguimiento» (con su plazo) aparece solo para
   Administrador, Coordinador y Delegado (`permisos.puede_ingresar_al_tubo`); marcada, crea una tarea en el
   Tubo vinculada a la actividad. El Profesional no la ve y, aunque envíe el campo, no se crea la tarea: su
-  actividad ingresa al Tubo si quien la aprueba lo decide. Vincular una tarea que ya existe sigue abierto a todos.
+  actividad ingresa al Tubo si quien la aprueba lo decide. Vincular una tarea que ya existe sigue abierto a todos,
+  pero la lista ofrece solo las tareas abiertas del Tubo de trabajo (no cartas ni tareas realizadas).
 - **Después:** el autor o la coordinación la modifican mientras no esté aprobada ni su período esté
   cerrado. Eliminarla es una operación crítica: exige el permiso `delete_actividad` (Coordinador y
   Administrador) y una confirmación que avisa cuántas evidencias se borran con ella.

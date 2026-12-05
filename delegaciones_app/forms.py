@@ -370,7 +370,12 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
         if not ve_todo:
             hitos &= Q(delegacion_id=funcionario.delegacion_id) if funcionario and funcionario.delegacion_id else Q(pk__in=[])
         self.fields['hito'].queryset = Hito.objects.filter(hitos | Q(pk=self.instance.hito_id))
-        self.fields['compromiso'].queryset = (compromisos if compromisos is not None else Compromiso.objects.all()).select_related('delegacion')
+        # Se vincula una tarea abierta del Tubo de trabajo: no una carta ni una tarea ya realizada. La tarea que ya tenía
+        # la actividad se conserva en la lista aunque haya cambiado, para poder modificar la actividad sin perderla.
+        tareas = compromisos if compromisos is not None else Compromiso.objects.all()
+        self.fields['compromiso'].queryset = tareas.filter(
+            (Q(tipo='solicitud') & ~Q(estado='realizado')) | Q(pk=self.instance.compromiso_id)
+        ).select_related('delegacion')
         organizaciones = Q(activa=True)
         if not ve_todo:
             organizaciones &= Q(delegacion_id=funcionario.delegacion_id) if funcionario and funcionario.delegacion_id else Q(pk__in=[])
@@ -423,7 +428,7 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
             'contacto_telefono', 'organizacion', 'hito', 'tipo_accion', 'compromiso', 'gestion_interna',
         ]
         labels = {
-            'gestion_interna': 'Gestión interna (el usuario es el delegado)', 'subtipo_atencion': 'Subtipo de atención (opcional)',
+            'gestion_interna': 'Gestión interna: la pidió el delegado, no un vecino', 'subtipo_atencion': 'Subtipo de atención (opcional)',
             'hito': 'Hito de la delegación (opcional)',
             'item': 'Ítem de medición', 'catalogo': 'Tipo de atención', 'fecha': 'Fecha y hora', 'lugar': 'Lugar (opcional)',
             'solicitud_problema': 'Solicitud o problema', 'accion': 'Acción ejecutada',
@@ -433,7 +438,8 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
             'lugar': 'Dónde se hizo, por ejemplo una sede vecinal, una calle o un sector.',
             'item': 'Solo ítems de períodos abiertos. La fecha debe caer dentro del período del ítem.',
             # Regla 1 de octubre: se guarda para el historial como «otra gestión», sin puntaje.
-            'gestion_interna': 'Marcar si la actividad la pidió el delegado: queda como «otra gestión» y no suma puntaje. Con una tarea del tubo vinculada, manda el origen de la tarea.',
+            'compromiso': 'Si esta actividad es parte del seguimiento de una tarea que ya está en el Tubo, elígela. Solo aparecen las tareas abiertas del Tubo de trabajo.',
+            'gestion_interna': 'Márcala si la actividad la pidió el delegado: queda como «otra gestión» y no suma puntaje. Si vinculas una tarea del Tubo, vale lo que diga la tarea (interna o externa).',
         }
         widgets = {
             'fecha': forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),

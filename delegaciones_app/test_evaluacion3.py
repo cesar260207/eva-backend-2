@@ -943,6 +943,20 @@ class ConfirmacionHistorialEIngresoTardioTests(EscenarioBase, TestCase):
         self.assertTrue(Auditoria.objects.filter(evento='cambiar_plazo', identificador_registro=tarea.folio).exists())
         self.assertContains(self.client.get(ficha), 'Sin cambio de estado')
 
+    def test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo(self):
+        """CP-EVA-089 CU-07 Registrar actividad (RF-009, RF-020). La lista de tareas vinculables no ofrece cartas ni tareas realizadas; la ya vinculada se conserva."""
+        realizada = self.nuevo_compromiso(folio='AGR-CONF-HECHA', estado='realizado')
+        carta = self.nuevo_compromiso(folio='CAR-CONF-0001', tipo='carta')
+        self.client.force_login(self.usuario_autor)
+        formulario = self.client.get(reverse('actividad_nueva')).context['form']
+        opciones = set(formulario.fields['compromiso'].queryset)
+        self.assertIn(self.tarea, opciones)
+        self.assertNotIn(realizada, opciones)
+        self.assertNotIn(carta, opciones)
+        actividad = self.nueva_actividad(compromiso=realizada, estado='rechazada')
+        formulario = self.client.get(reverse('actividad_editar', args=[actividad.codigo_verificador])).context['form']
+        self.assertIn(realizada, set(formulario.fields['compromiso'].queryset))
+
     def test_puede_confirmar_tarea_segun_el_perfil(self):
         """CP-EVA-082 CU-26 Perfiles y permisos (RF-002, RF-018). Confirman tareas Administrador, Coordinador y Delegado; el Profesional no."""
         from .permisos import puede_confirmar_tarea

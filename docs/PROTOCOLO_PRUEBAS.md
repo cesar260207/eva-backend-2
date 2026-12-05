@@ -10,7 +10,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Python | 3.13.14 |
 | Django | 5.2.20 |
 | Base de datos de pruebas | sqlite3 (base temporal creada por el runner de Django) |
-| Suite completa | 843 pruebas, 0 con falla |
+| Suite completa | 844 pruebas, 0 con falla |
 
 ## 2. Indicadores de cobertura y resultados
 
@@ -25,7 +25,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Defectos registrados | 13 |
 | Defectos corregidos | 13 |
 | Casos reejecutados tras corrección | 8 |
-| Pruebas automáticas que respaldan casos | 124 |
+| Pruebas automáticas que respaldan casos | 125 |
 | Requerimientos de la guía cubiertos | 12 |
 
 ### Cobertura por requerimiento de la guía
@@ -606,12 +606,12 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Perfil de usuario | Delegado o Administrador (registro y aprobación) y Profesional |
 | Datos de prueba | Actividad con «Ingresar al Tubo» y sin marcar, al registrar y al aprobar; plazo anterior a hoy; gestión social igual. |
 | Pasos | 1. Como Profesional, registrar una actividad: la casilla «Ingresar al Tubo» no aparece. 2. Como Delegado o Administrador, registrar una actividad marcando «Ingresar al Tubo» con plazo. 3. Como Delegado, aprobar la actividad del Profesional marcando «Ingresar al Tubo»; repetir sin marcar, al rechazar y con un plazo anterior a hoy. 4. Como Delegado, ingresar al Tubo desde su ficha una actividad ya aprobada sin tarea; intentarlo como Profesional, con una pendiente y con el período cerrado. 5. Repetir con gestiones sociales. |
-| Resultado esperado | El Profesional no ve la casilla y no crea tareas aunque la envíe. Marcada por Administrador, Coordinador o Delegado, se crea una tarea vinculada con nombre, teléfono y plazo, a cargo del autor de la actividad; al aprobar, el revisor queda en el historial y la auditoría guarda el folio. Sin marcar, al rechazar, con tarea ya vinculada o con plazo anterior a hoy no se crea tarea. Una actividad aprobada sin tarea ingresa después desde su ficha, con un plazo que no nace vencido; el Profesional, una pendiente o una de período cerrado no. |
-| Resultado obtenido | Coincide con lo esperado: 11 de 11 pruebas automáticas aprobadas. |
+| Resultado esperado | El Profesional no ve la casilla y no crea tareas aunque la envíe. Marcada por Administrador, Coordinador o Delegado, se crea una tarea vinculada con nombre, teléfono y plazo, a cargo del autor de la actividad; al aprobar, el revisor queda en el historial y la auditoría guarda el folio. Sin marcar, al rechazar, con tarea ya vinculada o con plazo anterior a hoy no se crea tarea. Una actividad aprobada sin tarea ingresa después desde su ficha, con un plazo que no nace vencido; el Profesional, una pendiente o una de período cerrado no. Al registrar, solo se puede vincular una tarea abierta del Tubo de trabajo (no cartas ni realizadas). |
+| Resultado obtenido | Coincide con lo esperado: 12 de 12 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
 | Fecha de ejecución | 04-12-2026 |
-| Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_no_ve_la_casilla_ni_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido |
+| Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_no_ve_la_casilla_ni_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo |
 | Defecto asociado | DEF-03 |
 | Corrección | actividad_form.html: subtipo en «Qué se hizo»; hito, ingreso y plazo del Tubo en «Vinculación». |
 | Reejecución | DEF-03: Aprobado |
@@ -933,7 +933,7 @@ No son defectos: la guía de la Evaluación 3 cambió el comportamiento esperado
 | 3 | 24-11-2026 | 784 | 1 | Defecto del caso de prueba DEF-06. |
 | 4 | 24-11-2026 | 74 | 1 | Ejecución parcial (protocolo y plan): 1 falla por el catálogo de requisitos ampliado (cambio de requisito, sección 6). |
 | 5 | 25-11-2026 | 796 | 1 | La corrección de DEF-11 agregó la columna «Tubo» al inicio del informe y movió las existentes; se trasladó al final. |
-| 6 | 04-12-2026 | 843 | 0 | Ejecución que generó este protocolo (53 s). |
+| 6 | 04-12-2026 | 844 | 0 | Ejecución que generó este protocolo (52 s). |
 
 ## 8. Incidencias de configuración resueltas
 
