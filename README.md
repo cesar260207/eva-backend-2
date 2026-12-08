@@ -521,6 +521,24 @@ coverage run manage.py test && coverage report   # configuración en .coveragerc
 python scripts/medir_tiempos.py                  # escribe docs/resultados/tiempos_respuesta.csv
 ```
 
+### Pruebas de carga y rendimiento (diciembre 2026)
+
+`python manage.py cargar_volumen` llena una base **de pruebas** con datos ficticios en volumen. Crea, por delegación,
+un Delegado y 10 Profesionales con metas, unas 60 actividades por funcionario con evidencia y estados variados, y
+tareas del Tubo. Opciones: `--funcionarios`, `--actividades`, `--semilla` y `--borrar` (elimina solo lo que creó).
+Tiene tres resguardos:
+
+- Se niega a ejecutarse con `DEBUG=False`, salvo con `--confirmar-servidor`.
+- Nunca toca cuentas existentes.
+- Deja las cuentas nuevas con una contraseña aleatoria que no imprime.
+
+Úsalo con una base aparte: `SQLITE_PATH` y `MEDIA_ROOT` permiten dejar la base y sus archivos fuera del repositorio.
+
+La prueba con usuarios simultáneos usa Locust (`pruebas_carga/locustfile.py`). Las credenciales se leen solo de
+variables de entorno, y el locustfile se detiene si el destino no es local. **Nunca se ejecuta contra EC2.** Los
+pasos están en [pruebas_carga/README.md](pruebas_carga/README.md) y los resultados medidos en
+[docs/PRUEBAS_DE_CARGA.md](docs/PRUEBAS_DE_CARGA.md).
+
 GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta `check`, revisa que no falten migraciones y corre
 las pruebas en cada pull request. Los resultados medidos están en [docs/RESULTADOS.md](docs/RESULTADOS.md).
 

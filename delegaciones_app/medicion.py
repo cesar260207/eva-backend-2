@@ -5,7 +5,7 @@ aquí solo se agrupan y se presentan.
 """
 from decimal import Decimal
 
-from django.db.models import Count, Max
+from django.db.models import Count, Max, prefetch_related_objects
 from django.utils import timezone
 
 from .models import Compromiso, Delegacion, Evidencia, Funcionario, Indicador, Meta, Periodo
@@ -87,15 +87,26 @@ def resultados_por_persona(periodo, delegacion=None):
     funcionarios = Funcionario.objects.filter(estado=True, metas__item__periodo=periodo).distinct()
     if delegacion is not None:
         funcionarios = funcionarios.filter(delegacion=delegacion)
+    # PARTE B: sin una consulta por persona. Ausencias e indicadores del equipo se leen de una vez y el total se calcula
+    # con _totales_de, el mismo cálculo de ficha_personal (RN-005 y RN-008).
+    funcionarios = list(funcionarios.select_related('delegacion').prefetch_related('ausencias'))
+    ultimos = {}
+    indicadores = (Indicador.objects.filter(periodo=periodo, meta__item__periodo=periodo, meta__funcionario__in=funcionarios)
+                   .select_related('meta').order_by('fecha_calculo', 'pk'))
+    for indicador in indicadores:
+        ultimos[indicador.meta_id] = indicador
+    por_funcionario = {}
+    for indicador in ultimos.values():
+        por_funcionario.setdefault(indicador.meta.funcionario_id, []).append(indicador)
     resultados = []
-    for funcionario in funcionarios.select_related('delegacion'):
-        ficha = ficha_personal(funcionario, periodo)
+    for funcionario in funcionarios:
+        totales = _totales_de(por_funcionario.get(funcionario.pk, []), porcentaje_esperado_ajustado(funcionario, periodo))
         resultados.append({
             'funcionario': funcionario,
-            'cumplimiento': ficha['cumplimiento_total'],
-            'estado': ficha['estado_total'],
-            'estado_class': ficha['estado_total_class'],
-            'diferencia': ficha['diferencia_total'],
+            'cumplimiento': totales['cumplimiento_total'],
+            'estado': totales['estado_total'],
+            'estado_class': totales['estado_total_class'],
+            'diferencia': totales['diferencia_total'],
         })
     return resultados
 
@@ -170,12 +181,15 @@ def ficha_personal(funcionario, periodo):
                 cumplida=indicador.avance >= meta.valor_objetivo, formula=_formula(meta, indicador, tope),
             )
         filas.append(fila)
-    indicadores = list(ultimos.values())
+    return {'filas': filas, 'esperado': esperado, 'tope': tope, **_totales_de(list(ultimos.values()), esperado)}
+
+
+def _totales_de(indicadores, esperado):
+    """Cumplimiento total de una persona (promedio ponderado de sus últimos indicadores, RN-005) y su semáforo (RN-008)."""
     total = Delegacion.promedio_ponderado(indicadores)
     etiqueta, clase = COLORES[_semaforo(total, esperado)] if indicadores else ('Sin cálculo', 'secondary')
     return {
-        'filas': filas, 'esperado': esperado, 'tope': tope, 'cumplimiento_total': total,
-        'estado_total': etiqueta, 'estado_total_class': clase,
+        'cumplimiento_total': total, 'estado_total': etiqueta, 'estado_total_class': clase,
         'diferencia_total': (total - esperado).quantize(Decimal('0.01')) if indicadores else None,
     }
 
@@ -267,6 +281,8 @@ def aviso_de_periodo(actividades, periodo, propia=True):
 def _esperado_equipo(funcionarios, periodo):
     if not funcionarios:
         return periodo.porcentaje_esperado()
+    funcionarios = list(funcionarios)
+    prefetch_related_objects(funcionarios, 'ausencias')  # una consulta para todo el equipo, no una por funcionario
     valores = [porcentaje_esperado_ajustado(funcionario, periodo) for funcionario in funcionarios]
     return (sum(valores) / len(valores)).quantize(Decimal('0.01'))
 

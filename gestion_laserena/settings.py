@@ -112,13 +112,14 @@ WSGI_APPLICATION = 'gestion_laserena.wsgi.application'
 #
 # El motor se define con DB_ENGINE en el .env:
 #   - "mysql"  (por defecto): usado en la instancia EC2, administrable con phpMyAdmin.
-#   - "sqlite": util solo para pruebas rapidas en un equipo sin MySQL instalado.
+#   - "sqlite": util solo para pruebas rapidas en un equipo sin MySQL instalado. SQLITE_PATH (opcional) elige otro
+#     archivo, por ejemplo una base aparte para las pruebas de carga (pruebas_carga/README.md).
 
 if env('DB_ENGINE', default='mysql') == 'sqlite':
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': env('SQLITE_PATH', default=str(BASE_DIR / 'db.sqlite3')),
         }
     }
 else:
@@ -185,7 +186,8 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # los estáticos en la instancia EC2 (fuera del modo runserver de desarrollo).
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# MEDIA_ROOT (opcional) deja los archivos de una base de prueba fuera del repositorio, igual que SQLITE_PATH.
+MEDIA_ROOT = Path(env('MEDIA_ROOT', default=str(BASE_DIR / 'media')))
 # ModelBackend con una regla: un funcionario desactivado no recibe los permisos de su perfil.
 AUTHENTICATION_BACKENDS = ['delegaciones_app.backends.PerfilBackend']
 

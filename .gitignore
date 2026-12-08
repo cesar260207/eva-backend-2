@@ -50,3 +50,12 @@ respaldos/
 
 # Capturas e informe de la Evaluación 4 (pueden mostrar datos de la cuenta): no se publican
 evidencias/
+
+# Pruebas de carga: la base y los archivos de cargar_volumen van fuera del repositorio (SQLITE_PATH, MEDIA_ROOT);
+# por si alguien los deja aquí, no se suben. Tampoco variables de entorno con las claves de Locust.
+carga*.sqlite3
+media_carga/
+.env.*
+!.env.example
+pruebas_carga/*.env
+pruebas_carga/informe*.html

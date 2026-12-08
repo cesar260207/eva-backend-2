@@ -95,7 +95,13 @@ def dias_ausencia(funcionario, periodo, hasta=None):
 	hasta = hasta or periodo.fecha_termino
 	desde = periodo.fecha_inicio
 	dias = set()
-	for ausencia in funcionario.ausencias.filter(desde__lte=hasta, hasta__gte=desde):
+	# Si las ausencias vienen precargadas (prefetch_related('ausencias')), se filtran aquí sin otra consulta (PARTE B).
+	precargadas = getattr(funcionario, '_prefetched_objects_cache', {}).get('ausencias')
+	if precargadas is None:
+		ausencias = funcionario.ausencias.filter(desde__lte=hasta, hasta__gte=desde)
+	else:
+		ausencias = [ausencia for ausencia in precargadas if ausencia.desde <= hasta and ausencia.hasta >= desde]
+	for ausencia in ausencias:
 		inicio = max(desde, ausencia.desde)
 		termino = min(hasta, ausencia.hasta)
 		dias.update(inicio + timedelta(days=i) for i in range((termino - inicio).days + 1))

@@ -59,11 +59,12 @@ def carga_de_trabajo(actividades, compromisos):
         clave = clave_de_carga(fila['estado'])
         datos = por_funcionario.setdefault(fila['funcionario_autor_id'], {'nombre': fila['funcionario_autor__nombre'], 'conteos': {}})
         datos['conteos'][clave] = datos['conteos'].get(clave, 0) + fila['total']
-    abiertas = dict(
-        compromisos.exclude(estado='realizado').values_list('funcionario_responsable_id').annotate(total=Count('pk')).order_by()
-    )
-    for funcionario_id, total in abiertas.items():
-        nombre = compromisos.filter(funcionario_responsable_id=funcionario_id).values_list('funcionario_responsable__nombre', flat=True).first()
+    abiertas = {}
+    # El nombre viene en la misma consulta agrupada (PARTE B: antes era una consulta por funcionario).
+    for funcionario_id, nombre, total in (compromisos.exclude(estado='realizado')
+                                          .values_list('funcionario_responsable_id', 'funcionario_responsable__nombre')
+                                          .annotate(total=Count('pk')).order_by()):
+        abiertas[funcionario_id] = total
         por_funcionario.setdefault(funcionario_id, {'nombre': nombre, 'conteos': {}})
     filas = []
     for funcionario_id, datos in por_funcionario.items():

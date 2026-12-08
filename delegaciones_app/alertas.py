@@ -130,7 +130,7 @@ def alertas_de_avance_bajo(user, hoy):
     if propio and propio.delegacion_id and not puede_ver_todo(user):
         equipo = Funcionario.objects.filter(
             delegacion=propio.delegacion, estado=True, metas__item__periodo=periodo,
-        ).distinct()
+        ).distinct().prefetch_related('ausencias')
         valores = [porcentaje_esperado_ajustado(funcionario, periodo, hoy) for funcionario in equipo]
         esperado = sum(valores) / len(valores) if valores else periodo.porcentaje_esperado(hoy)
     else:

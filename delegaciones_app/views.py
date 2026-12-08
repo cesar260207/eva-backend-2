@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, JsonResponse
 from django.db import transaction
 from django.db.models import Count, Q
@@ -258,6 +259,9 @@ def actividad_nueva(request):
     })
 
 
+ACTIVIDADES_POR_PAGINA = 50
+
+
 @login_required
 def actividades(request):
     _recordar_filtros(request, 'actividades')
@@ -267,12 +271,15 @@ def actividades(request):
         evidencias_pendientes=Count('evidencias', filter=Q(evidencias__estado_revision='pendiente'), distinct=True),
     )
     ve_todo, funcionario = puede_ver_todo(request.user), funcionario_de(request.user)
-    registros = list(registros)
-    for actividad in registros:
+    # DEF-16: el listado se pagina (ACTIVIDADES_POR_PAGINA); los enlaces de página conservan los filtros.
+    pagina = Paginator(registros.order_by('-fecha', '-creada', '-pk'), ACTIVIDADES_POR_PAGINA).get_page(request.GET.get('pagina'))
+    for actividad in pagina:
         actividad.bloqueo = _bloqueo_actividad(funcionario, actividad, ve_todo)
         actividad.puede_subir_evidencia = _bloqueo_evidencia(funcionario, actividad) is None
+    filtros_sin_pagina = request.GET.copy()
+    filtros_sin_pagina.pop('pagina', None)
     return render(request, 'delegaciones_app/actividades.html', {
-        'actividades': registros, 'query': query, 'puede_crear': request.user.is_authenticated,
+        'actividades': pagina, 'pagina': pagina, 'filtros_sin_pagina': filtros_sin_pagina.urlencode(), 'query': query, 'puede_crear': request.user.is_authenticated,
         'filtros': request.GET, 'filtrado': any(request.GET.get(clave) for clave in ('q', 'delegacion', 'estado', 'periodo', 'desde', 'hasta')),
         'delegaciones_filtro': _delegaciones_visibles(request.user), 'periodos_filtro': Periodo.objects.order_by('-fecha_inicio'),
         'estados_filtro': Actividad.ESTADOS, 'puede_eliminar': puede_eliminar_actividad(request.user),
