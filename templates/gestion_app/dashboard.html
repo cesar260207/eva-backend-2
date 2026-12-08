@@ -53,8 +53,8 @@
                     </div>
                 </div>
                 <ul class="list-unstyled small text-muted mb-0">
-                    <li><strong>Esperado al día:</strong> {{ esperado }}%</li>
-                    {% if delegacion.diferencia != None %}<li><strong>Diferencia con lo esperado:</strong> {{ delegacion.diferencia }} puntos{% if delegacion.desviacion %} <span class="badge badge-{% if delegacion.estado_class == 'warning' %}warning{% else %}danger{% endif %}-soft">Desviación</span>{% endif %}</li>{% endif %}
+                    <li><strong>Esperado al día:</strong> {{ delegacion.esperado|default:esperado }} %{% if delegacion.esperado != esperado %} (promedio de su equipo, con ausencias){% endif %}</li>
+                    {% if delegacion.diferencia != None %}<li><strong>Diferencia con lo esperado:</strong> {{ delegacion.texto_diferencia }}{% if delegacion.desviacion %} <span class="badge badge-{% if delegacion.estado_class == 'warning' %}warning{% else %}danger{% endif %}-soft">Desviación</span>{% endif %}</li>{% endif %}
                     <li><strong>Último cálculo:</strong> {{ delegacion.ultimos_datos|date:'d-m-Y'|default:'Sin cálculo' }}</li>
                     {% if delegacion.dias_desde_registro != None %}<li><strong>Días desde el cálculo:</strong> {{ delegacion.dias_desde_registro }}</li>{% endif %}
                     {% for linea in delegacion.detalle %}<li><strong>Meta:</strong> {{ linea }}</li>{% endfor %}

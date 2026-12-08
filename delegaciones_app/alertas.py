@@ -7,7 +7,6 @@ Cada alerta identifica su motivo, el responsable, la fecha y un enlace al elemen
 sobre lo que el usuario ya puede ver, así que no revelan nada fuera de su ámbito.
 """
 from datetime import timedelta
-from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Max, Min
@@ -16,7 +15,7 @@ from django.utils.formats import number_format
 from django.utils import timezone
 
 from .medicion import metas_del_periodo, periodo_vigente, resultados_por_delegacion
-from .reglas import estado_tope_diario, ingresos_del_dia, periodo_abierto_de, porcentaje_esperado_ajustado
+from .reglas import estado_tope_diario, ingresos_del_dia, periodo_abierto_de
 from .models import Actividad, Funcionario, Validacion
 from .permisos import ADMINISTRADOR, COORDINADOR, DELEGADO, PERFIL_FUNCIONARIO, funcionario_de, perfil_de, puede_ver_todo, tiene_rol
 from .views import _actividades_autorizadas, _compromisos_autorizados
@@ -129,19 +128,12 @@ def alertas_de_avance_bajo(user, hoy):
     if not puede_ver_todo(user):
         nombre = propio.delegacion.nombre if propio and propio.delegacion_id else None
         resultados = [fila for fila in resultados if fila['nombre'] == nombre]
-    if propio and propio.delegacion_id and not puede_ver_todo(user):
-        equipo = Funcionario.objects.filter(
-            delegacion=propio.delegacion, estado=True, metas__item__periodo=periodo,
-        ).distinct().prefetch_related('ausencias')
-        valores = [porcentaje_esperado_ajustado(funcionario, periodo, hoy) for funcionario in equipo]
-        esperado = sum(valores) / len(valores) if valores else periodo.porcentaje_esperado(hoy)
-    else:
-        esperado = periodo.porcentaje_esperado(hoy)
     return [
         _alerta(
             'avance_bajo', 'Avance bajo el umbral', 'danger',
-            # Formato regional con 2 decimales, como el resto de la interfaz (DEF-18): «Cumplimiento de 25,00 % frente a 50,00 %».
-            f'Cumplimiento de {number_format(fila["cumplimiento"], 2)} % frente a {number_format(Decimal(esperado), 2)} % esperado al día en {periodo.nombre}',
+            # Formato regional con 2 decimales (DEF-18). DEF-21: el esperado es el de la fila del semáforo (promedio del
+            # equipo, ajustado por ausencias), no otro cálculo: «Cumplimiento de 25,00 %: −25,00 puntos frente a 50,00 % …».
+            f'Cumplimiento de {number_format(fila["cumplimiento"], 2)} %: {fila["texto_diferencia"]} esperado al día en {periodo.nombre}',
             f'Delegación {fila["nombre"]}', hoy, f"{reverse('dashboard')}?periodo={periodo.pk}&q={fila['nombre']}",
         )
         for fila in resultados if fila['estado'] == 'Rojo'

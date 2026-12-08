@@ -21,6 +21,7 @@ DEL = 'delegaciones_app.test_unit_delegaciones.'
 ACT = 'delegaciones_app.test_unit_actividades.'
 AUT = 'delegaciones_app.test_unit_autenticacion.'
 MAT = 'delegaciones_app.test_matriz_accesos.MatrizDeAccesosTests.'
+DET = 'delegaciones_app.test_detalles_panel.'
 
 POR_ASIGNAR = 'Por asignar'
 # Área del caso -> integrante responsable de ejecutarlo y de su seguimiento (lo completa el equipo).
@@ -594,6 +595,86 @@ DEFECTOS = [
         'pasos': 'python manage.py test delegaciones_app.test_integracion.MigracionDatosTests delegaciones_app.test_selenium',
         'esperado': 'Las 9 pruebas Selenium se ejecutan y aprueban.', 'obtenido': 'ERROR en setUpClass (IntegrityError) y 0 de 9 ejecutadas.',
         'reejecucion': [SEL + 'test_inicio_de_sesion_correcto'],
+    },
+    # Defectos menores de la prueba manual del 08-12-2026 (panel del Profesional y del Delegado con seed_demo).
+    {
+        'pr': 'PR «Detalles del panel: ritmo, esperado con ausencias, aprobadas del período y Tubo en el recorrido» (rama fix/detalles-panel) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-20', 'caso': 'CP-41', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'A',
+        'detectado': 'Prueba manual del 08-12-2026 (panel del Profesional)',
+        'descripcion': 'El ritmo necesario decía «1 por semana (1 por día)» cuando faltaban 2 actividades en 24 días.',
+        'causa': 'medicion.ritmo_necesario redondeaba hacia arriba el ritmo diario también cuando era menor que 1 (2/24 = 0,08 → 1 por día).',
+        'impacto': 'El funcionario leía que debía registrar una actividad diaria, doce veces más de lo necesario.',
+        'correccion': 'Con un ritmo menor que 1 por día, el mensaje dice «aproximadamente 1 cada N días» (N = días restantes / faltantes, hacia abajo); '
+                      'el redondeo hacia arriba solo se aplica con 1 o más por día.',
+        'pasos': 'Ingresar como Profesional con una meta a la que le falten 2 actividades y 24 días de período; leer «Mis metas de este período».',
+        'esperado': '«Para cumplirla necesitas aproximadamente 1 cada 12 días hasta el cierre.»',
+        'obtenido': '«Para cumplirla necesitas 1 por semana (1 por día) hasta el cierre.»',
+        'reejecucion': [PAN + 'ProyeccionTests.test_con_menos_de_uno_por_dia_dice_cada_cuantos_dias',
+                        PAN + 'ProyeccionTests.test_con_uno_o_mas_por_dia_redondea_hacia_arriba',
+                        PAN + 'MetasVisiblesTests.test_el_panel_muestra_sus_metas_cuanto_falta_y_los_dias_restantes'],
+    },
+    {
+        'pr': 'PR «Detalles del panel: ritmo, esperado con ausencias, aprobadas del período y Tubo en el recorrido» (rama fix/detalles-panel) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-21', 'caso': 'CP-17', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'A',
+        'detectado': 'Prueba manual del 08-12-2026 (semáforo del Delegado)',
+        'descripcion': 'En la misma pantalla aparecían tres porcentajes esperados distintos (75,00 %, 74,86 % y 74,73 %) sin explicación.',
+        'causa': 'Intencional (regla 9), pero no explicado: el encabezado usaba el esperado del período sin ajustar (69/92 días); cada persona, el suyo '
+                 'descontando sus días de ausencia (Delegado Centro, 1 día: 68/91); la delegación y la alerta, el promedio del equipo (74,86 %). '
+                 'Además la alerta del Coordinador usaba el esperado sin ajustar.',
+        'impacto': 'Las diferencias del semáforo no se podían comprobar contra el esperado del encabezado.',
+        'correccion': 'Se mantiene el ajuste por ausencias. El encabezado explica que el esperado baja con las ausencias; cada fila, la delegación y la '
+                      'alerta «Avance bajo el umbral» muestran la diferencia frente a su propio esperado («−X puntos frente a 74,73 %») y, si la persona '
+                      'tiene ausencias, «(descuenta N días de ausencia)». La alerta usa el esperado de la fila del semáforo.',
+        'pasos': 'Con seed_demo, ingresar como Delegado y abrir el semáforo; comparar el encabezado, la tarjeta de Centro, la fila del Delegado y la alerta.',
+        'esperado': 'Cada diferencia dice contra qué esperado se mide y por qué difiere del encabezado.',
+        'obtenido': '75,00 % en el encabezado, 74,86 % en la delegación y la alerta, 74,73 % para el Delegado, sin explicación.',
+        'reejecucion': [DET + 'EsperadoConAusenciasTests.test_cada_fila_muestra_su_esperado_y_la_nota_de_ausencia',
+                        DET + 'EsperadoConAusenciasTests.test_el_encabezado_explica_el_ajuste_y_la_delegacion_usa_el_promedio',
+                        DET + 'EsperadoConAusenciasTests.test_la_alerta_usa_el_mismo_esperado_que_el_semaforo'],
+    },
+    {
+        'pr': 'PR «Detalles del panel: ritmo, esperado con ausencias, aprobadas del período y Tubo en el recorrido» (rama fix/detalles-panel) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-22', 'caso': 'CP-41', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'A',
+        'detectado': 'Prueba manual del 08-12-2026 (panel del Profesional)',
+        'descripcion': 'La tarjeta «Aprobadas: N, suman al avance de las metas» del panel del Profesional contaba actividades de otros períodos.',
+        'causa': 'El panel usaba el conteo de _resumen_operacional, que cuenta todas las aprobadas del ámbito sin filtrar por período.',
+        'impacto': 'La cifra no coincidía con el avance de las metas del período que se estaba viendo.',
+        'correccion': 'La tarjeta cuenta las aprobadas del período que se está viendo (el de sus metas o el vigente) y lo nombra; las de otros '
+                      'períodos se informan aparte («N más de otros períodos (no suman a este)»).',
+        'pasos': 'Ingresar como Profesional con actividades aprobadas en el período vigente y en uno anterior; mirar la tarjeta «Aprobadas».',
+        'esperado': 'Solo las aprobadas del período vigente, y las de otros períodos aparte.', 'obtenido': 'La suma de las aprobadas de todos los períodos.',
+        'reejecucion': [DET + 'AprobadasDelPeriodoTests.test_cuenta_las_del_periodo_y_avisa_las_de_otros',
+                        DET + 'AprobadasDelPeriodoTests.test_sin_aprobadas_de_otros_periodos_no_agrega_el_aviso'],
+    },
+    {
+        'pr': 'PR «Detalles del panel: ritmo, esperado con ausencias, aprobadas del período y Tubo en el recorrido» (rama fix/detalles-panel) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-23', 'caso': 'CP-23', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': '0',
+        'detectado': 'Prueba manual del 08-12-2026 (ficha de actividad)',
+        'descripcion': 'El «Recorrido» de la ficha de actividad no mostraba cuándo se ingresó al Tubo.',
+        'causa': 'La línea de tiempo solo listaba el registro, las evidencias y las revisiones.',
+        'impacto': 'No se veía en la ficha quién decidió el ingreso al Tubo ni cuándo, ni el folio de la tarea.',
+        'correccion': 'views._recorrido arma los pasos en orden de fecha y agrega «Ingresada al Tubo como <folio>» con la fecha y quien lo decidió '
+                      '(el primer historial de la tarea); si la actividad se vinculó a una tarea existente, dice «Vinculada a la tarea <folio> del Tubo».',
+        'pasos': 'Registrar una actividad marcando «Ingresar al Tubo» (o aprobarla con esa casilla) y abrir su ficha.',
+        'esperado': 'Un paso «Ingresada al Tubo como <folio>» con fecha y responsable.', 'obtenido': 'Sin paso del Tubo en el Recorrido.',
+        'reejecucion': [DET + 'RecorridoConTuboTests.test_muestra_el_ingreso_al_tubo_con_su_folio_quien_y_cuando',
+                        DET + 'RecorridoConTuboTests.test_una_tarea_ya_existente_se_muestra_como_vinculada',
+                        DET + 'RecorridoConTuboTests.test_sin_tarea_no_hay_paso_del_tubo'],
+    },
+    {
+        'pr': 'PR «Detalles del panel: ritmo, esperado con ausencias, aprobadas del período y Tubo en el recorrido» (rama fix/detalles-panel) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-24', 'caso': 'CP-38', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': '0', 'no_reproducido': True,
+        'detectado': 'Prueba manual del 08-12-2026 (formulario de actividad)',
+        'descripcion': 'Se informó que la lista «Tarea del tubo de trabajo vinculada» del formulario de actividad venía con una tarea elegida por defecto.',
+        'causa': 'No reproducido: el campo no tiene valor inicial, es opcional (Django agrega «---------») y ninguna plantilla ni script elige una tarea. '
+                 'Lo observado puede deberse a que el navegador conserva la selección anterior al recargar la página.',
+        'impacto': 'Ninguno comprobado.',
+        'correccion': 'Sin cambios en el código: la prueba confirma que la opción elegida es la vacía aunque haya tareas abiertas.',
+        'justificacion': 'No reproducido: con dos tareas abiertas en el Tubo, el formulario nuevo trae elegida la opción vacía «---------» '
+                         '(test_detalles_panel.TareaVinculadaVaciaTests). No se cambió el código.',
+        'pasos': 'Con tareas abiertas en el Tubo, abrir «Registrar actividad» y mirar «Tarea del tubo de trabajo vinculada».',
+        'esperado': 'La lista viene vacía («---------»).', 'obtenido': 'La lista viene vacía («---------»): no se reproduce.',
+        'reejecucion': [DET + 'TareaVinculadaVaciaTests.test_el_formulario_nuevo_no_elige_una_tarea'],
     },
 ]
 

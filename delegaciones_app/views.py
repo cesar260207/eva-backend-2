@@ -286,6 +286,28 @@ def actividades(request):
     })
 
 
+def _recorrido(actividad):
+    """Pasos del «Recorrido» de la ficha de actividad, en orden de fecha: registro, evidencias, revisiones y el
+    ingreso al Tubo (DEF-23: con su folio, quién lo decidió y cuándo, según el primer historial de la tarea)."""
+    pasos = [{'clase': 'hecho', 'titulo': 'Registrada', 'fecha': actividad.creada, 'quien': actividad.funcionario_autor.nombre}]
+    for evidencia in actividad.evidencias.all():
+        pasos.append({'clase': 'hecho', 'titulo': f'Evidencia {evidencia.codigo_evidencia} subida', 'fecha': evidencia.fecha_carga})
+        for validacion in evidencia.validaciones.all():
+            pasos.append({'clase': validacion.decision, 'titulo': validacion.get_decision_display(), 'fecha': validacion.fecha,
+                          'quien': validacion.funcionario_verificador.nombre, 'nota': validacion.observacion})
+    tarea = actividad.compromiso
+    if tarea:
+        ingreso = tarea.historial.select_related('autor').order_by('fecha', 'pk').first()
+        if ingreso and ingreso.fecha >= actividad.creada:
+            pasos.append({'clase': 'hecho', 'titulo': f'Ingresada al Tubo como {tarea.folio}', 'fecha': ingreso.fecha, 'quien': ingreso.autor.nombre})
+        else:
+            # La actividad se vinculó a una tarea que ya estaba en el Tubo: no hay un ingreso propio que fechar.
+            pasos.append({'clase': 'hecho', 'titulo': f'Vinculada a la tarea {tarea.folio} del Tubo', 'fecha': actividad.creada,
+                          'nota': f'La tarea ingresó al Tubo el {timezone.localtime(ingreso.fecha):%d-%m-%Y %H:%M} ({ingreso.autor.nombre}).' if ingreso else ''})
+    # sorted es estable: a igual fecha conserva el orden de arriba (registro, evidencia, revisión, Tubo).
+    return sorted(pasos, key=lambda paso: paso['fecha'])
+
+
 @login_required
 def actividad_detalle(request, codigo):
     """Detalle de la actividad, sus evidencias y, para quien revisa, la decisión. La carga de evidencias
@@ -300,6 +322,7 @@ def actividad_detalle(request, codigo):
     ver_comentarios = puede_comentar or request.user.has_perm('delegaciones_app.view_comentario')
     return render(request, 'delegaciones_app/actividad_detalle.html', {
         'actividad': actividad,
+        'recorrido': _recorrido(actividad),
         'url_lista': _url_de_lista(request, 'actividades'),
         'puede_subir_evidencia': bloqueo_evidencia is None,
         'puede_modificar': _bloqueo_actividad(propio, actividad, ve_todo) is None,

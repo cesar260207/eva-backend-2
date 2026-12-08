@@ -111,7 +111,11 @@ class Command(BaseCommand):
             fila = dict(defecto)
             resultados = [por_prueba.get(prueba, 'No ejecutada') for prueba in defecto['reejecucion']]
             fila['resultado_reejecucion'] = _estado_de(resultados)
-            fila['estado'] = 'Corregido y verificado' if fila['resultado_reejecucion'] == 'Aprobado' else 'Abierto'
+            if fila['resultado_reejecucion'] != 'Aprobado':
+                fila['estado'] = 'Abierto'
+            else:
+                # Un defecto informado que la prueba no reproduce queda «No reproducido», sin cambios en el código.
+                fila['estado'] = 'No reproducido' if defecto.get('no_reproducido') else 'Corregido y verificado'
             defectos.append(fila)
         return defectos
 
@@ -237,11 +241,17 @@ class Command(BaseCommand):
             l.append(f'| {d["codigo"]}: {_celda(d["descripcion"])} | defecto, {d["etiqueta"]} | {d["caso"]} · {_celda(d["detectado"])} | '
                      f'{_celda(d["pasos"])} | {_celda(d["esperado"])} | {_celda(d["obtenido"])} | {_celda(d["correccion"])} | '
                      f'{_celda(d.get("pr", "Sin pull request"))} | {d["estado"]} |')
-        abiertos = [d for d in defectos if d.get('etiqueta') and d['estado'] != 'Corregido y verificado']
+        abiertos = [d for d in defectos if d.get('etiqueta') and d['estado'] not in ('Corregido y verificado', 'No reproducido')]
         if abiertos:
             l += ['', '## Defectos abiertos y su justificación', '']
             for d in abiertos:
                 l.append(f'- **{d["codigo"]}** (defecto, {d["etiqueta"]}): {d.get("justificacion") or d["correccion"]}')
+        no_reproducidos = [d for d in defectos if d.get('etiqueta') and d['estado'] == 'No reproducido']
+        if no_reproducidos:
+            l += ['', '## Defectos no reproducidos y la prueba que lo confirma', '']
+            for d in no_reproducidos:
+                pruebas = ', '.join(f'`{p.replace("delegaciones_app.", "")}`' for p in d['reejecucion'])
+                l.append(f'- **{d["codigo"]}** (defecto, {d["etiqueta"]}): {d.get("justificacion") or d["causa"]} Prueba: {pruebas}.')
         l += ['', 'Los defectos DEF-01 a DEF-13 (Evaluación 3) están en la sección 5 de [PROTOCOLO_PRUEBAS.md](PROTOCOLO_PRUEBAS.md).', '']
         return '\n'.join(l)
 

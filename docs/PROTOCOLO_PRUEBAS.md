@@ -10,7 +10,7 @@ Generado con `python manage.py protocolo_pruebas` el 08-12-2026. No se edita a m
 | Python | 3.13.14 |
 | Django | 5.2.20 |
 | Base de datos de pruebas | sqlite3 (base temporal creada por el runner de Django) |
-| Suite completa | 898 pruebas, 0 con falla |
+| Suite completa | 909 pruebas, 0 con falla |
 
 ## Plan de pruebas (Evaluación 4)
 
@@ -86,9 +86,9 @@ Fuera del alcance:
 | Fallidos | 1 |
 | Bloqueados | 0 |
 | No ejecutados (manuales pendientes) | 2 |
-| Defectos registrados | 19 |
-| Defectos corregidos | 18 |
-| Casos reejecutados tras corrección | 14 |
+| Defectos registrados | 24 |
+| Defectos corregidos | 22 |
+| Casos reejecutados tras corrección | 16 |
 | Pruebas automáticas que respaldan casos | 147 |
 | Requerimientos de la guía cubiertos | 13 |
 
@@ -112,7 +112,7 @@ Fuera del alcance:
 
 ## Informe de resultados (Evaluación 4)
 
-Suite completa: 898 pruebas, 0 con falla. Resultados por navegador de Selenium: [resultados/selenium/resumen.md](resultados/selenium/resumen.md). Mediciones de carga: [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
+Suite completa: 909 pruebas, 0 con falla. Resultados por navegador de Selenium: [resultados/selenium/resumen.md](resultados/selenium/resumen.md). Mediciones de carga: [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
 
 | Caso | Nombre | Tipo | Estado | Resultado obtenido |
 |---|---|---|---|---|
@@ -140,6 +140,11 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | DEF-17 | menor | CP-37 | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Abierto |
 | DEF-18 | menor | CP-41 | La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz. | Corregido y verificado |
 | DEF-19 | mayor | CP-36 | En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban. | Corregido y verificado |
+| DEF-20 | menor | CP-41 | El ritmo necesario decía «1 por semana (1 por día)» cuando faltaban 2 actividades en 24 días. | Corregido y verificado |
+| DEF-21 | menor | CP-17 | En la misma pantalla aparecían tres porcentajes esperados distintos (75,00 %, 74,86 % y 74,73 %) sin explicación. | Corregido y verificado |
+| DEF-22 | menor | CP-41 | La tarjeta «Aprobadas: N, suman al avance de las metas» del panel del Profesional contaba actividades de otros períodos. | Corregido y verificado |
+| DEF-23 | menor | CP-23 | El «Recorrido» de la ficha de actividad no mostraba cuándo se ingresó al Tubo. | Corregido y verificado |
+| DEF-24 | menor | CP-38 | Se informó que la lista «Tarea del tubo de trabajo vinculada» del formulario de actividad venía con una tarea elegida por defecto. | No reproducido |
 
 ## 3. Resumen de casos
 
@@ -161,13 +166,13 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | CP-14 | Límite diario de siete actividades | REQ-10 | Alta | Límite | Profesional | Aprobado | - |
 | CP-15 | Cierre semanal | REQ-10 | Alta | Límite | Profesional | Aprobado | - |
 | CP-16 | Felicitaciones con respaldo formal | REQ-10 | Alta | Cálculo | Delegado (informa) y Coordinador (decide) | Aprobado | - |
-| CP-17 | Ausencias ajustan el semáforo | REQ-10 | Alta | Cálculo | Delegado | Aprobado | - |
+| CP-17 | Ausencias ajustan el semáforo | REQ-10 | Alta | Cálculo | Delegado | Aprobado | DEF-21 |
 | CP-18 | Meta única por funcionario e ítem del trimestre | REQ-05 | Media | Validación | Coordinador | Aprobado | - |
 | CP-19 | Búsqueda dinámica por código, RUT o nombre | REQ-09 | Alta | Funcional positiva y negativa | Profesional de la delegación | Aprobado | - |
 | CP-20 | Tubo de cartas | REQ-07 | Alta | Funcional positiva | Profesional | Aprobado | DEF-02, DEF-06, DEF-10, DEF-11 |
 | CP-21 | Permisos del Tubo | REQ-07 | Alta | Permisos | Profesional compañero, responsable, Delegado y Coordinador | Aprobado | DEF-04, DEF-05 |
 | CP-22 | Filtros del Tubo y RUT válido | REQ-09 | Media | Validación / filtros | Profesional | Aprobado | - |
-| CP-23 | Actividad y gestión social ingresan o no al Tubo | REQ-04 | Alta | Funcional positiva | Delegado o Administrador (registro y aprobación) y Profesional | Aprobado | DEF-03 |
+| CP-23 | Actividad y gestión social ingresan o no al Tubo | REQ-04 | Alta | Funcional positiva | Delegado o Administrador (registro y aprobación) y Profesional | Aprobado | DEF-03, DEF-23 |
 | CP-24 | Autocompletado desde el registro de vecinos | REQ-09 | Media | Funcional positiva y negativa | Profesional | Aprobado | - |
 | CP-25 | Vecinos: RUT, unicidad y ámbito | REQ-03 | Alta | Validación / permisos | Coordinador y Delegado | Aprobado | - |
 | CP-26 | Membresía y dirigencia en juntas de vecinos | REQ-03 | Alta | Validación | Coordinador o Delegado | Aprobado | - |
@@ -182,10 +187,10 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | CP-35 | Matriz de accesos por perfil | REQ-01 | Alta | Permisos / seguridad | Administrador, Coordinador, Delegado, Profesional, sin sesión, sin perfil y funcionario desactivado | Aprobado | DEF-08 |
 | CP-36 | Ingreso en el navegador | REQ-01 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-19 |
 | CP-37 | Opciones de administración según el perfil, en el navegador | REQ-01 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-17 |
-| CP-38 | Registrar actividad con evidencia e ingresarla al Tubo, en el navegador | REQ-04 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | - |
+| CP-38 | Registrar actividad con evidencia e ingresarla al Tubo, en el navegador | REQ-04 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-24 |
 | CP-39 | Aprobar y ver subir el porcentaje de la delegación | REQ-05 | Alta | Regresión E2E (Selenium) | Delegado | Aprobado | - |
 | CP-40 | Confirmar una tarea del Tubo y ver subir su ítem | REQ-07 | Alta | Regresión E2E (Selenium) | Delegado | Aprobado | DEF-14 |
-| CP-41 | Panel del funcionario con metas, días restantes y gráficos | REQ-08 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-18 |
+| CP-41 | Panel del funcionario con metas, días restantes y gráficos | REQ-08 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-18, DEF-20, DEF-22 |
 | CP-42 | Mensaje del Delegado al funcionario | REQ-08 | Media | Funcional E2E (Selenium) | Delegado y Profesional | Aprobado | - |
 | CP-43 | Tope de 7 ingresos diarios, en el navegador | REQ-10 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | - |
 | CP-44 | Carga de datos en volumen | REQ-13 | Media | Preparación de carga | Administrador del servidor | Aprobado | - |
@@ -583,9 +588,9 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Responsable | Por asignar |
 | Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.EsperadoConAusenciasTests.test_las_ausencias_se_descuentan_de_los_dias_computables; test_unit_reglas_nuevas.RecalculoDelSemaforoTests.test_registrar_y_borrar_una_ausencia_recalcula |
-| Defecto asociado | Ninguno |
-| Corrección | - |
-| Reejecución | - |
+| Defecto asociado | DEF-21 |
+| Corrección | Se mantiene el ajuste por ausencias. El encabezado explica que el esperado baja con las ausencias; cada fila, la delegación y la alerta «Avance bajo el umbral» muestran la diferencia frente a su propio esperado («−X puntos frente a 74,73 %») y, si la persona tiene ausencias, «(descuenta N días de ausencia)». La alerta usa el esperado de la fila del semáforo. |
+| Reejecución | DEF-21: Aprobado |
 
 ### CP-18 · Meta única por funcionario e ítem del trimestre
 
@@ -721,9 +726,9 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Responsable | Por asignar |
 | Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_ve_la_casilla_e_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo |
-| Defecto asociado | DEF-03 |
-| Corrección | actividad_form.html: subtipo en «Qué se hizo»; hito, ingreso y plazo del Tubo en «Vinculación». |
-| Reejecución | DEF-03: Aprobado |
+| Defecto asociado | DEF-03, DEF-23 |
+| Corrección | actividad_form.html: subtipo en «Qué se hizo»; hito, ingreso y plazo del Tubo en «Vinculación».; views._recorrido arma los pasos en orden de fecha y agrega «Ingresada al Tubo como <folio>» con la fecha y quien lo decidió (el primer historial de la tarea); si la actividad se vinculó a una tarea existente, dice «Vinculada a la tarea <folio> del Tubo». |
+| Reejecución | DEF-03: Aprobado; DEF-23: Aprobado |
 
 ### CP-24 · Autocompletado desde el registro de vecinos
 
@@ -1066,9 +1071,9 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Responsable | Por asignar |
 | Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_profesional_registra_con_evidencia_e_ingresa_al_tubo |
-| Defecto asociado | Ninguno |
-| Corrección | - |
-| Reejecución | - |
+| Defecto asociado | DEF-24 |
+| Corrección | Sin cambios en el código: la prueba confirma que la opción elegida es la vacía aunque haya tareas abiertas. |
+| Reejecución | DEF-24: Aprobado |
 
 ### CP-39 · Aprobar y ver subir el porcentaje de la delegación
 
@@ -1135,9 +1140,9 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Responsable | Por asignar |
 | Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_panel_del_profesional_muestra_metas_dias_y_torta; gestion_app.test_panel_funcionario.AlertasDelFuncionarioTests.test_avance_bajo_usa_coma_decimal |
-| Defecto asociado | DEF-18 |
-| Corrección | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz. |
-| Reejecución | DEF-18: Aprobado |
+| Defecto asociado | DEF-18, DEF-20, DEF-22 |
+| Corrección | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz.; Con un ritmo menor que 1 por día, el mensaje dice «aproximadamente 1 cada N días» (N = días restantes / faltantes, hacia abajo); el redondeo hacia arriba solo se aplica con 1 o más por día.; La tarjeta cuenta las aprobadas del período que se está viendo (el de sus metas o el vigente) y lo nombra; las de otros períodos se informan aparte («N más de otros períodos (no suman a este)»). |
+| Reejecución | DEF-18: Aprobado; DEF-20: Aprobado; DEF-22: Aprobado |
 
 ### CP-42 · Mensaje del Delegado al funcionario
 
@@ -1323,6 +1328,11 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | DEF-17 | CP-37 | 08-12-2026 | Baja | CP-SEL-003 (Selenium) | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Los decoradores y mixins de permisos (rol_requerido, PermisoRequeridoMixin) redirigen con un mensaje; es una decisión anterior de interfaz. | No expone datos (el intento se audita), pero no cumple la expectativa de la guía (403). | Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección. | No ejecutado (0 prueba/s) | Abierto |
 | DEF-18 | CP-41 | 08-12-2026 | Baja | Captura de CP-SEL-007 (Selenium) | La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz. | El texto de la alerta usaba el Decimal sin formato. | Lectura inconsistente de los porcentajes. | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz. | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-19 | CP-36 | 08-12-2026 | Media | Ejecución en serie de plan_pruebas y protocolo_pruebas | En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban. | Defecto del caso de prueba. Con serialized_rollback, Django restaura los tipos de contenido con sus id originales; antes corren las pruebas de migraciones de test_integracion (TransactionTestCase), cuyo flush los recrea con otros id. | Los casos CP-36 a CP-43 aparecían bloqueados y los criterios de éxito salían «No cumple» aunque la aplicación estaba bien. | test_selenium.py borra los tipos de contenido recreados antes de restaurar (_fixture_setup); la base recién vaciada no tiene otros datos que dependan de ellos. | Aprobado (1 prueba/s) | Corregido y verificado |
+| DEF-20 | CP-41 | 08-12-2026 | Baja | Prueba manual del 08-12-2026 (panel del Profesional) | El ritmo necesario decía «1 por semana (1 por día)» cuando faltaban 2 actividades en 24 días. | medicion.ritmo_necesario redondeaba hacia arriba el ritmo diario también cuando era menor que 1 (2/24 = 0,08 → 1 por día). | El funcionario leía que debía registrar una actividad diaria, doce veces más de lo necesario. | Con un ritmo menor que 1 por día, el mensaje dice «aproximadamente 1 cada N días» (N = días restantes / faltantes, hacia abajo); el redondeo hacia arriba solo se aplica con 1 o más por día. | Aprobado (3 prueba/s) | Corregido y verificado |
+| DEF-21 | CP-17 | 08-12-2026 | Baja | Prueba manual del 08-12-2026 (semáforo del Delegado) | En la misma pantalla aparecían tres porcentajes esperados distintos (75,00 %, 74,86 % y 74,73 %) sin explicación. | Intencional (regla 9), pero no explicado: el encabezado usaba el esperado del período sin ajustar (69/92 días); cada persona, el suyo descontando sus días de ausencia (Delegado Centro, 1 día: 68/91); la delegación y la alerta, el promedio del equipo (74,86 %). Además la alerta del Coordinador usaba el esperado sin ajustar. | Las diferencias del semáforo no se podían comprobar contra el esperado del encabezado. | Se mantiene el ajuste por ausencias. El encabezado explica que el esperado baja con las ausencias; cada fila, la delegación y la alerta «Avance bajo el umbral» muestran la diferencia frente a su propio esperado («−X puntos frente a 74,73 %») y, si la persona tiene ausencias, «(descuenta N días de ausencia)». La alerta usa el esperado de la fila del semáforo. | Aprobado (3 prueba/s) | Corregido y verificado |
+| DEF-22 | CP-41 | 08-12-2026 | Baja | Prueba manual del 08-12-2026 (panel del Profesional) | La tarjeta «Aprobadas: N, suman al avance de las metas» del panel del Profesional contaba actividades de otros períodos. | El panel usaba el conteo de _resumen_operacional, que cuenta todas las aprobadas del ámbito sin filtrar por período. | La cifra no coincidía con el avance de las metas del período que se estaba viendo. | La tarjeta cuenta las aprobadas del período que se está viendo (el de sus metas o el vigente) y lo nombra; las de otros períodos se informan aparte («N más de otros períodos (no suman a este)»). | Aprobado (2 prueba/s) | Corregido y verificado |
+| DEF-23 | CP-23 | 08-12-2026 | Baja | Prueba manual del 08-12-2026 (ficha de actividad) | El «Recorrido» de la ficha de actividad no mostraba cuándo se ingresó al Tubo. | La línea de tiempo solo listaba el registro, las evidencias y las revisiones. | No se veía en la ficha quién decidió el ingreso al Tubo ni cuándo, ni el folio de la tarea. | views._recorrido arma los pasos en orden de fecha y agrega «Ingresada al Tubo como <folio>» con la fecha y quien lo decidió (el primer historial de la tarea); si la actividad se vinculó a una tarea existente, dice «Vinculada a la tarea <folio> del Tubo». | Aprobado (3 prueba/s) | Corregido y verificado |
+| DEF-24 | CP-38 | 08-12-2026 | Baja | Prueba manual del 08-12-2026 (formulario de actividad) | Se informó que la lista «Tarea del tubo de trabajo vinculada» del formulario de actividad venía con una tarea elegida por defecto. | No reproducido: el campo no tiene valor inicial, es opcional (Django agrega «---------») y ninguna plantilla ni script elige una tarea. Lo observado puede deberse a que el navegador conserva la selección anterior al recargar la página. | Ninguno comprobado. | Sin cambios en el código: la prueba confirma que la opción elegida es la vacía aunque haya tareas abiertas. | Aprobado (1 prueba/s) | No reproducido |
 
 ## 6. Pruebas actualizadas por cambio de requisito
 
@@ -1352,7 +1362,7 @@ No son defectos: la guía de la Evaluación 3 cambió el comportamiento esperado
 | 8 | 08-12-2026 | 913 | 0 | Suite completa después de corregir DEF-15. |
 | 9 | 08-12-2026 | 9 | 2 | Primera ejecución de la suite Selenium (Chrome): 2 fallas del caso de prueba (texto del error de ingreso y permisos de consulta del Profesional); se ajustaron al comportamiento definido. |
 | 10 | 08-12-2026 | 886 | 3 | Ejecución en serie de diagnóstico desde manage.py shell: la clase Selenium falló en setUpClass (DEF-19). Las otras 2 fallas se debieron a ejecutar fuera de «manage.py test» (EJECUTANDO_PRUEBAS falso), no al código. |
-| 11 | 08-12-2026 | 898 | 0 | Ejecución que generó este protocolo (76 s). |
+| 11 | 08-12-2026 | 909 | 0 | Ejecución que generó este protocolo (79 s). |
 
 ## 8. Incidencias de configuración resueltas
 

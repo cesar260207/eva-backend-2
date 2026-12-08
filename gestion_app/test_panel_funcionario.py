@@ -50,7 +50,7 @@ class MetasVisiblesTests(BasePanel, TestCase):
         self.assertContains(respuesta, 'Mis metas de este período')
         self.assertContains(respuesta, 'Llevas 12 de 20 atenciones (60 %). Te faltan 8 para cumplir tu meta.')
         self.assertContains(respuesta, 'Quedan 21 días del período «Septiembre 2026» (termina el 30-09-2026).')
-        self.assertContains(respuesta, 'Para cumplirla necesitas 3 por semana (1 por día) hasta el cierre.')
+        self.assertContains(respuesta, 'Para cumplirla necesitas aproximadamente 1 cada 2 días hasta el cierre.')
         self.assertContains(respuesta, 'A tu ritmo actual llegarías a 36 de 20 atenciones (180 %) al cierre: alcanzarías tu meta.')
         self.assertContains(respuesta, 'Mi cumplimiento total')
         self.assertContains(respuesta, 'Mis actividades del período por estado')
@@ -152,6 +152,19 @@ class ProyeccionTests(BasePanel, TestCase):
         self.assertIsNone(proyeccion_de_meta(self.fila(1), self.periodo, JUEVES))
         self.assertIsNone(ritmo_necesario(self.fila(1), self.periodo, JUEVES))
 
+    def test_con_menos_de_uno_por_dia_dice_cada_cuantos_dias(self):
+        """DEF-20 CU-06 Consultar ficha personal. Faltan 2 en 24 días: «aproximadamente 1 cada 12 días», sin «por día»."""
+        ritmo = ritmo_necesario(self.fila(18), self.periodo, date(2026, 9, 7))
+        self.assertEqual(ritmo['mensaje'], 'Para cumplirla necesitas aproximadamente 1 cada 12 días hasta el cierre.')
+        self.assertNotIn('por día', ritmo['mensaje'])
+        self.assertEqual(ritmo['cada_dias'], 12)
+
+    def test_con_uno_o_mas_por_dia_redondea_hacia_arriba(self):
+        """DEF-20 CU-06 Consultar ficha personal. Faltan 30 en 21 días (1,43 por día): se redondea hacia arriba a 2 por día."""
+        ritmo = ritmo_necesario(self.fila(0, objetivo=30), self.periodo, JUEVES)
+        self.assertEqual(ritmo['mensaje'], 'Para cumplirla necesitas 10 por semana (2 por día) hasta el cierre.')
+        self.assertIsNone(ritmo['cada_dias'])
+
 
 class AlertasDelFuncionarioTests(BasePanel, TestCase):
     """A7: alertas del Profesional sobre sí mismo."""
@@ -214,7 +227,7 @@ class AlertasDelFuncionarioTests(BasePanel, TestCase):
         """CP-PAN-026 CU-31 Consultar alertas (RF-037, RN-008). Regresión DEF-18: «Avance bajo el umbral» con coma decimal, como el resto de la interfaz."""
         Indicador.objects.create(meta=self.meta, periodo=self.periodo, avance=1, cumplimiento=Decimal('5.50'), ponderacion=Decimal('5.50'))
         alerta = next(a for a in alertas_de(self.usuario_verificador, JUEVES) if a['tipo'] == 'avance_bajo')
-        self.assertRegex(alerta['motivo'], r'^Cumplimiento de 5,50 % frente a \d+,\d{2} % esperado al día en Septiembre 2026$')
+        self.assertRegex(alerta['motivo'], r'^Cumplimiento de 5,50 %: −\d+,\d{2} puntos frente a \d+,\d{2} % esperado al día en Septiembre 2026$')
 
 
 class MensajesDelDelegadoTests(BasePanel, TestCase):

@@ -7,9 +7,10 @@ from decimal import Decimal
 
 from django.db.models import Count, Max, prefetch_related_objects
 from django.utils import timezone
+from django.utils.formats import number_format
 
 from .models import Compromiso, Delegacion, Evidencia, Funcionario, Indicador, Meta, Periodo
-from .reglas import porcentaje_esperado_ajustado
+from .reglas import dias_ausencia, porcentaje_esperado_ajustado
 
 # Código del semáforo (RN-008) -> etiqueta y clase de Bootstrap.
 COLORES = {'verde': ('Verde', 'success'), 'ambar': ('Ámbar', 'warning'), 'rojo': ('Rojo', 'danger')}
@@ -39,6 +40,18 @@ def _semaforo(cumplimiento, esperado):
     if cumplimiento >= esperado * Decimal('0.6'):
         return 'ambar'
     return 'rojo'
+
+
+def texto_diferencia(diferencia, esperado, dias_ausencia=0):
+    """DEF-21: «−1,25 puntos frente a 74,73 % (descuenta 1 día de ausencia)». Cada fila se compara con su propio
+    esperado, que descuenta los días de ausencia (regla 9); por eso puede diferir del esperado del período."""
+    if diferencia is None:
+        return ''
+    signo = '−' if diferencia < 0 else ('+' if diferencia > 0 else '')
+    texto = f'{signo}{number_format(abs(diferencia), 2)} puntos frente a {number_format(Decimal(esperado), 2)} %'
+    if dias_ausencia:
+        texto += f' (descuenta {dias_ausencia} {"día" if dias_ausencia == 1 else "días"} de ausencia)'
+    return texto
 
 
 def resultados_por_delegacion(periodo, texto=''):
@@ -72,6 +85,10 @@ def resultados_por_delegacion(periodo, texto=''):
             'estado_class': clase,
             # CU-17: diferencia entre lo real y lo esperado al día; una desviación significativa es ámbar o rojo (RN-008).
             'diferencia': (cumplimiento - esperado).quantize(Decimal('0.01')) if indicadores else None,
+            # DEF-21: el esperado de la delegación es el promedio de los esperados de su equipo, ajustados por ausencias
+            # (regla 9); la pantalla lo muestra junto a la diferencia para que se entienda contra qué se compara.
+            'esperado': esperado,
+            'texto_diferencia': texto_diferencia((cumplimiento - esperado).quantize(Decimal('0.01')) if indicadores else None, esperado),
             'desviacion': codigo in ('ambar', 'rojo'),
             'ultimos_datos': ultimo_calculo,
             'dias_desde_registro': (hoy - ultimo_calculo).days if ultimo_calculo else None,
@@ -100,13 +117,19 @@ def resultados_por_persona(periodo, delegacion=None):
         por_funcionario.setdefault(indicador.meta.funcionario_id, []).append(indicador)
     resultados = []
     for funcionario in funcionarios:
-        totales = _totales_de(por_funcionario.get(funcionario.pk, []), porcentaje_esperado_ajustado(funcionario, periodo))
+        esperado = porcentaje_esperado_ajustado(funcionario, periodo)
+        ausente = dias_ausencia(funcionario, periodo)
+        totales = _totales_de(por_funcionario.get(funcionario.pk, []), esperado)
         resultados.append({
             'funcionario': funcionario,
             'cumplimiento': totales['cumplimiento_total'],
             'estado': totales['estado_total'],
             'estado_class': totales['estado_total_class'],
             'diferencia': totales['diferencia_total'],
+            # DEF-21: su propio esperado (descuenta sus días de ausencia del período, regla 9) y cuántos días descuenta.
+            'esperado': esperado,
+            'dias_ausencia': ausente,
+            'texto_diferencia': texto_diferencia(totales['diferencia_total'], esperado, ausente),
         })
     return resultados
 
@@ -433,10 +456,19 @@ def ritmo_necesario(fila, periodo, hoy=None, maximo_diario=None):
     if maximo_diario is None:
         maximo_diario = int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
     supera = maximo_diario > 0 and por_dia > maximo_diario
-    mensaje = f'Para cumplirla necesitas {por_semana} por semana ({por_dia} por día) hasta el cierre.'
+    # DEF-20: con menos de 1 por día, redondear hacia arriba mostraba «1 por día» aunque bastara mucho menos.
+    # Entonces se dice cada cuántos días: N = días que quedan / actividades que faltan, hacia abajo (así alcanza).
+    # El redondeo hacia arriba solo se aplica cuando el ritmo es 1 o más por día.
+    cada_dias = restantes // falta_entera if falta_entera < restantes else None
+    if cada_dias:
+        frecuencia = 'cada día' if cada_dias == 1 else f'cada {cada_dias} días'
+        mensaje = f'Para cumplirla necesitas aproximadamente 1 {frecuencia} hasta el cierre.'
+    else:
+        mensaje = f'Para cumplirla necesitas {por_semana} por semana ({por_dia} por día) hasta el cierre.'
     if supera:
         mensaje += f' Aunque registres el máximo diario ({maximo_diario}), no alcanzarías esta meta.'
-    return {'por_semana': por_semana, 'por_dia': por_dia, 'supera_tope': supera, 'maximo_diario': maximo_diario, 'mensaje': mensaje}
+    return {'por_semana': por_semana, 'por_dia': por_dia, 'cada_dias': cada_dias, 'supera_tope': supera,
+            'maximo_diario': maximo_diario, 'mensaje': mensaje}
 
 
 def mensaje_de_meta(fila):

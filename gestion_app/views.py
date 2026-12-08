@@ -172,6 +172,15 @@ def panel(request):
             contexto['periodo_metas'] = periodo_metas
             if periodo_metas:
                 contexto['avance'] = _avance_personal(propio, periodo_metas)
+        # DEF-22: la tarjeta «Aprobadas» cuenta solo las del período que se está viendo (el de sus metas o el vigente),
+        # que son las que suman al avance; las aprobadas de otros períodos se informan aparte.
+        periodo_visto = contexto.get('periodo_metas') or periodo
+        aprobadas = _actividades_autorizadas(user).filter(estado='aprobada')
+        if periodo_visto:
+            del_periodo = aprobadas.filter(item__periodo=periodo_visto).count()
+            contexto['aprobadas_otros_periodos'] = contexto['actividades_aprobadas'] - del_periodo
+            contexto['actividades_aprobadas'] = del_periodo
+        contexto['periodo_aprobadas'] = periodo_visto
         plantilla = 'gestion_app/panel_funcionario.html'
     return render(request, plantilla, contexto)
 

@@ -18,3 +18,8 @@ DEF-16;CP-47;08-12-2026;Media;Prueba de carga con Locust (25 y 50 usuarios);Apro
 DEF-17;CP-37;08-12-2026;Baja;CP-SEL-003 (Selenium);No ejecutado;Abierto
 DEF-18;CP-41;08-12-2026;Baja;Captura de CP-SEL-007 (Selenium);Aprobado;Corregido y verificado
 DEF-19;CP-36;08-12-2026;Media;Ejecución en serie de plan_pruebas y protocolo_pruebas;Aprobado;Corregido y verificado
+DEF-20;CP-41;08-12-2026;Baja;Prueba manual del 08-12-2026 (panel del Profesional);Aprobado;Corregido y verificado
+DEF-21;CP-17;08-12-2026;Baja;Prueba manual del 08-12-2026 (semáforo del Delegado);Aprobado;Corregido y verificado
+DEF-22;CP-41;08-12-2026;Baja;Prueba manual del 08-12-2026 (panel del Profesional);Aprobado;Corregido y verificado
+DEF-23;CP-23;08-12-2026;Baja;Prueba manual del 08-12-2026 (ficha de actividad);Aprobado;Corregido y verificado
+DEF-24;CP-38;08-12-2026;Baja;Prueba manual del 08-12-2026 (formulario de actividad);Aprobado;No reproducido

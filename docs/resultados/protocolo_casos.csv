@@ -15,13 +15,13 @@ CP-13;Solo cuentan registros aprobados que ponderan;REQ-05;Alta;Cálculo;Reglas 
 CP-14;Límite diario de siete actividades;REQ-10;Alta;Límite;Reglas del cliente y metas;no;2;Aprobado;
 CP-15;Cierre semanal;REQ-10;Alta;Límite;Reglas del cliente y metas;no;4;Aprobado;
 CP-16;Felicitaciones con respaldo formal;REQ-10;Alta;Cálculo;Reglas del cliente y metas;no;3;Aprobado;
-CP-17;Ausencias ajustan el semáforo;REQ-10;Alta;Cálculo;Reglas del cliente y metas;no;2;Aprobado;
+CP-17;Ausencias ajustan el semáforo;REQ-10;Alta;Cálculo;Reglas del cliente y metas;no;2;Aprobado;DEF-21
 CP-18;Meta única por funcionario e ítem del trimestre;REQ-05;Media;Validación;Reglas del cliente y metas;no;1;Aprobado;
 CP-19;Búsqueda dinámica por código, RUT o nombre;REQ-09;Alta;Funcional positiva y negativa;Tubo;no;2;Aprobado;
 CP-20;Tubo de cartas;REQ-07;Alta;Funcional positiva;Tubo;no;3;Aprobado;DEF-02,DEF-06,DEF-10,DEF-11
 CP-21;Permisos del Tubo;REQ-07;Alta;Permisos;Tubo;no;10;Aprobado;DEF-04,DEF-05
 CP-22;Filtros del Tubo y RUT válido;REQ-09;Media;Validación / filtros;Tubo;no;2;Aprobado;
-CP-23;Actividad y gestión social ingresan o no al Tubo;REQ-04;Alta;Funcional positiva;Tubo;no;12;Aprobado;DEF-03
+CP-23;Actividad y gestión social ingresan o no al Tubo;REQ-04;Alta;Funcional positiva;Tubo;no;12;Aprobado;DEF-03,DEF-23
 CP-24;Autocompletado desde el registro de vecinos;REQ-09;Media;Funcional positiva y negativa;Tubo;no;4;Aprobado;
 CP-25;Vecinos: RUT, unicidad y ámbito;REQ-03;Alta;Validación / permisos;Mantenedores y base de datos;no;4;Aprobado;
 CP-26;Membresía y dirigencia en juntas de vecinos;REQ-03;Alta;Validación;Mantenedores y base de datos;no;4;Aprobado;
@@ -36,10 +36,10 @@ CP-34;Respaldo y recuperación;REQ-12;Alta;Recuperación;Mantenedores y base de 
 CP-35;Matriz de accesos por perfil;REQ-01;Alta;Permisos / seguridad;Autenticación y seguridad;no;7;Aprobado;DEF-08
 CP-36;Ingreso en el navegador;REQ-01;Alta;Funcional E2E (Selenium);Autenticación y seguridad;no;2;Aprobado;DEF-19
 CP-37;Opciones de administración según el perfil, en el navegador;REQ-01;Alta;Funcional E2E (Selenium);Autenticación y seguridad;no;1;Aprobado;DEF-17
-CP-38;Registrar actividad con evidencia e ingresarla al Tubo, en el navegador;REQ-04;Alta;Funcional E2E (Selenium);Verificación de actividades;no;1;Aprobado;
+CP-38;Registrar actividad con evidencia e ingresarla al Tubo, en el navegador;REQ-04;Alta;Funcional E2E (Selenium);Verificación de actividades;no;1;Aprobado;DEF-24
 CP-39;Aprobar y ver subir el porcentaje de la delegación;REQ-05;Alta;Regresión E2E (Selenium);Reglas del cliente y metas;no;2;Aprobado;
 CP-40;Confirmar una tarea del Tubo y ver subir su ítem;REQ-07;Alta;Regresión E2E (Selenium);Tubo;no;2;Aprobado;DEF-14
-CP-41;Panel del funcionario con metas, días restantes y gráficos;REQ-08;Alta;Funcional E2E (Selenium);Dashboard;no;2;Aprobado;DEF-18
+CP-41;Panel del funcionario con metas, días restantes y gráficos;REQ-08;Alta;Funcional E2E (Selenium);Dashboard;no;2;Aprobado;DEF-18,DEF-20,DEF-22
 CP-42;Mensaje del Delegado al funcionario;REQ-08;Media;Funcional E2E (Selenium);Dashboard;no;1;Aprobado;
 CP-43;Tope de 7 ingresos diarios, en el navegador;REQ-10;Alta;Funcional E2E (Selenium);Reglas del cliente y metas;no;1;Aprobado;
 CP-44;Carga de datos en volumen;REQ-13;Media;Preparación de carga;Rendimiento;no;5;Aprobado;
