@@ -34,3 +34,16 @@ CP-32;Interfaz responsiva, legible y con identidad municipal;REQ-08;Media;Usabil
 CP-33;Regresión: formulario del Tubo con calendario;REQ-09;Baja;Regresión;Interfaz;no;1;Aprobado;DEF-01
 CP-34;Respaldo y recuperación;REQ-12;Alta;Recuperación;Mantenedores y base de datos;no;1;Aprobado;
 CP-35;Matriz de accesos por perfil;REQ-01;Alta;Permisos / seguridad;Autenticación y seguridad;no;7;Aprobado;DEF-08
+CP-36;Ingreso en el navegador;REQ-01;Alta;Funcional E2E (Selenium);Autenticación y seguridad;no;2;Aprobado;DEF-19
+CP-37;Opciones de administración según el perfil, en el navegador;REQ-01;Alta;Funcional E2E (Selenium);Autenticación y seguridad;no;1;Aprobado;DEF-17
+CP-38;Registrar actividad con evidencia e ingresarla al Tubo, en el navegador;REQ-04;Alta;Funcional E2E (Selenium);Verificación de actividades;no;1;Aprobado;
+CP-39;Aprobar y ver subir el porcentaje de la delegación;REQ-05;Alta;Regresión E2E (Selenium);Reglas del cliente y metas;no;2;Aprobado;
+CP-40;Confirmar una tarea del Tubo y ver subir su ítem;REQ-07;Alta;Regresión E2E (Selenium);Tubo;no;2;Aprobado;DEF-14
+CP-41;Panel del funcionario con metas, días restantes y gráficos;REQ-08;Alta;Funcional E2E (Selenium);Dashboard;no;2;Aprobado;DEF-18
+CP-42;Mensaje del Delegado al funcionario;REQ-08;Media;Funcional E2E (Selenium);Dashboard;no;1;Aprobado;
+CP-43;Tope de 7 ingresos diarios, en el navegador;REQ-10;Alta;Funcional E2E (Selenium);Reglas del cliente y metas;no;1;Aprobado;
+CP-44;Carga de datos en volumen;REQ-13;Media;Preparación de carga;Rendimiento;no;5;Aprobado;
+CP-45;Consultas sin N+1 y tiempo de respuesta con volumen;REQ-13;Alta;Rendimiento;Rendimiento;no;2;Aprobado;DEF-15
+CP-46;Carga con 10 usuarios simultáneos (Locust);REQ-13;Alta;Carga;Rendimiento;sí;0;Aprobado;
+CP-47;Carga con 25 y 50 usuarios simultáneos (Locust);REQ-13;Media;Carga;Rendimiento;sí;0;Fallido;DEF-16
+CP-48;Listado de actividades paginado;REQ-13;Alta;Rendimiento;Rendimiento;no;3;Aprobado;

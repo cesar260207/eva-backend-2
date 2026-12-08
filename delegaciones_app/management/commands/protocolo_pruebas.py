@@ -3,6 +3,7 @@
 Salidas (se regeneran, no se editan a mano):
   docs/PROTOCOLO_PRUEBAS.md          protocolo completo: casos, resultados, defectos, reejecuciones, indicadores
   docs/TRAZABILIDAD.md               matriz requerimiento -> pantalla -> regla de negocio -> casos -> estado
+  docs/DEFECTOS.md                   defectos de la Evaluación 4 con su etiqueta de severidad (en lugar de GitHub Issues)
   docs/resultados/protocolo_casos.csv, protocolo_defectos.csv, protocolo_indicadores.csv   (para gráficos del informe)
 """
 import csv
@@ -31,8 +32,8 @@ def _estado_de(resultados):
         return 'No ejecutado'
     if all(r == 'Aprobado' for r in resultados):
         return 'Aprobado'
-    if any(r == 'No ejecutada' for r in resultados):
-        return 'Bloqueado'
+    if any(r in ('No ejecutada', 'Omitida') for r in resultados):
+        return 'Bloqueado'  # una prueba saltada (por ejemplo, Selenium sin navegador) no es un caso fallido
     return 'Fallido'
 
 
@@ -75,6 +76,7 @@ class Command(BaseCommand):
         # newline='\n': el Markdown generado usa LF también en Windows, como el resto del repositorio.
         (salida / 'PROTOCOLO_PRUEBAS.md').write_text(self._markdown(casos, defectos, indicadores, ejecuciones, entorno), encoding='utf-8', newline='\n')
         (salida / 'TRAZABILIDAD.md').write_text(self._trazabilidad(casos, fecha), encoding='utf-8', newline='\n')
+        (salida / 'DEFECTOS.md').write_text(self._defectos_md(defectos, fecha), encoding='utf-8', newline='\n')
         self._csv(salida / 'resultados', casos, defectos, indicadores)
         self.stdout.write(self.style.SUCCESS(
             f'Protocolo generado: {indicadores["Planificados"]} casos, {indicadores["Aprobados"]} aprobados, '
@@ -130,14 +132,15 @@ class Command(BaseCommand):
         }
 
     def _markdown(self, casos, defectos, indicadores, ejecuciones, entorno):
-        l = ['# Protocolo de pruebas del SGR (Evaluación 3)', '',
+        l = ['# Protocolo y plan de pruebas del SGR (Evaluaciones 3 y 4)', '',
              f'Generado con `python manage.py protocolo_pruebas` el {entorno["fecha"]}. No se edita a mano: los datos de los casos, defectos '
              'y responsables están en `delegaciones_app/protocolo.py` y los resultados salen de ejecutar las pruebas automáticas.', '',
              '## 1. Entorno de ejecución', '', '| Campo | Valor |', '|---|---|',
              f'| Fecha | {entorno["fecha"]} |', f'| Python | {entorno["python"]} |', f'| Django | {entorno["django"]} |',
              f'| Base de datos de pruebas | {entorno["motor"]} (base temporal creada por el runner de Django) |',
-             f'| Suite completa | {entorno["total"]} pruebas, {entorno["fallidas"]} con falla |', '',
-             '## 2. Indicadores de cobertura y resultados', '', '| Indicador | Cantidad |', '|---|---|']
+             f'| Suite completa | {entorno["total"]} pruebas, {entorno["fallidas"]} con falla |', '']
+        l += self._plan(casos, defectos)
+        l += ['## 2. Indicadores de cobertura y resultados', '', '| Indicador | Cantidad |', '|---|---|']
         l += [f'| {nombre} | {valor} |' for nombre, valor in indicadores.items()]
         l += ['', '### Cobertura por requerimiento de la guía', '', '| Requerimiento | Descripción | RF | Casos | Estado |', '|---|---|---|---|---|']
         for req, (descripcion, rf) in protocolo.REQUERIMIENTOS.items():
@@ -145,6 +148,7 @@ class Command(BaseCommand):
             estado = 'Sin casos' if not propios else ('Aprobado' if all(c['estado'] == 'Aprobado' for c in propios) else
                                                      'Con pendientes' if all(c['estado'] in ('Aprobado', 'No ejecutado') for c in propios) else 'Con fallas')
             l.append(f'| {req} | {_celda(descripcion)} | {rf} | {", ".join(c["codigo"] for c in propios) or "-"} | {estado} |')
+        l += self._informe(casos, defectos, entorno)
         l += ['', '## 3. Resumen de casos', '', '| Código | Nombre | Req. | Prioridad | Tipo | Perfil | Estado | Defecto |', '|---|---|---|---|---|---|---|---|']
         l += [f'| {c["codigo"]} | {_celda(c["nombre"])} | {c["requerimiento"]} | {c["prioridad"]} | {c["tipo"]} | {_celda(c["perfil"])} | {c["estado"]} | {", ".join(c["defectos"]) or "-"} |' for c in casos]
         l += ['', '## 4. Fichas de los casos de prueba']
@@ -176,6 +180,69 @@ class Command(BaseCommand):
         l += ['', '## 8. Incidencias de configuración resueltas', '', '| Incidencia | Causa | Solución |', '|---|---|---|']
         l += [f'| {_celda(a)} | {_celda(b)} | {_celda(c)} |' for a, b, c in protocolo.INCIDENCIAS]
         l.append('')
+        return '\n'.join(l)
+
+    def _plan(self, casos, defectos):
+        """Plan de pruebas de la Evaluación 4, con los criterios de éxito evaluados con los resultados reales."""
+        plan, por_codigo = protocolo.PLAN, {c['codigo']: c for c in casos}
+        l = ['## Plan de pruebas (Evaluación 4)', '', '### Objetivo', '', plan['objetivo'], '', '### Alcance', '', 'Se prueba:', '']
+        l += [f'- {texto}' for texto in plan['alcance']]
+        l += ['', 'Fuera del alcance:', '']
+        l += [f'- {texto}' for texto in plan['fuera_de_alcance']]
+        l += ['', '### Estrategia', '', '| Tipo de prueba | Herramienta | Justificación técnica | Dónde está |', '|---|---|---|---|']
+        l += [f'| {_celda(a)} | {_celda(b)} | {_celda(c)} | {_celda(d)} |' for a, b, c, d in plan['estrategia']]
+        l += ['', '### Herramientas', '', '| Uso | Herramienta |', '|---|---|']
+        l += [f'| {_celda(a)} | {_celda(b)} |' for a, b in plan['herramientas']]
+        l += ['', '### Recursos', '']
+        l += [f'- {texto}' for texto in plan['recursos']]
+        l += ['', '### Cronograma por sprint', '', '| Sprint | Actividades de prueba | Fechas | Responsable |', '|---|---|---|---|']
+        l += [f'| {_celda(a)} | {_celda(b)} | {protocolo.POR_DEFINIR_GRUPO} | {protocolo.POR_DEFINIR_GRUPO} |' for a, b in plan['cronograma']]
+        fallidos = [c['codigo'] for c in casos if c['estado'] == 'Fallido']
+        criticos = [d['codigo'] for d in defectos if d.get('etiqueta') == 'critico' and d['estado'] != 'Corregido y verificado']
+        sin_criticos = 'Cumple' if not criticos else 'No cumple'
+        l += ['', '### Criterios de éxito', '', '| Criterio | Resultado | Detalle |', '|---|---|---|',
+              f'| Todos los casos pasan | {"Cumple" if not fallidos else "No cumple"} | '
+              f'{"Ningún caso fallido" if not fallidos else "Casos fallidos: " + ", ".join(fallidos)} |',
+              f'| Sin defectos críticos abiertos | {sin_criticos} | {"Ninguno" if not criticos else ", ".join(criticos)} |']
+        for nombre, codigos in plan['criticas']:
+            estados = [por_codigo[codigo]['estado'] if codigo in por_codigo else 'Sin caso' for codigo in codigos]
+            completa = all(estado == 'Aprobado' for estado in estados)
+            l.append(f'| Funcionalidad crítica completamente probada: {nombre} | {"Cumple" if completa else "No cumple"} | '
+                     + ', '.join(f'{codigo} {estado}' for codigo, estado in zip(codigos, estados)) + ' |')
+        l.append('')
+        return l
+
+    def _informe(self, casos, defectos, entorno):
+        """Informe de resultados de la Evaluación 4: casos nuevos, defectos con su estado y enlaces a la evidencia."""
+        nuevos = [c for c in casos if int(c['codigo'].split('-')[1]) >= 36]
+        recientes = [d for d in defectos if d.get('etiqueta')]
+        l = ['', '## Informe de resultados (Evaluación 4)', '',
+             f'Suite completa: {entorno["total"]} pruebas, {entorno["fallidas"]} con falla. Resultados por navegador de Selenium: '
+             '[resultados/selenium/resumen.md](resultados/selenium/resumen.md). Mediciones de carga: [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).', '',
+             '| Caso | Nombre | Tipo | Estado | Resultado obtenido |', '|---|---|---|---|---|']
+        l += [f'| {c["codigo"]} | {_celda(c["nombre"])} | {_celda(c["tipo"])} | {c["estado"]} | {_celda(c["obtenido"])} |' for c in nuevos]
+        l += ['', 'Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):', '', '| Defecto | Severidad | Caso | Descripción | Estado |', '|---|---|---|---|---|']
+        l += [f'| {d["codigo"]} | {d["etiqueta"]} | {d["caso"]} | {_celda(d["descripcion"])} | {d["estado"]} |' for d in recientes]
+        return l
+
+    def _defectos_md(self, defectos, fecha):
+        """El registro que irían a GitHub Issues: etiqueta «defecto» y severidad, caso que lo detectó, pasos, esperado y obtenido."""
+        l = ['# Registro de defectos (Evaluación 4)', '',
+             f'Generado con `python manage.py protocolo_pruebas` el {fecha} desde `delegaciones_app/protocolo.py`. Reemplaza a GitHub Issues '
+             'mientras no se creen: cada fila equivale a un issue con la etiqueta `defecto` y una de severidad (`critico`, `mayor` o `menor`). '
+             'El estado sale de volver a ejecutar las pruebas de la corrección.', '',
+             '| Defecto | Etiquetas | Detectado por | Pasos para reproducirlo | Esperado | Obtenido | Corrección | Pull request | Estado |',
+             '|---|---|---|---|---|---|---|---|---|']
+        for d in (d for d in defectos if d.get('etiqueta')):
+            l.append(f'| {d["codigo"]}: {_celda(d["descripcion"])} | defecto, {d["etiqueta"]} | {d["caso"]} · {_celda(d["detectado"])} | '
+                     f'{_celda(d["pasos"])} | {_celda(d["esperado"])} | {_celda(d["obtenido"])} | {_celda(d["correccion"])} | '
+                     f'{_celda(d.get("pr", "Sin pull request"))} | {d["estado"]} |')
+        abiertos = [d for d in defectos if d.get('etiqueta') and d['estado'] != 'Corregido y verificado']
+        if abiertos:
+            l += ['', '## Defectos abiertos y su justificación', '']
+            for d in abiertos:
+                l.append(f'- **{d["codigo"]}** (defecto, {d["etiqueta"]}): {d.get("justificacion") or d["correccion"]}')
+        l += ['', 'Los defectos DEF-01 a DEF-13 (Evaluación 3) están en la sección 5 de [PROTOCOLO_PRUEBAS.md](PROTOCOLO_PRUEBAS.md).', '']
         return '\n'.join(l)
 
     def _trazabilidad(self, casos, fecha):

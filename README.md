@@ -497,7 +497,8 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
 python manage.py plan_pruebas
-python manage.py protocolo_pruebas   # protocolo de la Evaluación 3: docs/PROTOCOLO_PRUEBAS.md y docs/TRAZABILIDAD.md
+python manage.py protocolo_pruebas   # protocolo y plan (Evaluaciones 3 y 4): PROTOCOLO_PRUEBAS.md, TRAZABILIDAD.md y DEFECTOS.md
+python manage.py test --tag selenium # solo las pruebas en navegador (Chrome; SGR_NAVEGADOR=firefox para Firefox)
 ```
 
 Las pruebas están en `delegaciones_app`:
@@ -507,6 +508,11 @@ Las pruebas están en `delegaciones_app`:
   Incluyen los 8 casos de login (`test_unit_autenticacion.py`).
 - `test_integracion.py`: pruebas de integración de las vistas, los permisos y la migración de datos.
 - `test_evaluacion3.py`: pruebas de las funciones de la Evaluación 3 (CP-EVA-001 en adelante).
+- `test_tubo_porcentaje.py` y `gestion_app/test_panel_funcionario.py`: regresión del porcentaje y del Tubo
+  (CP-REG) y panel del funcionario (CP-PAN), de diciembre 2026.
+- `test_carga.py`: volumen de datos, consultas N+1 y tiempo de respuesta (CP-CAR).
+- `test_selenium.py` y `paginas_selenium.py`: pruebas en navegador con Page Objects (CP-SEL). Si no hay navegador,
+  se saltan con un aviso y el resto de la suite sigue pasando.
 - `pruebas_base.py`: datos de apoyo compartidos (no es una prueba).
 - `protocolo.py`: casos del protocolo, defectos, reejecuciones e incidencias (lo lee `protocolo_pruebas`).
 
@@ -519,6 +525,7 @@ Cobertura del código y tiempos de respuesta (herramientas de desarrollo, no se 
 pip install -r requirements-dev.txt
 coverage run manage.py test && coverage report   # configuración en .coveragerc
 python scripts/medir_tiempos.py                  # escribe docs/resultados/tiempos_respuesta.csv
+python scripts/ejecutar_selenium.py              # Selenium en Chrome y Firefox; escribe docs/resultados/selenium/resumen.md
 ```
 
 ### Pruebas de carga y rendimiento (diciembre 2026)
@@ -586,6 +593,10 @@ detalle está en [docs/REQUERIMIENTOS_V2.md](docs/REQUERIMIENTOS_V2.md) y en la 
 | [docs/PLAN_MANTENCION.md](docs/PLAN_MANTENCION.md) | Mantención correctiva, preventiva, adaptativa y perfectiva, con roles, recursos y calendario |
 | [docs/NORMATIVAS_Y_ESTANDARES.md](docs/NORMATIVAS_Y_ESTANDARES.md) | Leyes 19.628 y 21.719, OWASP Top 10, ISO/IEC 25010 y estándares de código |
 | [docs/RESULTADOS.md](docs/RESULTADOS.md) | Resultados medidos (pruebas, cobertura, requerimientos, tiempos) con CSV para gráficos |
+| [docs/PROTOCOLO_PRUEBAS.md](docs/PROTOCOLO_PRUEBAS.md) | Plan de pruebas (alcance, estrategia, cronograma, criterios), casos, resultados y defectos |
+| [docs/PRUEBAS_SELENIUM.md](docs/PRUEBAS_SELENIUM.md) | Pruebas en navegador: instalación, ejecución, casos CP-SEL y resultado por navegador |
+| [docs/PRUEBAS_DE_CARGA.md](docs/PRUEBAS_DE_CARGA.md) | Volumen de datos, N+1 corregidos y resultados de Locust con 10, 25 y 50 usuarios |
+| [docs/DEFECTOS.md](docs/DEFECTOS.md) | Defectos de la Evaluación 4 con su severidad y estado (en lugar de GitHub Issues) |
 | [docs/DEMO_EXPOSICION.md](docs/DEMO_EXPOSICION.md) | Guía de la exposición: flujos en vivo, guion y estructura |
 | [docs/PREGUNTAS_DEFENSA.md](docs/PREGUNTAS_DEFENSA.md) | Preguntas probables de la defensa con su respuesta |
 

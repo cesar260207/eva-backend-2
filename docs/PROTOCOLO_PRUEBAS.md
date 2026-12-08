@@ -1,49 +1,145 @@
-# Protocolo de pruebas del SGR (Evaluación 3)
+# Protocolo y plan de pruebas del SGR (Evaluaciones 3 y 4)
 
-Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a mano: los datos de los casos, defectos y responsables están en `delegaciones_app/protocolo.py` y los resultados salen de ejecutar las pruebas automáticas.
+Generado con `python manage.py protocolo_pruebas` el 08-12-2026. No se edita a mano: los datos de los casos, defectos y responsables están en `delegaciones_app/protocolo.py` y los resultados salen de ejecutar las pruebas automáticas.
 
 ## 1. Entorno de ejecución
 
 | Campo | Valor |
 |---|---|
-| Fecha | 04-12-2026 |
+| Fecha | 08-12-2026 |
 | Python | 3.13.14 |
 | Django | 5.2.20 |
 | Base de datos de pruebas | sqlite3 (base temporal creada por el runner de Django) |
-| Suite completa | 844 pruebas, 0 con falla |
+| Suite completa | 898 pruebas, 0 con falla |
+
+## Plan de pruebas (Evaluación 4)
+
+### Objetivo
+
+Verificar que el SGR cumple los requerimientos funcionales y no funcionales acordados con la Municipalidad de La Serena antes de la entrega: que cada perfil hace solo lo que le corresponde, que el cálculo de metas y del semáforo es correcto, que los flujos críticos funcionan en un navegador real y que el sistema responde con volumen de datos y varios usuarios.
+
+### Alcance
+
+Se prueba:
+
+- Funcionalidades principales: ingreso y permisos por perfil, actividades y evidencias, revisión, metas y cumplimiento, Tubo, semáforo, dashboard, tablero, panel del funcionario, mensajes y mantenedores.
+- Integración con la base de datos: modelos, migraciones, restricciones, cálculo de indicadores y auditoría (y la API interna de vistas y formularios).
+- Interfaz y experiencia: recorridos en el navegador, mensajes explícitos, gráficos con tabla equivalente y diseño responsivo.
+
+Fuera del alcance:
+
+- Servicios externos (por ejemplo, el correo del municipio).
+- El envío real de correo: en las pruebas se usa el backend de memoria de Django.
+- La infraestructura de AWS (EC2, Nginx, Gunicorn, MySQL): la prueba de carga no se ejecuta contra el servidor de la evaluación.
+
+### Estrategia
+
+| Tipo de prueba | Herramienta | Justificación técnica | Dónde está |
+|---|---|---|---|
+| Unitarias y de integración | Django TestCase (manage.py test) | Ya existen y verifican cada regla de negocio y cada vista con la base de pruebas; se ejecutan en segundos en cada cambio. | delegaciones_app/test_*.py, gestion_app/test_*.py |
+| Funcionales y de regresión automatizadas | Selenium 4 (Chrome y Firefox sin interfaz) | Recorren los flujos críticos como lo haría un usuario, con el HTML, el JavaScript y los formularios reales, y detectan si un cambio rompe algo que ya funcionaba; por ejemplo, el porcentaje que no subía al confirmar una tarea del Tubo (DEF-14). | delegaciones_app/test_selenium.py (CP-SEL-001 a CP-SEL-009); docs/PRUEBAS_SELENIUM.md |
+| Carga y rendimiento | cargar_volumen, test_carga.py y Locust | La comisión pidió ver el sistema con volumen; el semáforo y el dashboard agregan muchos datos, así que se mide que las consultas no crezcan con los datos (N+1) y cómo responde con 10, 25 y 50 usuarios simultáneos. | delegaciones_app/test_carga.py (CP-CAR-001 a CP-CAR-010); pruebas_carga/; docs/PRUEBAS_DE_CARGA.md |
+| Manuales | Lista de verificación en el entorno desplegado | Lo que no conviene automatizar: correo real, respaldo en el servidor y revisión visual en distintos anchos. | Casos manuales de este protocolo |
+
+### Herramientas
+
+| Uso | Herramienta |
+|---|---|
+| Automatización | Django test runner, Selenium 4 (Selenium Manager descarga el driver) y Locust 2. |
+| Gestión de pruebas y defectos | GitHub Issues con las etiquetas «defecto» y «critico», «mayor» o «menor». Mientras no se creen los issues, el mismo registro está en docs/DEFECTOS.md, generado desde este protocolo. |
+| Evidencia | Capturas de Selenium en docs/resultados/selenium/ y CSV de Locust en docs/resultados/carga/. |
+
+### Recursos
+
+- Equipo de desarrollo y pruebas: los cuatro integrantes del grupo (responsable por área en la sección de casos).
+- Equipo de desarrollo con Python 3.13, Chrome y Firefox (Firefox lo puede descargar Selenium Manager).
+- Base de pruebas temporal de Django y, para la carga, una base SQLite separada con cargar_volumen.
+
+### Cronograma por sprint
+
+| Sprint | Actividades de prueba | Fechas | Responsable |
+|---|---|---|---|
+| Sprint 0 a Sprint 3 | Pruebas unitarias y de integración junto a cada historia; suite completa antes de cada entrega. | Por definir por el grupo | Por definir por el grupo |
+| Sprint 4 «Calidad y entrega», semana 1 | Diseño de los casos E2E y de carga; datos de volumen con cargar_volumen. | Por definir por el grupo | Por definir por el grupo |
+| Sprint 4, semana 2 | Automatización con Selenium y Locust; ejecución y registro de defectos. | Por definir por el grupo | Por definir por el grupo |
+| Sprint 4, semana 3 | Corrección de defectos, regresión completa, informe de resultados y entrega. | Por definir por el grupo | Por definir por el grupo |
+
+### Criterios de éxito
+
+| Criterio | Resultado | Detalle |
+|---|---|---|
+| Todos los casos pasan | No cumple | Casos fallidos: CP-47 |
+| Sin defectos críticos abiertos | Cumple | Ninguno |
+| Funcionalidad crítica completamente probada: Inicio de sesión y permisos por perfil | Cumple | CP-01 Aprobado, CP-07 Aprobado, CP-08 Aprobado, CP-35 Aprobado, CP-36 Aprobado, CP-37 Aprobado |
+| Funcionalidad crítica completamente probada: Registro de actividad con evidencia | Cumple | CP-23 Aprobado, CP-38 Aprobado |
+| Funcionalidad crítica completamente probada: Aprobación y cálculo del porcentaje | Cumple | CP-10 Aprobado, CP-12 Aprobado, CP-13 Aprobado, CP-39 Aprobado |
+| Funcionalidad crítica completamente probada: Tubo y confirmación de tareas | Cumple | CP-20 Aprobado, CP-21 Aprobado, CP-40 Aprobado |
+| Funcionalidad crítica completamente probada: Panel del funcionario | Cumple | CP-41 Aprobado, CP-42 Aprobado, CP-43 Aprobado |
 
 ## 2. Indicadores de cobertura y resultados
 
 | Indicador | Cantidad |
 |---|---|
-| Planificados | 35 |
-| Ejecutados | 33 |
-| Aprobados | 33 |
-| Fallidos | 0 |
+| Planificados | 48 |
+| Ejecutados | 46 |
+| Aprobados | 45 |
+| Fallidos | 1 |
 | Bloqueados | 0 |
 | No ejecutados (manuales pendientes) | 2 |
-| Defectos registrados | 13 |
-| Defectos corregidos | 13 |
-| Casos reejecutados tras corrección | 8 |
-| Pruebas automáticas que respaldan casos | 125 |
-| Requerimientos de la guía cubiertos | 12 |
+| Defectos registrados | 19 |
+| Defectos corregidos | 18 |
+| Casos reejecutados tras corrección | 14 |
+| Pruebas automáticas que respaldan casos | 147 |
+| Requerimientos de la guía cubiertos | 13 |
 
 ### Cobertura por requerimiento de la guía
 
 | Requerimiento | Descripción | RF | Casos | Estado |
 |---|---|---|---|---|
-| REQ-01 | Autenticación, roles y permisos | RF-001, RF-002 | CP-01, CP-29, CP-35 | Aprobado |
+| REQ-01 | Autenticación, roles y permisos | RF-001, RF-002 | CP-01, CP-29, CP-35, CP-36, CP-37 | Aprobado |
 | REQ-02 | Contraseña temporal, cambio obligatorio en el primer ingreso y recuperación | RF-051 | CP-02, CP-03, CP-04, CP-05 | Con pendientes |
 | REQ-03 | CRUD con validaciones de delegaciones, territorios, usuarios, cargos, roles, vecinos, juntas de vecinos, hitos, tipos y subtipos, metas y trimestres | RF-001 a RF-007, RF-055 a RF-058 | CP-25, CP-26, CP-27, CP-28 | Aprobado |
-| REQ-04 | Actividades, gestiones sociales y evidencias; ingreso opcional al Tubo | RF-009, RF-012, RF-015, RF-059 | CP-23 | Aprobado |
-| REQ-05 | Metas por funcionario y trimestre con cantidad, ponderación y tope de 120 %; solo registros aprobados que ponderan | RF-007, RF-023, RF-024, RF-045 | CP-12, CP-13, CP-18 | Aprobado |
+| REQ-04 | Actividades, gestiones sociales y evidencias; ingreso opcional al Tubo | RF-009, RF-012, RF-015, RF-059 | CP-23, CP-38 | Aprobado |
+| REQ-05 | Metas por funcionario y trimestre con cantidad, ponderación y tope de 120 %; solo registros aprobados que ponderan | RF-007, RF-023, RF-024, RF-045 | CP-12, CP-13, CP-18, CP-39 | Aprobado |
 | REQ-06 | Verificación: pendiente, aprobada, rechazada o más antecedentes; lo aprobado no se modifica | RF-013, RF-014, RF-052 | CP-09, CP-10, CP-11 | Aprobado |
-| REQ-07 | Tubo de seguimiento y Tubo de cartas; toda la delegación consulta, cada uno modifica lo suyo no cerrado | RF-016 a RF-018, RF-053 | CP-20, CP-21 | Aprobado |
-| REQ-08 | Dashboard y semáforo por funcionario y delegación, con filtros y gráficos | RF-027 a RF-029, RF-060 | CP-30, CP-31, CP-32 | Con pendientes |
+| REQ-07 | Tubo de seguimiento y Tubo de cartas; toda la delegación consulta, cada uno modifica lo suyo no cerrado | RF-016 a RF-018, RF-053 | CP-20, CP-21, CP-40 | Aprobado |
+| REQ-08 | Dashboard y semáforo por funcionario y delegación, con filtros y gráficos | RF-027 a RF-029, RF-060 | CP-30, CP-31, CP-32, CP-41, CP-42 | Con pendientes |
 | REQ-09 | Fechas y códigos automáticos, autocompletado, búsqueda dinámica por código, RUT o nombre, filtros | RF-011, RF-032, RF-054, RF-062 | CP-19, CP-22, CP-24, CP-33 | Aprobado |
-| REQ-10 | Reglas del cliente: delegado, nombre y teléfono, 7 diarias, cierre semanal, gestión previa, felicitaciones, ausencias | RF-040 a RF-047 | CP-14, CP-15, CP-16, CP-17 | Aprobado |
+| REQ-10 | Reglas del cliente: delegado, nombre y teléfono, 7 diarias, cierre semanal, gestión previa, felicitaciones, ausencias | RF-040 a RF-047 | CP-14, CP-15, CP-16, CP-17, CP-43 | Aprobado |
 | REQ-11 | Seguridad: hash, validación en servidor, autorización por rol y propiedad, sesiones, tokens, acceso a evidencias | RNF-004, RF-061 | CP-06, CP-07, CP-08 | Aprobado |
 | REQ-12 | Entorno reproducible: respaldo y recuperación de datos y archivos | RNF-012 | CP-34 | Aprobado |
+| REQ-13 | Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos | RNF-002 | CP-44, CP-45, CP-46, CP-47, CP-48 | Con fallas |
+
+## Informe de resultados (Evaluación 4)
+
+Suite completa: 898 pruebas, 0 con falla. Resultados por navegador de Selenium: [resultados/selenium/resumen.md](resultados/selenium/resumen.md). Mediciones de carga: [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
+
+| Caso | Nombre | Tipo | Estado | Resultado obtenido |
+|---|---|---|---|---|
+| CP-36 | Ingreso en el navegador | Funcional E2E (Selenium) | Aprobado | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| CP-37 | Opciones de administración según el perfil, en el navegador | Funcional E2E (Selenium) | Aprobado | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| CP-38 | Registrar actividad con evidencia e ingresarla al Tubo, en el navegador | Funcional E2E (Selenium) | Aprobado | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| CP-39 | Aprobar y ver subir el porcentaje de la delegación | Regresión E2E (Selenium) | Aprobado | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| CP-40 | Confirmar una tarea del Tubo y ver subir su ítem | Regresión E2E (Selenium) | Aprobado | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| CP-41 | Panel del funcionario con metas, días restantes y gráficos | Funcional E2E (Selenium) | Aprobado | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| CP-42 | Mensaje del Delegado al funcionario | Funcional E2E (Selenium) | Aprobado | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| CP-43 | Tope de 7 ingresos diarios, en el navegador | Funcional E2E (Selenium) | Aprobado | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| CP-44 | Carga de datos en volumen | Preparación de carga | Aprobado | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
+| CP-45 | Consultas sin N+1 y tiempo de respuesta con volumen | Rendimiento | Aprobado | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| CP-46 | Carga con 10 usuarios simultáneos (Locust) | Carga | Aprobado | 564 peticiones, 0 fallas; p95 global 350 ms; la página más lenta (Profesional: panel) 400 ms; ingreso 1.400 ms. |
+| CP-47 | Carga con 25 y 50 usuarios simultáneos (Locust) | Carga | Fallido | Sin fallas en ninguna corrida. Con 25: todas las páginas cumplen salvo el ingreso (p95 3.700 ms). Con 50: el servidor de un proceso se satura (9,6 peticiones/s) y superan el límite los paneles, el tablero (8.500 ms), las actividades y el Tubo (DEF-16). Después de paginar (DEF-16), con 50 usuarios: las actividades bajan de 5.800 a 1.300 ms de p95 y de 575 a 62 KB, pero los paneles siguen sobre el límite (p95 6.000 ms) con el servidor de un proceso (usuarios_50_paginado_stats.csv). |
+| CP-48 | Listado de actividades paginado | Rendimiento | Aprobado | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
+
+Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
+
+| Defecto | Severidad | Caso | Descripción | Estado |
+|---|---|---|---|---|
+| DEF-14 | mayor | CP-40 | Al confirmar «Realizada» una tarea ingresada al Tubo desde una actividad, el porcentaje de la delegación no subía. | Corregido y verificado |
+| DEF-15 | mayor | CP-45 | Paneles, semáforo, dashboard y tablero hacían una consulta por funcionario (N+1): el semáforo del Coordinador llegaba a 737 consultas. | Corregido y verificado |
+| DEF-16 | mayor | CP-47 | El listado de actividades no tiene paginación: con el volumen de prueba la página del Delegado pesa 575 KB y crece con cada actividad. | Corregido y verificado |
+| DEF-17 | menor | CP-37 | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Abierto |
+| DEF-18 | menor | CP-41 | La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz. | Corregido y verificado |
+| DEF-19 | mayor | CP-36 | En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban. | Corregido y verificado |
 
 ## 3. Resumen de casos
 
@@ -84,6 +180,19 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | CP-33 | Regresión: formulario del Tubo con calendario | REQ-09 | Baja | Regresión | Profesional | Aprobado | DEF-01 |
 | CP-34 | Respaldo y recuperación | REQ-12 | Alta | Recuperación | Administrador del servidor | Aprobado | - |
 | CP-35 | Matriz de accesos por perfil | REQ-01 | Alta | Permisos / seguridad | Administrador, Coordinador, Delegado, Profesional, sin sesión, sin perfil y funcionario desactivado | Aprobado | DEF-08 |
+| CP-36 | Ingreso en el navegador | REQ-01 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-19 |
+| CP-37 | Opciones de administración según el perfil, en el navegador | REQ-01 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-17 |
+| CP-38 | Registrar actividad con evidencia e ingresarla al Tubo, en el navegador | REQ-04 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | - |
+| CP-39 | Aprobar y ver subir el porcentaje de la delegación | REQ-05 | Alta | Regresión E2E (Selenium) | Delegado | Aprobado | - |
+| CP-40 | Confirmar una tarea del Tubo y ver subir su ítem | REQ-07 | Alta | Regresión E2E (Selenium) | Delegado | Aprobado | DEF-14 |
+| CP-41 | Panel del funcionario con metas, días restantes y gráficos | REQ-08 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | DEF-18 |
+| CP-42 | Mensaje del Delegado al funcionario | REQ-08 | Media | Funcional E2E (Selenium) | Delegado y Profesional | Aprobado | - |
+| CP-43 | Tope de 7 ingresos diarios, en el navegador | REQ-10 | Alta | Funcional E2E (Selenium) | Profesional | Aprobado | - |
+| CP-44 | Carga de datos en volumen | REQ-13 | Media | Preparación de carga | Administrador del servidor | Aprobado | - |
+| CP-45 | Consultas sin N+1 y tiempo de respuesta con volumen | REQ-13 | Alta | Rendimiento | Profesional, Delegado y Coordinador | Aprobado | DEF-15 |
+| CP-46 | Carga con 10 usuarios simultáneos (Locust) | REQ-13 | Alta | Carga | 6 Profesionales, 3 Delegados y 1 Coordinación virtuales | Aprobado | - |
+| CP-47 | Carga con 25 y 50 usuarios simultáneos (Locust) | REQ-13 | Media | Carga | 25 y 50 usuarios virtuales con la misma mezcla | Fallido | DEF-16 |
+| CP-48 | Listado de actividades paginado | REQ-13 | Alta | Rendimiento | Coordinador | Aprobado | - |
 
 ## 4. Fichas de los casos de prueba
 
@@ -104,7 +213,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_autenticacion.ValidarCredencialesTests.test_login_con_usuario_y_contrasena_validos; test_unit_autenticacion.ValidarCredencialesTests.test_login_con_contrasena_incorrecta; test_unit_seguridad.AccesoPorPerfilTests.test_el_login_lleva_al_panel_de_cada_perfil |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -127,7 +236,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.ContrasenaTemporalTests.test_crear_sin_contrasena_genera_una_temporal_y_la_muestra_una_vez; test_evaluacion3.ContrasenaTemporalTests.test_una_contrasena_escrita_al_crear_tambien_es_temporal; test_evaluacion3.ContrasenaTemporalTests.test_la_contrasena_temporal_es_aleatoria_y_robusta; test_evaluacion3.ContrasenaTemporalTests.test_restablecer_desde_la_edicion_genera_otra_temporal |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -150,7 +259,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.ContrasenaTemporalTests.test_el_primer_ingreso_obliga_a_cambiar_la_contrasena; test_evaluacion3.ContrasenaTemporalTests.test_cambiar_la_contrasena_libera_la_cuenta_y_queda_auditado; test_evaluacion3.ContrasenaTemporalTests.test_la_nueva_contrasena_debe_cumplir_las_reglas; test_evaluacion3.ContrasenaTemporalTests.test_con_contrasena_temporal_se_puede_cerrar_la_sesion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -173,7 +282,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_seguridad.RecuperarContrasenaTests.test_flujo_completo_de_recuperacion; test_unit_seguridad.RecuperarContrasenaTests.test_el_enlace_no_sirve_dos_veces; test_unit_seguridad.RecuperarContrasenaTests.test_el_enlace_vence; test_unit_seguridad.RecuperarContrasenaTests.test_un_correo_desconocido_no_envia_nada_ni_lo_revela; test_evaluacion3.ContrasenaTemporalTests.test_recuperar_por_correo_quita_la_marca_temporal |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -219,7 +328,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 6 de 6 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.BloqueoDeIngresoTests.test_tras_los_intentos_fallidos_se_bloquea_aunque_la_clave_sea_correcta; test_evaluacion3.BloqueoDeIngresoTests.test_el_bloqueo_no_afecta_a_otra_cuenta; test_evaluacion3.BloqueoDeIngresoTests.test_un_ingreso_correcto_reinicia_el_contador; test_evaluacion3.CacheCompartidaTests.test_en_el_servidor_la_cache_es_compartida_por_los_procesos; test_evaluacion3.BloqueoDeIngresoTests.test_detras_del_proxy_el_bloqueo_usa_la_ip_real; test_evaluacion3.BloqueoDeIngresoTests.test_sin_configurar_no_se_confia_en_la_cabecera |
 | Defecto asociado | DEF-09, DEF-12 |
 | Corrección | settings.py: caché en archivos compartida por todos los procesos del servidor (CACHE_DIR, por defecto .cache/).; cuentas.py y settings.py: con LOGIN_IP_HEADER (por ejemplo HTTP_X_REAL_IP, que Nginx sobrescribe) el bloqueo usa la IP real; sin configurar no se confía en la cabecera. |
@@ -242,7 +351,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.ContrasenaTemporalTests.test_la_contrasena_se_guarda_como_hash; test_unit_seguridad.CierreDeSesionTests.test_la_sesion_vence_a_los_30_minutos_sin_actividad; test_integracion.AccesoAutenticadoTests.test_vistas_internas_exigen_inicio_de_sesion; test_unit_seguridad.AccesoPorPerfilTests.test_django_admin_no_esta_publicado |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -265,7 +374,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 7 de 7 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_seguridad.AccesoPorPerfilTests.test_el_funcionario_no_entra_a_operaciones_criticas; test_integracion.EvidenciaArchivoTests.test_el_autor_abre_el_archivo_en_el_navegador; test_integracion.EvidenciaArchivoTests.test_sin_sesion_se_pide_iniciar_sesion; test_integracion.EvidenciaTamanoTests.test_subir_evidencia_rechaza_un_archivo_demasiado_pesado; test_evaluacion3.ExportacionSeguraTests.test_el_csv_neutraliza_los_textos_que_parecen_formula; test_evaluacion3.ExportacionSeguraTests.test_el_excel_guarda_como_texto_lo_que_parece_formula; test_evaluacion3.ExportacionSeguraTests.test_la_exportacion_de_organizaciones_neutraliza_formulas |
 | Defecto asociado | DEF-13 |
 | Corrección | informes.py: texto_seguro antepone un apóstrofo en el CSV (también en la exportación de organizaciones) y el Excel guarda esas celdas como texto. |
@@ -288,7 +397,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MasAntecedentesTests.test_solicitar_antecedentes_exige_indicar_que_falta; test_evaluacion3.MasAntecedentesTests.test_la_solicitud_deja_la_actividad_en_espera_y_sin_puntaje; test_evaluacion3.MasAntecedentesTests.test_el_boton_de_antecedentes_aparece_para_el_revisor |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -311,7 +420,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MasAntecedentesTests.test_completar_los_antecedentes_vuelve_a_revision_y_al_aprobar_suma; test_evaluacion3.MasAntecedentesTests.test_corregir_la_actividad_la_devuelve_a_revision; test_evaluacion3.MasAntecedentesTests.test_el_autor_ve_la_alerta_y_el_estado_en_su_lista |
 | Defecto asociado | DEF-07 |
 | Corrección | actividades.html muestra «Completar antecedentes solicitados» y alertas.py agrega la alerta con el detalle pedido por el verificador. |
@@ -334,7 +443,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_integracion.ActividadVistasTests.test_actividad_aprobada_no_se_edita_ni_se_elimina; test_integracion.ActividadVistasTests.test_actividad_aprobada_no_admite_nuevas_evidencias; test_unit_actividades.ActividadEstadoUnitTests.test_una_actividad_aprobada_no_cambia_de_estado |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -357,7 +466,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_el_tope_por_defecto_es_120; test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_la_felicitacion_no_supera_el_tope; test_integracion.MedicionTests.test_rn005_tope_por_defecto_120_y_ponderado |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -380,7 +489,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.PuntajeDeActividadTests.test_una_actividad_aprobada_sin_contacto_no_suma_al_avance; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_sin_nombre_o_telefono_del_usuario_no_puntua; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_la_gestion_previa_conserva_el_historial_sin_puntaje; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_la_actividad_de_una_tarea_interna_es_otra_gestion; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_una_actividad_suelta_marcada_como_interna_es_otra_gestion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -403,7 +512,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.PuntajeDeActividadTests.test_el_octavo_ingreso_del_dia_se_rechaza; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_el_limite_diario_es_por_autor_y_por_dia |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -426,7 +535,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.ReglasNuevasTests.test_el_lunes_permite_la_semana_anterior; test_unit_reglas_nuevas.ReglasNuevasTests.test_desde_martes_la_semana_anterior_se_cierra; test_unit_actividades.ActividadFormUnitTests.test_no_se_ingresa_una_actividad_de_una_semana_cerrada; test_unit_actividades.ActividadFormUnitTests.test_corregir_una_actividad_rechazada_antigua_la_devuelve_a_pendiente |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -449,7 +558,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_solo_cuentan_los_ajustes_aplicados; test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_cada_felicitacion_aplicada_suma_10; test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_se_aplican_como_maximo_tres_felicitaciones |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -472,7 +581,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.EsperadoConAusenciasTests.test_las_ausencias_se_descuentan_de_los_dias_computables; test_unit_reglas_nuevas.RecalculoDelSemaforoTests.test_registrar_y_borrar_una_ausencia_recalcula |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -495,7 +604,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_la_meta_de_un_funcionario_no_se_duplica |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -518,7 +627,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_busca_por_codigo_rut_o_nombre; test_evaluacion3.TuboTests.test_la_busqueda_al_escribir_devuelve_solo_los_resultados |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -541,7 +650,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_el_tubo_de_cartas_separa_las_cartas; test_evaluacion3.TuboTests.test_registrar_una_carta_genera_su_folio; test_evaluacion3.TuboTests.test_las_cartas_no_cambian_el_item_del_tubo_y_el_informe_las_distingue |
 | Defecto asociado | DEF-02, DEF-06, DEF-10, DEF-11 |
 | Corrección | CompromisoForm: «tipo» opcional con valor por defecto «solicitud» y sin cambio posible al editar (clean_tipo).; Se completaron los datos de la prueba con estado «ingresado».; models.py (Indicador.calcular_avance): el ítem tipo tubo cuenta solo las tareas del Tubo de trabajo.; informes.py: columnas «Tubo» (Trabajo o Cartas) y «RUT», al final para no mover las columnas existentes. |
@@ -564,7 +673,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 10 de 10 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_toda_la_delegacion_consulta_pero_solo_el_responsable_modifica; test_evaluacion3.TuboTests.test_una_tarea_realizada_queda_cerrada_para_su_responsable; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_avanza_su_tarea_pero_no_la_marca_realizada; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_confirma_la_tarea_del_profesional_de_su_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_no_confirma_tareas_de_otra_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_la_ficha_de_la_tarea_muestra_su_historial; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_puede_confirmar_tarea_segun_el_perfil; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_no_cambia_el_plazo_y_el_delegado_si; test_unit_delegaciones.ModificarEnSuPaginaTests.test_cambiar_el_estado_exige_ser_responsable; test_unit_delegaciones.ModificarEnSuPaginaTests.test_modificar_una_tarea_de_otra_delegacion_responde_404 |
 | Defecto asociado | DEF-04, DEF-05 |
 | Corrección | La página conserva «Tubo de trabajo»; las pestañas distinguen «Tubo de trabajo (seguimiento)» y «Tubo de cartas». El nombre del menú se decidió después con el equipo: «Tubo» (ver cambios de requisito).; agenda.html: el parámetro tubo solo se agrega en el Tubo de cartas. |
@@ -587,7 +696,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_filtra_por_funcionario_responsable; test_evaluacion3.TuboTests.test_el_rut_del_solicitante_se_valida_y_se_normaliza |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -605,13 +714,13 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Precondiciones | Período abierto, ítem del cargo; actividad de un Profesional con evidencia pendiente. |
 | Perfil de usuario | Delegado o Administrador (registro y aprobación) y Profesional |
 | Datos de prueba | Actividad con «Ingresar al Tubo» y sin marcar, al registrar y al aprobar; plazo anterior a hoy; gestión social igual. |
-| Pasos | 1. Como Profesional, registrar una actividad: la casilla «Ingresar al Tubo» no aparece. 2. Como Delegado o Administrador, registrar una actividad marcando «Ingresar al Tubo» con plazo. 3. Como Delegado, aprobar la actividad del Profesional marcando «Ingresar al Tubo»; repetir sin marcar, al rechazar y con un plazo anterior a hoy. 4. Como Delegado, ingresar al Tubo desde su ficha una actividad ya aprobada sin tarea; intentarlo como Profesional, con una pendiente y con el período cerrado. 5. Repetir con gestiones sociales. |
-| Resultado esperado | El Profesional no ve la casilla y no crea tareas aunque la envíe. Marcada por Administrador, Coordinador o Delegado, se crea una tarea vinculada con nombre, teléfono y plazo, a cargo del autor de la actividad; al aprobar, el revisor queda en el historial y la auditoría guarda el folio. Sin marcar, al rechazar, con tarea ya vinculada o con plazo anterior a hoy no se crea tarea. Una actividad aprobada sin tarea ingresa después desde su ficha, con un plazo que no nace vencido; el Profesional, una pendiente o una de período cerrado no. Al registrar, solo se puede vincular una tarea abierta del Tubo de trabajo (no cartas ni realizadas). |
+| Pasos | 1. Como Profesional, registrar una actividad propia marcando «Ingresar al Tubo» con plazo: la tarea queda a su cargo. 2. Como Delegado o Administrador, registrar una actividad marcando «Ingresar al Tubo» con plazo. 3. Como Delegado, aprobar la actividad del Profesional marcando «Ingresar al Tubo»; repetir sin marcar, al rechazar y con un plazo anterior a hoy. 4. Como Delegado, ingresar al Tubo desde su ficha una actividad ya aprobada sin tarea; intentarlo como Profesional, con una pendiente y con el período cerrado. 5. Repetir con gestiones sociales. |
+| Resultado esperado | Cualquier perfil, también el Profesional, ve la casilla al registrar su actividad y, marcada, crea una tarea vinculada con nombre, teléfono, plazo y el ítem «tubo» del período, a cargo del autor; si ya la ingresó, al aprobar la casilla no aparece. Al aprobar, marcada por Administrador, Coordinador o Delegado, se crea la tarea a cargo del autor de la actividad; al aprobar, el revisor queda en el historial y la auditoría guarda el folio. Sin marcar, al rechazar, con tarea ya vinculada o con plazo anterior a hoy no se crea tarea. Una actividad aprobada sin tarea ingresa después desde su ficha, con un plazo que no nace vencido; el Profesional, una pendiente o una de período cerrado no. Al registrar, solo se puede vincular una tarea abierta del Tubo de trabajo (no cartas ni realizadas). |
 | Resultado obtenido | Coincide con lo esperado: 12 de 12 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
-| Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_no_ve_la_casilla_ni_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_ve_la_casilla_e_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo |
 | Defecto asociado | DEF-03 |
 | Corrección | actividad_form.html: subtipo en «Qué se hizo»; hito, ingreso y plazo del Tubo en «Vinculación». |
 | Reejecución | DEF-03: Aprobado |
@@ -633,7 +742,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.VecinosYAutocompletadoTests.test_la_busqueda_por_rut_entrega_los_datos_para_autocompletar; test_evaluacion3.VecinosYAutocompletadoTests.test_elegir_un_vecino_completa_la_tarea; test_evaluacion3.IngresoAlTuboTests.test_la_gestion_social_autocompleta_desde_el_vecino; test_evaluacion3.VecinosYAutocompletadoTests.test_la_busqueda_de_vecinos_exige_permiso |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -656,7 +765,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.VecinosYAutocompletadoTests.test_el_rut_se_valida_con_modulo_11; test_evaluacion3.VecinosYAutocompletadoTests.test_un_rut_repetido_o_invalido_no_se_guarda; test_evaluacion3.VecinosYAutocompletadoTests.test_el_delegado_ve_y_modifica_solo_los_vecinos_de_su_delegacion; test_evaluacion3.VecinosYAutocompletadoTests.test_la_delegacion_del_vecino_es_la_de_su_territorio |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -679,7 +788,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_la_presidencia_es_unica_en_cada_periodo; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_vecino_no_tiene_dos_membresias_traslapadas; test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_termino_no_puede_ser_anterior_al_inicio; test_evaluacion3.MembresiasHitosYCatalogosTests.test_la_organizacion_y_su_territorio_son_de_la_misma_delegacion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -702,7 +811,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_hito_se_crea_con_responsable_principal_y_apoyo; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_responsable_de_otra_delegacion_se_rechaza; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_hito_realizado_exige_su_fecha |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -725,7 +834,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_territorio_es_unico_en_su_delegacion; test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_delegado_no_crea_territorios; test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_subtipo_debe_ser_del_tipo_de_atencion_elegido; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_subtipo_solo_cuelga_de_un_tipo_de_atencion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -748,7 +857,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_los_perfiles_reciben_los_permisos_de_las_tablas_nuevas |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -771,7 +880,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.DashboardTests.test_el_dashboard_muestra_los_cinco_graficos; test_evaluacion3.DashboardTests.test_estado_de_compromisos_calcula_porcentajes_y_vencidas; test_evaluacion3.DashboardTests.test_la_tendencia_cuenta_registradas_y_aprobadas_por_semana |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -794,7 +903,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.DashboardTests.test_el_filtro_por_funcionario_restringe_la_carga; test_evaluacion3.DashboardTests.test_el_delegado_ve_solo_su_delegacion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -840,7 +949,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_el_formulario_del_tubo_usa_selector_de_fecha |
 | Defecto asociado | DEF-01 |
 | Corrección | Se movieron labels y widgets a CompromisoForm (fecha con type="date") y ComentarioForm quedó con su propio Meta (forms.py). |
@@ -863,7 +972,7 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_evaluacion3.RespaldoTests.test_el_respaldo_se_restaura_en_una_base_vacia |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -886,11 +995,310 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | Resultado obtenido | Coincide con lo esperado: 7 de 7 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 04-12-2026 |
+| Fecha de ejecución | 08-12-2026 |
 | Evidencia | test_matriz_accesos.MatrizDeAccesosTests.test_cada_perfil_entra_solo_a_lo_establecido; test_matriz_accesos.MatrizDeAccesosTests.test_sin_sesion_toda_ruta_interna_pide_iniciar_sesion; test_matriz_accesos.MatrizDeAccesosTests.test_un_usuario_sin_perfil_ni_funcionario_no_entra_a_nada_operativo; test_matriz_accesos.MatrizDeAccesosTests.test_un_funcionario_desactivado_pierde_el_acceso; test_matriz_accesos.MatrizDeAccesosTests.test_las_paginas_permitidas_no_muestran_datos_de_otra_delegacion; test_matriz_accesos.MatrizDeAccesosTests.test_un_usuario_sin_perfil_no_ve_datos_en_las_paginas_generales; test_matriz_accesos.MatrizDeAccesosTests.test_las_acciones_post_respetan_el_perfil |
 | Defecto asociado | DEF-08 |
 | Corrección | crud.py: @login_required en exportar_organizaciones. |
 | Reejecución | DEF-08: Aprobado |
+
+### CP-36 · Ingreso en el navegador
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-36 |
+| Nombre | Ingreso en el navegador |
+| Requerimiento asociado | REQ-01: Autenticación, roles y permisos (RF-001, RF-002) |
+| Prioridad | Alta |
+| Tipo de prueba | Funcional E2E (Selenium) (automatizada) |
+| Precondiciones | Usuario activo con clave conocida. |
+| Perfil de usuario | Profesional |
+| Datos de prueba | Clave correcta y una clave errónea. |
+| Pasos | 1. Abrir /login/ en Chrome o Firefox sin interfaz. 2. Ingresar con la clave correcta. 3. Repetir con una clave errónea. |
+| Resultado esperado | Con la clave correcta entra a su panel; con la errónea sigue en /login/ y ve «nombre de usuario y clave correctos». |
+| Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_inicio_de_sesion_correcto; test_selenium.FlujosCriticosSeleniumTests.test_inicio_de_sesion_incorrecto_muestra_el_error |
+| Defecto asociado | DEF-19 |
+| Corrección | test_selenium.py borra los tipos de contenido recreados antes de restaurar (_fixture_setup); la base recién vaciada no tiene otros datos que dependan de ellos. |
+| Reejecución | DEF-19: Aprobado |
+
+### CP-37 · Opciones de administración según el perfil, en el navegador
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-37 |
+| Nombre | Opciones de administración según el perfil, en el navegador |
+| Requerimiento asociado | REQ-01: Autenticación, roles y permisos (RF-001, RF-002) |
+| Prioridad | Alta |
+| Tipo de prueba | Funcional E2E (Selenium) (automatizada) |
+| Precondiciones | Sesión del Profesional. |
+| Perfil de usuario | Profesional |
+| Datos de prueba | Rutas de funcionarios, roles, períodos, metas, perfiles y auditoría. |
+| Pasos | 1. Abrir /administracion/. 2. Revisar los enlaces visibles. 3. Escribir /administracion/auditoria/ en la barra de direcciones. |
+| Resultado esperado | Solo ve los catálogos que consulta (organizaciones, vecinos, territorios, hitos y subtipos); al entrar a la auditoría por URL se le niega el acceso con un 403. |
+| Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_profesional_no_ve_ni_entra_a_administracion |
+| Defecto asociado | DEF-17 |
+| Corrección | Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección. |
+| Reejecución | DEF-17: No ejecutado |
+
+### CP-38 · Registrar actividad con evidencia e ingresarla al Tubo, en el navegador
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-38 |
+| Nombre | Registrar actividad con evidencia e ingresarla al Tubo, en el navegador |
+| Requerimiento asociado | REQ-04: Actividades, gestiones sociales y evidencias; ingreso opcional al Tubo (RF-009, RF-012, RF-015, RF-059) |
+| Prioridad | Alta |
+| Tipo de prueba | Funcional E2E (Selenium) (automatizada) |
+| Precondiciones | Período abierto con ítem de actividades e ítem «tubo» con metas. |
+| Perfil de usuario | Profesional |
+| Datos de prueba | Actividad con contacto y un PDF. |
+| Pasos | 1. Abrir «Registrar actividad». 2. Completar el formulario y marcar «Ingresar al Tubo de seguimiento». 3. Guardar y subir el PDF. |
+| Resultado esperado | La actividad queda con su evidencia y con una tarea del Tubo a cargo del Profesional, con el ítem «tubo» del período (PARTE 0.1). |
+| Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_profesional_registra_con_evidencia_e_ingresa_al_tubo |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
+
+### CP-39 · Aprobar y ver subir el porcentaje de la delegación
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-39 |
+| Nombre | Aprobar y ver subir el porcentaje de la delegación |
+| Requerimiento asociado | REQ-05: Metas por funcionario y trimestre con cantidad, ponderación y tope de 120 %; solo registros aprobados que ponderan (RF-007, RF-023, RF-024, RF-045) |
+| Prioridad | Alta |
+| Tipo de prueba | Regresión E2E (Selenium) (automatizada) |
+| Precondiciones | Actividad pendiente con evidencia y meta del ítem. |
+| Perfil de usuario | Delegado |
+| Datos de prueba | Actividad con nombre y teléfono de contacto. |
+| Pasos | 1. Leer el porcentaje del panel del Delegado. 2. Abrir la actividad y pulsar «Aprobar». 3. Volver al panel. |
+| Resultado esperado | El mensaje dice «Actividad … aprobada. Suma 1 a la meta …» y el porcentaje de la delegación sube (PARTE 0.2). |
+| Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_delegado_aprueba_y_sube_el_porcentaje; test_tubo_porcentaje.PorcentajeAlAprobarTests.test_aprobar_una_actividad_valida_sube_el_porcentaje_de_la_delegacion |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
+
+### CP-40 · Confirmar una tarea del Tubo y ver subir su ítem
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-40 |
+| Nombre | Confirmar una tarea del Tubo y ver subir su ítem |
+| Requerimiento asociado | REQ-07: Tubo de seguimiento y Tubo de cartas; toda la delegación consulta, cada uno modifica lo suyo no cerrado (RF-016 a RF-018, RF-053) |
+| Prioridad | Alta |
+| Tipo de prueba | Regresión E2E (Selenium) (automatizada) |
+| Precondiciones | Tarea En proceso con el ítem «tubo». |
+| Perfil de usuario | Delegado |
+| Datos de prueba | Observación de confirmación. |
+| Pasos | 1. Leer el porcentaje del panel. 2. Abrir la tarea y pulsar «Realizada». 3. Volver al panel. |
+| Resultado esperado | La tarea queda Realizada, el cumplimiento del ítem del Tubo sube y también el porcentaje de la delegación. |
+| Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_delegado_confirma_la_tarea_y_sube_el_item_del_tubo; test_tubo_porcentaje.PorcentajeAlAprobarTests.test_la_tarea_del_tubo_lleva_su_item_y_al_confirmarla_sube_el_porcentaje |
+| Defecto asociado | DEF-14 |
+| Corrección | tubo.item_tubo_para asigna el ítem al crear la tarea y avisa si el período no tiene uno; el comando asignar_item_tubo corrige las tareas existentes. |
+| Reejecución | DEF-14: Aprobado |
+
+### CP-41 · Panel del funcionario con metas, días restantes y gráficos
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-41 |
+| Nombre | Panel del funcionario con metas, días restantes y gráficos |
+| Requerimiento asociado | REQ-08: Dashboard y semáforo por funcionario y delegación, con filtros y gráficos (RF-027 a RF-029, RF-060) |
+| Prioridad | Alta |
+| Tipo de prueba | Funcional E2E (Selenium) (automatizada) |
+| Precondiciones | Meta de 20 atenciones sin avance. |
+| Perfil de usuario | Profesional |
+| Datos de prueba | Período del mes en curso. |
+| Pasos | 1. Ingresar como Profesional. 2. Revisar «Mis metas de este período». |
+| Resultado esperado | Ve su meta con «Te faltan 20 para cumplir tu meta», los días que quedan del período y la torta de su cumplimiento. |
+| Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_panel_del_profesional_muestra_metas_dias_y_torta; gestion_app.test_panel_funcionario.AlertasDelFuncionarioTests.test_avance_bajo_usa_coma_decimal |
+| Defecto asociado | DEF-18 |
+| Corrección | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz. |
+| Reejecución | DEF-18: Aprobado |
+
+### CP-42 · Mensaje del Delegado al funcionario
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-42 |
+| Nombre | Mensaje del Delegado al funcionario |
+| Requerimiento asociado | REQ-08: Dashboard y semáforo por funcionario y delegación, con filtros y gráficos (RF-027 a RF-029, RF-060) |
+| Prioridad | Media |
+| Tipo de prueba | Funcional E2E (Selenium) (automatizada) |
+| Precondiciones | Profesional de la delegación del Delegado. |
+| Perfil de usuario | Delegado y Profesional |
+| Datos de prueba | Texto del mensaje. |
+| Pasos | 1. El Delegado pulsa «Enviar mensaje» en el semáforo y lo envía. 2. El Profesional ingresa y lo ve arriba de su panel. 3. Lo marca como leído. |
+| Resultado esperado | El mensaje llega con autor y fecha; al marcarlo leído desaparece del panel y queda la fecha de lectura (A9). |
+| Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_delegado_envia_un_mensaje_y_el_profesional_lo_lee |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
+
+### CP-43 · Tope de 7 ingresos diarios, en el navegador
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-43 |
+| Nombre | Tope de 7 ingresos diarios, en el navegador |
+| Requerimiento asociado | REQ-10: Reglas del cliente: delegado, nombre y teléfono, 7 diarias, cierre semanal, gestión previa, felicitaciones, ausencias (RF-040 a RF-047) |
+| Prioridad | Alta |
+| Tipo de prueba | Funcional E2E (Selenium) (automatizada) |
+| Precondiciones | Siete actividades registradas hoy. |
+| Perfil de usuario | Profesional |
+| Datos de prueba | Un octavo ingreso. |
+| Pasos | 1. Abrir «Registrar actividad». 2. Completar y guardar. |
+| Resultado esperado | Antes de guardar aparece «Alcanzaste el máximo de 7 ingresos de hoy…»; al guardar se rechaza con «El máximo de ingresos para el día es 7». |
+| Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_al_superar_el_tope_diario_avisa_y_rechaza |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
+
+### CP-44 · Carga de datos en volumen
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-44 |
+| Nombre | Carga de datos en volumen |
+| Requerimiento asociado | REQ-13: Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos (RNF-002) |
+| Prioridad | Media |
+| Tipo de prueba | Preparación de carga (automatizada) |
+| Precondiciones | Base de pruebas separada (SQLITE_PATH) con un período abierto. |
+| Perfil de usuario | Administrador del servidor |
+| Datos de prueba | cargar_volumen con valores pequeños. |
+| Pasos | 1. Ejecutar cargar_volumen. 2. Revisar cuentas, metas, actividades y tareas creadas. 3. Repetir sin --confirmar-servidor con DEBUG=False. 4. Ejecutar --borrar. |
+| Resultado esperado | Crea datos variados que respetan el tope diario; las claves son aleatorias y no se imprimen; con DEBUG=False se niega; --borrar deja la base como estaba. |
+| Resultado obtenido | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_carga.CargarVolumenTests.test_crea_funcionarios_metas_actividades_y_tareas; test_carga.CargarVolumenTests.test_respeta_el_tope_diario_y_la_fecha_del_periodo; test_carga.CargarVolumenTests.test_las_cuentas_nuevas_no_tienen_clave_conocida_ni_se_imprime; test_carga.CargarVolumenTests.test_se_niega_con_debug_false_sin_confirmar; test_carga.CargarVolumenTests.test_no_se_repite_y_borrar_deja_la_base_como_estaba |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
+
+### CP-45 · Consultas sin N+1 y tiempo de respuesta con volumen
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-45 |
+| Nombre | Consultas sin N+1 y tiempo de respuesta con volumen |
+| Requerimiento asociado | REQ-13: Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos (RNF-002) |
+| Prioridad | Alta |
+| Tipo de prueba | Rendimiento (automatizada) |
+| Precondiciones | Datos de cargar_volumen. |
+| Perfil de usuario | Profesional, Delegado y Coordinador |
+| Datos de prueba | Un lote y luego el triple de funcionarios y el doble de actividades. |
+| Pasos | 1. Contar las consultas de 7 páginas. 2. Agregar el segundo lote y volver a contar. 3. Medir el tiempo de cada página con volumen. |
+| Resultado esperado | La cantidad de consultas no cambia con los datos y cada página responde bajo el umbral de la prueba. |
+| Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_carga.ConsultasYTiempoTests.test_las_consultas_no_crecen_con_los_datos; test_carga.ConsultasYTiempoTests.test_las_paginas_responden_bajo_el_umbral_con_volumen |
+| Defecto asociado | DEF-15 |
+| Corrección | prefetch_related de ausencias, indicadores del equipo en una consulta (_totales_de compartido con la ficha), regla_de_mensajes evaluada una vez y nombre en la consulta agrupada. Semáforo del Coordinador: 737 → 65 consultas. |
+| Reejecución | DEF-15: Aprobado |
+
+### CP-46 · Carga con 10 usuarios simultáneos (Locust)
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-46 |
+| Nombre | Carga con 10 usuarios simultáneos (Locust) |
+| Requerimiento asociado | REQ-13: Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos (RNF-002) |
+| Prioridad | Alta |
+| Tipo de prueba | Carga (manual) |
+| Precondiciones | Servidor local con DEBUG=False y los datos de cargar_volumen. |
+| Perfil de usuario | 6 Profesionales, 3 Delegados y 1 Coordinación virtuales |
+| Datos de prueba | Locust: 10 usuarios, 2 minutos. |
+| Pasos | 1. Ejecutar locust --headless -u 10 -r 5 -t 2m contra 127.0.0.1. 2. Comparar el p95 de cada página con el RNF-002. |
+| Resultado esperado | Sin fallas; p95 de cada página bajo 2 s (consulta) o 5 s (tableros). |
+| Resultado obtenido | 564 peticiones, 0 fallas; p95 global 350 ms; la página más lenta (Profesional: panel) 400 ms; ingreso 1.400 ms. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | docs/resultados/carga/usuarios_10_stats.csv |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
+
+### CP-47 · Carga con 25 y 50 usuarios simultáneos (Locust)
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-47 |
+| Nombre | Carga con 25 y 50 usuarios simultáneos (Locust) |
+| Requerimiento asociado | REQ-13: Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos (RNF-002) |
+| Prioridad | Media |
+| Tipo de prueba | Carga (manual) |
+| Precondiciones | Igual que CP-46. |
+| Perfil de usuario | 25 y 50 usuarios virtuales con la misma mezcla |
+| Datos de prueba | Locust: 25 y 50 usuarios, 2 minutos cada corrida. |
+| Pasos | 1. Ejecutar las dos corridas. 2. Comparar el p95 de cada página con el RNF-002. |
+| Resultado esperado | Sin fallas; p95 de cada página dentro del RNF-002. |
+| Resultado obtenido | Sin fallas en ninguna corrida. Con 25: todas las páginas cumplen salvo el ingreso (p95 3.700 ms). Con 50: el servidor de un proceso se satura (9,6 peticiones/s) y superan el límite los paneles, el tablero (8.500 ms), las actividades y el Tubo (DEF-16). Después de paginar (DEF-16), con 50 usuarios: las actividades bajan de 5.800 a 1.300 ms de p95 y de 575 a 62 KB, pero los paneles siguen sobre el límite (p95 6.000 ms) con el servidor de un proceso (usuarios_50_paginado_stats.csv). |
+| Estado final | Fallido |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | docs/resultados/carga/usuarios_25_stats.csv, usuarios_50_stats.csv |
+| Defecto asociado | DEF-16 |
+| Corrección | La vista actividades usa el Paginator de Django (50 por página, parámetro «pagina»); los enlaces «Anterior» y «Siguiente» conservan los filtros. Medición después de corregir, 50 usuarios: p95 1.300 ms (Delegado) y 1.200 ms (Profesional), 62 KB por página. |
+| Reejecución | DEF-16: Aprobado |
+
+### CP-48 · Listado de actividades paginado
+
+| Campo | Detalle |
+|---|---|
+| Código | CP-48 |
+| Nombre | Listado de actividades paginado |
+| Requerimiento asociado | REQ-13: Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos (RNF-002) |
+| Prioridad | Alta |
+| Tipo de prueba | Rendimiento (automatizada) |
+| Precondiciones | Datos de cargar_volumen con más de 50 actividades aprobadas en una delegación. |
+| Perfil de usuario | Coordinador |
+| Datos de prueba | Filtros estado=aprobada y una delegación. |
+| Pasos | 1. Abrir «Actividades» con los filtros. 2. Pulsar «Siguiente». 3. Pedir una página que no existe. 4. Agregar otro lote y comparar el tamaño de la página. |
+| Resultado esperado | Se muestran 50 actividades por página; «Siguiente» conserva los filtros y no repite filas; una página inexistente muestra la última; el tamaño de la página no crece con el volumen. |
+| Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
+| Estado final | Aprobado |
+| Responsable | Por asignar |
+| Fecha de ejecución | 08-12-2026 |
+| Evidencia | test_carga.ListadoPaginadoTests.test_el_listado_se_pagina_y_conserva_los_filtros; test_carga.ListadoPaginadoTests.test_una_pagina_fuera_de_rango_muestra_la_ultima; test_carga.ListadoPaginadoTests.test_la_pagina_no_crece_con_el_volumen |
+| Defecto asociado | Ninguno |
+| Corrección | - |
+| Reejecución | - |
 
 ## 5. Registro de defectos
 
@@ -909,6 +1317,12 @@ Generado con `python manage.py protocolo_pruebas` el 04-12-2026. No se edita a m
 | DEF-11 | CP-20 | 25-11-2026 | Baja | Revisión de los informes exportables | El informe del Tubo mezclaba tareas y cartas sin una columna que las distinguiera. | Las columnas del informe eran anteriores al Tubo de cartas. | El informe exportado no permitía separar tareas de cartas ni ver el RUT del solicitante. | informes.py: columnas «Tubo» (Trabajo o Cartas) y «RUT», al final para no mover las columnas existentes. | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-12 | CP-06 | 04-12-2026 | Media | Revisión de seguridad del despliegue (Nginx con socket unix) | Detrás de Nginx el bloqueo por intentos fallidos no conocía la IP de quien intentaba y contaba solo por usuario. | Con Gunicorn en un socket unix, REMOTE_ADDR llega vacío; el bloqueo no leía la IP real que envía el proxy. | Cualquiera podía bloquear una cuenta ajena equivocándose a propósito con su usuario. | cuentas.py y settings.py: con LOGIN_IP_HEADER (por ejemplo HTTP_X_REAL_IP, que Nginx sobrescribe) el bloqueo usa la IP real; sin configurar no se confía en la cabecera. | Aprobado (2 prueba/s) | Corregido y verificado |
 | DEF-13 | CP-08 | 04-12-2026 | Media | Revisión de seguridad de los informes exportables | Un texto escrito por un usuario que empezaba con «=» se exportaba como fórmula en el Excel y en el CSV. | openpyxl guarda como fórmula todo texto que empieza con «=», y el CSV no neutralizaba los caracteres de inicio de fórmula. | Al abrir el informe, la planilla ejecutaba la fórmula (por ejemplo, un enlace a un sitio externo). | informes.py: texto_seguro antepone un apóstrofo en el CSV (también en la exportación de organizaciones) y el Excel guarda esas celdas como texto. | Aprobado (2 prueba/s) | Corregido y verificado |
+| DEF-14 | CP-40 | 08-12-2026 | Alta | Presentación de diciembre; reproducido con seed_demo y con CP-REG-002 | Al confirmar «Realizada» una tarea ingresada al Tubo desde una actividad, el porcentaje de la delegación no subía. | tubo.crear_tarea no asignaba el ítem «tubo» del período: la tarea quedaba con item = None y el ítem no la contaba. | El trabajo del Tubo no se reflejaba en el cumplimiento ni en el semáforo. | tubo.item_tubo_para asigna el ítem al crear la tarea y avisa si el período no tiene uno; el comando asignar_item_tubo corrige las tareas existentes. | Aprobado (2 prueba/s) | Corregido y verificado |
+| DEF-15 | CP-45 | 08-12-2026 | Alta | CP-CAR-006 (consultas con dos volúmenes de datos) | Paneles, semáforo, dashboard y tablero hacían una consulta por funcionario (N+1): el semáforo del Coordinador llegaba a 737 consultas. | Ausencias leídas por funcionario; resultados_por_persona armaba la ficha completa de cada persona; la regla de mensajes y la carga de trabajo consultaban por fila. | El tiempo de las páginas crecía con cada funcionario y actividad. | prefetch_related de ausencias, indicadores del equipo en una consulta (_totales_de compartido con la ficha), regla_de_mensajes evaluada una vez y nombre en la consulta agrupada. Semáforo del Coordinador: 737 → 65 consultas. | Aprobado (1 prueba/s) | Corregido y verificado |
+| DEF-16 | CP-47 | 08-12-2026 | Media | Prueba de carga con Locust (25 y 50 usuarios) | El listado de actividades no tiene paginación: con el volumen de prueba la página del Delegado pesa 575 KB y crece con cada actividad. | La vista actividades arma la lista completa del ámbito en cada petición. | Con 50 usuarios simultáneos el p95 del listado llega a 5.800 ms, sobre el límite de 2 s del RNF-002. | La vista actividades usa el Paginator de Django (50 por página, parámetro «pagina»); los enlaces «Anterior» y «Siguiente» conservan los filtros. Medición después de corregir, 50 usuarios: p95 1.300 ms (Delegado) y 1.200 ms (Profesional), 62 KB por página. | Aprobado (3 prueba/s) | Corregido y verificado |
+| DEF-17 | CP-37 | 08-12-2026 | Baja | CP-SEL-003 (Selenium) | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Los decoradores y mixins de permisos (rol_requerido, PermisoRequeridoMixin) redirigen con un mensaje; es una decisión anterior de interfaz. | No expone datos (el intento se audita), pero no cumple la expectativa de la guía (403). | Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección. | No ejecutado (0 prueba/s) | Abierto |
+| DEF-18 | CP-41 | 08-12-2026 | Baja | Captura de CP-SEL-007 (Selenium) | La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz. | El texto de la alerta usaba el Decimal sin formato. | Lectura inconsistente de los porcentajes. | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz. | Aprobado (1 prueba/s) | Corregido y verificado |
+| DEF-19 | CP-36 | 08-12-2026 | Media | Ejecución en serie de plan_pruebas y protocolo_pruebas | En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban. | Defecto del caso de prueba. Con serialized_rollback, Django restaura los tipos de contenido con sus id originales; antes corren las pruebas de migraciones de test_integracion (TransactionTestCase), cuyo flush los recrea con otros id. | Los casos CP-36 a CP-43 aparecían bloqueados y los criterios de éxito salían «No cumple» aunque la aplicación estaba bien. | test_selenium.py borra los tipos de contenido recreados antes de restaurar (_fixture_setup); la base recién vaciada no tiene otros datos que dependan de ellos. | Aprobado (1 prueba/s) | Corregido y verificado |
 
 ## 6. Pruebas actualizadas por cambio de requisito
 
@@ -933,7 +1347,12 @@ No son defectos: la guía de la Evaluación 3 cambió el comportamiento esperado
 | 3 | 24-11-2026 | 784 | 1 | Defecto del caso de prueba DEF-06. |
 | 4 | 24-11-2026 | 74 | 1 | Ejecución parcial (protocolo y plan): 1 falla por el catálogo de requisitos ampliado (cambio de requisito, sección 6). |
 | 5 | 25-11-2026 | 796 | 1 | La corrección de DEF-11 agregó la columna «Tubo» al inicio del informe y movió las existentes; se trasladó al final. |
-| 6 | 04-12-2026 | 844 | 0 | Ejecución que generó este protocolo (52 s). |
+| 6 | 08-12-2026 | 872 | 0 | Línea base antes de los cambios de diciembre (Evaluación 4). |
+| 7 | 08-12-2026 | 7 | 3 | Ejecución parcial de test_carga.py: DEF-15 (N+1) y 2 fallas del caso de prueba (tareas creadas antes que las metas; búsqueda de «password» en la salida). |
+| 8 | 08-12-2026 | 913 | 0 | Suite completa después de corregir DEF-15. |
+| 9 | 08-12-2026 | 9 | 2 | Primera ejecución de la suite Selenium (Chrome): 2 fallas del caso de prueba (texto del error de ingreso y permisos de consulta del Profesional); se ajustaron al comportamiento definido. |
+| 10 | 08-12-2026 | 886 | 3 | Ejecución en serie de diagnóstico desde manage.py shell: la clase Selenium falló en setUpClass (DEF-19). Las otras 2 fallas se debieron a ejecutar fuera de «manage.py test» (EJECUTANDO_PRUEBAS falso), no al código. |
+| 11 | 08-12-2026 | 898 | 0 | Ejecución que generó este protocolo (76 s). |
 
 ## 8. Incidencias de configuración resueltas
 

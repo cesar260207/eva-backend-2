@@ -11,6 +11,10 @@ Para asignar responsables, editar RESPONSABLE_POR_AREA y volver a generar el pro
 
 E3 = 'delegaciones_app.test_evaluacion3.'
 REG = 'delegaciones_app.test_unit_reglas_nuevas.'
+SEL = 'delegaciones_app.test_selenium.FlujosCriticosSeleniumTests.'
+CAR = 'delegaciones_app.test_carga.'
+TUB = 'delegaciones_app.test_tubo_porcentaje.'
+PAN = 'gestion_app.test_panel_funcionario.'
 SEG = 'delegaciones_app.test_unit_seguridad.'
 INT = 'delegaciones_app.test_integracion.'
 DEL = 'delegaciones_app.test_unit_delegaciones.'
@@ -28,6 +32,7 @@ RESPONSABLE_POR_AREA = {
     'Mantenedores y base de datos': POR_ASIGNAR,
     'Dashboard': POR_ASIGNAR,
     'Interfaz': POR_ASIGNAR,
+    'Rendimiento': POR_ASIGNAR,
 }
 
 # Requerimientos de la guía de la Evaluación 3 (alcance funcional mínimo), con su RF del SGR.
@@ -44,6 +49,7 @@ REQUERIMIENTOS = {
     'REQ-10': ('Reglas del cliente: delegado, nombre y teléfono, 7 diarias, cierre semanal, gestión previa, felicitaciones, ausencias', 'RF-040 a RF-047'),
     'REQ-11': ('Seguridad: hash, validación en servidor, autorización por rol y propiedad, sesiones, tokens, acceso a evidencias', 'RNF-004, RF-061'),
     'REQ-12': ('Entorno reproducible: respaldo y recuperación de datos y archivos', 'RNF-012'),
+    'REQ-13': ('Evaluación 4: rendimiento con volumen de datos y usuarios simultáneos', 'RNF-002'),
 }
 
 # Pantalla y regla de negocio de cada requerimiento, para la matriz de trazabilidad.
@@ -51,7 +57,7 @@ PANTALLAS = {
     'REQ-01': ('/login/, /gestion/panel/, /administracion/perfiles/', 'Perfil = permisos (grupo); rol = alcance (delegación)'),
     'REQ-02': ('Administración → Funcionarios y usuarios; /cuenta/cambiar-contrasena/; /recuperar/', 'Toda clave asignada por la administración es temporal y se cambia al ingresar'),
     'REQ-03': ('/administracion/<tabla>/ (17 mantenedores)', 'Unicidad, integridad referencial, ámbito por delegación, baja lógica si hay datos relacionados'),
-    'REQ-04': ('/actividad/nueva/, /actividad/<código>/evidencia/, /casos-sociales/', 'Ingresar una actividad al Tubo (lo deciden Administrador, Coordinador o Delegado, al registrar o al aprobar; el Profesional no) crea una tarea vinculada; una actividad aprobada sin tarea también ingresa después, desde su ficha; gestión social hasta 3 etapas por usuario'),
+    'REQ-04': ('/actividad/nueva/, /actividad/<código>/evidencia/, /casos-sociales/', 'Ingresar una actividad al Tubo (al registrarla, cualquier perfil, también el Profesional; al aprobarla o después, Administrador, Coordinador o Delegado) crea una tarea vinculada con el ítem «tubo» del período; una actividad aprobada sin tarea también ingresa después, desde su ficha; gestión social hasta 3 etapas por usuario'),
     'REQ-05': ('Administración → Catálogo de metas y Metas por funcionario; /gestion/mi-ficha/', 'RN-017: mín(avance/meta, 120 %) ± ajustes; solo aprobadas con validación y que puntúan'),
     'REQ-06': ('/actividad/<código>/ (Revisión)', 'RN-009: cada decisión queda en Validacion; aprobada = bloqueada'),
     'REQ-07': ('/agenda/ (Tubo de trabajo), /agenda/?tubo=carta (Tubo de cartas) y /agenda/<id>/ (ficha con historial)', 'Responsable o coordinación modifican; Realizada la confirman el Delegado o la coordinación, no el Profesional; realizada solo la reabre coordinación'),
@@ -60,6 +66,7 @@ PANTALLAS = {
     'REQ-10': ('/actividad/nueva/, /ajustes/nuevo/, /ausencias/nuevo/', 'RN-014 a RN-018'),
     'REQ-11': ('Todas', 'PBKDF2, CSRF, sesión de 30 min, bloqueo por intentos, archivos servidos solo con permiso'),
     'REQ-12': ('python manage.py respaldo; scripts/respaldo.sh (MySQL)', 'El respaldo incluye datos y archivos y se restaura con migrate + loaddata'),
+    'REQ-13': ('python manage.py cargar_volumen; pruebas_carga/locustfile.py; paneles, semáforo, dashboard y tablero', 'RNF-002: 2 s en registro y consulta, 5 s en tableros consolidados; consultas que no crecen con los datos'),
 }
 
 
@@ -221,7 +228,7 @@ CASOS = [
     _caso('CP-23', 'Actividad y gestión social ingresan o no al Tubo', 'REQ-04', 'Alta', 'Funcional positiva', 'Tubo',
           'Delegado o Administrador (registro y aprobación) y Profesional', 'Período abierto, ítem del cargo; actividad de un Profesional con evidencia pendiente.',
           'Actividad con «Ingresar al Tubo» y sin marcar, al registrar y al aprobar; plazo anterior a hoy; gestión social igual.',
-          ['Como Profesional, registrar una actividad: la casilla «Ingresar al Tubo» no aparece.',
+          ['Como Profesional, registrar una actividad propia marcando «Ingresar al Tubo» con plazo: la tarea queda a su cargo.',
            'Como Delegado o Administrador, registrar una actividad marcando «Ingresar al Tubo» con plazo.',
            'Como Delegado, aprobar la actividad del Profesional marcando «Ingresar al Tubo»; repetir sin marcar, al rechazar y con un plazo anterior a hoy.',
            'Como Delegado, ingresar al Tubo desde su ficha una actividad ya aprobada sin tarea; intentarlo como Profesional, con una pendiente y con el período cerrado.',
@@ -312,10 +319,86 @@ CASOS = [
            MAT + 'test_un_usuario_sin_perfil_ni_funcionario_no_entra_a_nada_operativo', MAT + 'test_un_funcionario_desactivado_pierde_el_acceso',
            MAT + 'test_las_paginas_permitidas_no_muestran_datos_de_otra_delegacion', MAT + 'test_un_usuario_sin_perfil_no_ve_datos_en_las_paginas_generales',
            MAT + 'test_las_acciones_post_respetan_el_perfil']),
+    # --- Evaluación 4 (diciembre 2026): pruebas funcionales en navegador (Selenium) y de carga y rendimiento ---------
+    _caso('CP-36', 'Ingreso en el navegador', 'REQ-01', 'Alta', 'Funcional E2E (Selenium)', 'Autenticación y seguridad',
+          'Profesional', 'Usuario activo con clave conocida.', 'Clave correcta y una clave errónea.',
+          ['Abrir /login/ en Chrome o Firefox sin interfaz.', 'Ingresar con la clave correcta.', 'Repetir con una clave errónea.'],
+          'Con la clave correcta entra a su panel; con la errónea sigue en /login/ y ve «nombre de usuario y clave correctos».',
+          [SEL + 'test_inicio_de_sesion_correcto', SEL + 'test_inicio_de_sesion_incorrecto_muestra_el_error']),
+    _caso('CP-37', 'Opciones de administración según el perfil, en el navegador', 'REQ-01', 'Alta', 'Funcional E2E (Selenium)', 'Autenticación y seguridad',
+          'Profesional', 'Sesión del Profesional.', 'Rutas de funcionarios, roles, períodos, metas, perfiles y auditoría.',
+          ['Abrir /administracion/.', 'Revisar los enlaces visibles.', 'Escribir /administracion/auditoria/ en la barra de direcciones.'],
+          'Solo ve los catálogos que consulta (organizaciones, vecinos, territorios, hitos y subtipos); al entrar a la auditoría por URL se le niega el acceso con un 403.',
+          [SEL + 'test_el_profesional_no_ve_ni_entra_a_administracion']),
+    _caso('CP-38', 'Registrar actividad con evidencia e ingresarla al Tubo, en el navegador', 'REQ-04', 'Alta', 'Funcional E2E (Selenium)', 'Verificación de actividades',
+          'Profesional', 'Período abierto con ítem de actividades e ítem «tubo» con metas.', 'Actividad con contacto y un PDF.',
+          ['Abrir «Registrar actividad».', 'Completar el formulario y marcar «Ingresar al Tubo de seguimiento».', 'Guardar y subir el PDF.'],
+          'La actividad queda con su evidencia y con una tarea del Tubo a cargo del Profesional, con el ítem «tubo» del período (PARTE 0.1).',
+          [SEL + 'test_el_profesional_registra_con_evidencia_e_ingresa_al_tubo']),
+    _caso('CP-39', 'Aprobar y ver subir el porcentaje de la delegación', 'REQ-05', 'Alta', 'Regresión E2E (Selenium)', 'Reglas del cliente y metas',
+          'Delegado', 'Actividad pendiente con evidencia y meta del ítem.', 'Actividad con nombre y teléfono de contacto.',
+          ['Leer el porcentaje del panel del Delegado.', 'Abrir la actividad y pulsar «Aprobar».', 'Volver al panel.'],
+          'El mensaje dice «Actividad … aprobada. Suma 1 a la meta …» y el porcentaje de la delegación sube (PARTE 0.2).',
+          [SEL + 'test_el_delegado_aprueba_y_sube_el_porcentaje', TUB + 'PorcentajeAlAprobarTests.test_aprobar_una_actividad_valida_sube_el_porcentaje_de_la_delegacion']),
+    _caso('CP-40', 'Confirmar una tarea del Tubo y ver subir su ítem', 'REQ-07', 'Alta', 'Regresión E2E (Selenium)', 'Tubo',
+          'Delegado', 'Tarea En proceso con el ítem «tubo».', 'Observación de confirmación.',
+          ['Leer el porcentaje del panel.', 'Abrir la tarea y pulsar «Realizada».', 'Volver al panel.'],
+          'La tarea queda Realizada, el cumplimiento del ítem del Tubo sube y también el porcentaje de la delegación.',
+          [SEL + 'test_el_delegado_confirma_la_tarea_y_sube_el_item_del_tubo', TUB + 'PorcentajeAlAprobarTests.test_la_tarea_del_tubo_lleva_su_item_y_al_confirmarla_sube_el_porcentaje']),
+    _caso('CP-41', 'Panel del funcionario con metas, días restantes y gráficos', 'REQ-08', 'Alta', 'Funcional E2E (Selenium)', 'Dashboard',
+          'Profesional', 'Meta de 20 atenciones sin avance.', 'Período del mes en curso.',
+          ['Ingresar como Profesional.', 'Revisar «Mis metas de este período».'],
+          'Ve su meta con «Te faltan 20 para cumplir tu meta», los días que quedan del período y la torta de su cumplimiento.',
+          [SEL + 'test_el_panel_del_profesional_muestra_metas_dias_y_torta', PAN + 'AlertasDelFuncionarioTests.test_avance_bajo_usa_coma_decimal']),
+    _caso('CP-42', 'Mensaje del Delegado al funcionario', 'REQ-08', 'Media', 'Funcional E2E (Selenium)', 'Dashboard',
+          'Delegado y Profesional', 'Profesional de la delegación del Delegado.', 'Texto del mensaje.',
+          ['El Delegado pulsa «Enviar mensaje» en el semáforo y lo envía.', 'El Profesional ingresa y lo ve arriba de su panel.', 'Lo marca como leído.'],
+          'El mensaje llega con autor y fecha; al marcarlo leído desaparece del panel y queda la fecha de lectura (A9).',
+          [SEL + 'test_el_delegado_envia_un_mensaje_y_el_profesional_lo_lee']),
+    _caso('CP-43', 'Tope de 7 ingresos diarios, en el navegador', 'REQ-10', 'Alta', 'Funcional E2E (Selenium)', 'Reglas del cliente y metas',
+          'Profesional', 'Siete actividades registradas hoy.', 'Un octavo ingreso.',
+          ['Abrir «Registrar actividad».', 'Completar y guardar.'],
+          'Antes de guardar aparece «Alcanzaste el máximo de 7 ingresos de hoy…»; al guardar se rechaza con «El máximo de ingresos para el día es 7».',
+          [SEL + 'test_al_superar_el_tope_diario_avisa_y_rechaza']),
+    _caso('CP-44', 'Carga de datos en volumen', 'REQ-13', 'Media', 'Preparación de carga', 'Rendimiento',
+          'Administrador del servidor', 'Base de pruebas separada (SQLITE_PATH) con un período abierto.', 'cargar_volumen con valores pequeños.',
+          ['Ejecutar cargar_volumen.', 'Revisar cuentas, metas, actividades y tareas creadas.', 'Repetir sin --confirmar-servidor con DEBUG=False.', 'Ejecutar --borrar.'],
+          'Crea datos variados que respetan el tope diario; las claves son aleatorias y no se imprimen; con DEBUG=False se niega; --borrar deja la base como estaba.',
+          [CAR + 'CargarVolumenTests.' + metodo for metodo in (
+              'test_crea_funcionarios_metas_actividades_y_tareas', 'test_respeta_el_tope_diario_y_la_fecha_del_periodo',
+              'test_las_cuentas_nuevas_no_tienen_clave_conocida_ni_se_imprime', 'test_se_niega_con_debug_false_sin_confirmar',
+              'test_no_se_repite_y_borrar_deja_la_base_como_estaba')]),
+    _caso('CP-45', 'Consultas sin N+1 y tiempo de respuesta con volumen', 'REQ-13', 'Alta', 'Rendimiento', 'Rendimiento',
+          'Profesional, Delegado y Coordinador', 'Datos de cargar_volumen.', 'Un lote y luego el triple de funcionarios y el doble de actividades.',
+          ['Contar las consultas de 7 páginas.', 'Agregar el segundo lote y volver a contar.', 'Medir el tiempo de cada página con volumen.'],
+          'La cantidad de consultas no cambia con los datos y cada página responde bajo el umbral de la prueba.',
+          [CAR + 'ConsultasYTiempoTests.test_las_consultas_no_crecen_con_los_datos', CAR + 'ConsultasYTiempoTests.test_las_paginas_responden_bajo_el_umbral_con_volumen']),
+    _caso('CP-46', 'Carga con 10 usuarios simultáneos (Locust)', 'REQ-13', 'Alta', 'Carga', 'Rendimiento',
+          '6 Profesionales, 3 Delegados y 1 Coordinación virtuales', 'Servidor local con DEBUG=False y los datos de cargar_volumen.', 'Locust: 10 usuarios, 2 minutos.',
+          ['Ejecutar locust --headless -u 10 -r 5 -t 2m contra 127.0.0.1.', 'Comparar el p95 de cada página con el RNF-002.'],
+          'Sin fallas; p95 de cada página bajo 2 s (consulta) o 5 s (tableros).', manual=True),
+    _caso('CP-47', 'Carga con 25 y 50 usuarios simultáneos (Locust)', 'REQ-13', 'Media', 'Carga', 'Rendimiento',
+          '25 y 50 usuarios virtuales con la misma mezcla', 'Igual que CP-46.', 'Locust: 25 y 50 usuarios, 2 minutos cada corrida.',
+          ['Ejecutar las dos corridas.', 'Comparar el p95 de cada página con el RNF-002.'],
+          'Sin fallas; p95 de cada página dentro del RNF-002.', manual=True),
+    _caso('CP-48', 'Listado de actividades paginado', 'REQ-13', 'Alta', 'Rendimiento', 'Rendimiento',
+          'Coordinador', 'Datos de cargar_volumen con más de 50 actividades aprobadas en una delegación.', 'Filtros estado=aprobada y una delegación.',
+          ['Abrir «Actividades» con los filtros.', 'Pulsar «Siguiente».', 'Pedir una página que no existe.', 'Agregar otro lote y comparar el tamaño de la página.'],
+          'Se muestran 50 actividades por página; «Siguiente» conserva los filtros y no repite filas; una página inexistente muestra la última; '
+          'el tamaño de la página no crece con el volumen.',
+          [CAR + 'ListadoPaginadoTests.' + metodo for metodo in (
+              'test_el_listado_se_pagina_y_conserva_los_filtros', 'test_una_pagina_fuera_de_rango_muestra_la_ultima', 'test_la_pagina_no_crece_con_el_volumen')]),
 ]
 
 # Resultados de los casos manuales: los completa el equipo después de ejecutarlos (estado: Aprobado, Fallido o Bloqueado).
 RESULTADOS_MANUALES = {
+    'CP-46': {'estado': 'Aprobado', 'fecha': '08-12-2026', 'evidencia': 'docs/resultados/carga/usuarios_10_stats.csv',
+              'obtenido': '564 peticiones, 0 fallas; p95 global 350 ms; la página más lenta (Profesional: panel) 400 ms; ingreso 1.400 ms.'},
+    'CP-47': {'estado': 'Fallido', 'fecha': '08-12-2026', 'evidencia': 'docs/resultados/carga/usuarios_25_stats.csv, usuarios_50_stats.csv',
+              'obtenido': 'Sin fallas en ninguna corrida. Con 25: todas las páginas cumplen salvo el ingreso (p95 3.700 ms). Con 50: el servidor de un '
+                          'proceso se satura (9,6 peticiones/s) y superan el límite los paneles, el tablero (8.500 ms), las actividades y el Tubo (DEF-16). '
+                          'Después de paginar (DEF-16), con 50 usuarios: las actividades bajan de 5.800 a 1.300 ms de p95 y de 575 a 62 KB, pero los paneles '
+                          'siguen sobre el límite (p95 6.000 ms) con el servidor de un proceso (usuarios_50_paginado_stats.csv).'},
     # 'CP-05': {'estado': 'Aprobado', 'obtenido': 'El correo llegó en 10 s con enlace válido.', 'fecha': '27-11-2026', 'evidencia': 'captura_correo.png'},
 }
 
@@ -428,6 +511,90 @@ DEFECTOS = [
         'correccion': 'informes.py: texto_seguro antepone un apóstrofo en el CSV (también en la exportación de organizaciones) y el Excel guarda esas celdas como texto.',
         'reejecucion': [E3 + 'ExportacionSeguraTests.test_el_csv_neutraliza_los_textos_que_parecen_formula', E3 + 'ExportacionSeguraTests.test_el_excel_guarda_como_texto_lo_que_parece_formula'],
     },
+    # --- Evaluación 4 (diciembre 2026). Con «etiqueta» (critico, mayor o menor) se publican también en docs/DEFECTOS.md, que
+    # reemplaza a GitHub Issues mientras no se creen issues; «pr» queda pendiente porque los cambios no se han subido.
+    {
+        'pr': 'PR 1 «Tubo: casilla para el funcionario…» (rama fix/tubo-porcentaje) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-14', 'caso': 'CP-40', 'fecha': '08-12-2026', 'severidad': 'Alta', 'etiqueta': 'mayor', 'parte': '0',
+        'detectado': 'Presentación de diciembre; reproducido con seed_demo y con CP-REG-002',
+        'descripcion': 'Al confirmar «Realizada» una tarea ingresada al Tubo desde una actividad, el porcentaje de la delegación no subía.',
+        'causa': 'tubo.crear_tarea no asignaba el ítem «tubo» del período: la tarea quedaba con item = None y el ítem no la contaba.',
+        'impacto': 'El trabajo del Tubo no se reflejaba en el cumplimiento ni en el semáforo.',
+        'correccion': 'tubo.item_tubo_para asigna el ítem al crear la tarea y avisa si el período no tiene uno; el comando asignar_item_tubo corrige las tareas existentes.',
+        'pasos': 'Ingresar una actividad al Tubo; como Delegado, confirmar la tarea como Realizada; mirar el porcentaje de la delegación.',
+        'esperado': 'El ítem del Tubo y el porcentaje de la delegación suben.', 'obtenido': 'La tarea quedaba sin ítem y el porcentaje no cambiaba.',
+        'reejecucion': [TUB + 'PorcentajeAlAprobarTests.test_la_tarea_del_tubo_lleva_su_item_y_al_confirmarla_sube_el_porcentaje',
+                        SEL + 'test_el_delegado_confirma_la_tarea_y_sube_el_item_del_tubo'],
+    },
+    {
+        'pr': 'PR 3 «Carga de datos y pruebas de carga…» (rama test/carga-rendimiento) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-15', 'caso': 'CP-45', 'fecha': '08-12-2026', 'severidad': 'Alta', 'etiqueta': 'mayor', 'parte': 'B',
+        'detectado': 'CP-CAR-006 (consultas con dos volúmenes de datos)',
+        'descripcion': 'Paneles, semáforo, dashboard y tablero hacían una consulta por funcionario (N+1): el semáforo del Coordinador llegaba a 737 consultas.',
+        'causa': 'Ausencias leídas por funcionario; resultados_por_persona armaba la ficha completa de cada persona; la regla de mensajes y la carga de trabajo consultaban por fila.',
+        'impacto': 'El tiempo de las páginas crecía con cada funcionario y actividad.',
+        'correccion': 'prefetch_related de ausencias, indicadores del equipo en una consulta (_totales_de compartido con la ficha), regla_de_mensajes evaluada una vez y nombre en la consulta agrupada. Semáforo del Coordinador: 737 → 65 consultas.',
+        'pasos': 'Cargar volumen, contar las consultas de una página, agregar más funcionarios y actividades y volver a contar.',
+        'esperado': 'La misma cantidad de consultas.', 'obtenido': 'Más consultas con más datos en 6 de 7 páginas (por ejemplo, tablero 699 con el volumen de la prueba de carga).',
+        'reejecucion': [CAR + 'ConsultasYTiempoTests.test_las_consultas_no_crecen_con_los_datos'],
+    },
+    {
+        'pr': 'PR 3 «Carga de datos y pruebas de carga…» (rama test/carga-rendimiento) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-16', 'caso': 'CP-47', 'fecha': '08-12-2026', 'severidad': 'Media', 'etiqueta': 'mayor', 'parte': 'B',
+        'detectado': 'Prueba de carga con Locust (25 y 50 usuarios)',
+        'descripcion': 'El listado de actividades no tiene paginación: con el volumen de prueba la página del Delegado pesa 575 KB y crece con cada actividad.',
+        'causa': 'La vista actividades arma la lista completa del ámbito en cada petición.',
+        'impacto': 'Con 50 usuarios simultáneos el p95 del listado llega a 5.800 ms, sobre el límite de 2 s del RNF-002.',
+        'correccion': 'La vista actividades usa el Paginator de Django (50 por página, parámetro «pagina»); los enlaces «Anterior» y «Siguiente» '
+                      'conservan los filtros. Medición después de corregir, 50 usuarios: p95 1.300 ms (Delegado) y 1.200 ms (Profesional), 62 KB por página.',
+        'pasos': 'Cargar volumen; ejecutar Locust con 50 usuarios; revisar «Delegado: actividades» en usuarios_50_stats.csv.',
+        'esperado': 'p95 bajo 2 s.', 'obtenido': 'p95 5.800 ms con 50 usuarios; 575 KB por página.',
+        'reejecucion': [CAR + 'ListadoPaginadoTests.test_el_listado_se_pagina_y_conserva_los_filtros',
+                        CAR + 'ListadoPaginadoTests.test_una_pagina_fuera_de_rango_muestra_la_ultima',
+                        CAR + 'ListadoPaginadoTests.test_la_pagina_no_crece_con_el_volumen'],
+    },
+    {
+        'pr': 'PR 4 «Pruebas automatizadas con Selenium» (rama test/selenium-e2e) en proyecto-de-titulo-en-local (abierto: sin corrección)',
+        'codigo': 'DEF-17', 'caso': 'CP-37', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'C',
+        'detectado': 'CP-SEL-003 (Selenium)',
+        'descripcion': 'Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403.',
+        'causa': 'Los decoradores y mixins de permisos (rol_requerido, PermisoRequeridoMixin) redirigen con un mensaje; es una decisión anterior de interfaz.',
+        'impacto': 'No expone datos (el intento se audita), pero no cumple la expectativa de la guía (403).',
+        'correccion': 'Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección.',
+        'justificacion': 'Es menor porque el acceso queda igualmente bloqueado: la vista no se ejecuta ni muestra datos, el usuario vuelve al inicio con '
+                         '«No tienes permiso…», el intento queda en la auditoría (acceso denegado) y el menú no ofrece el enlace. CP-SEL-003 y la matriz '
+                         'de accesos (test_matriz_accesos.py) lo verifican. Solo difiere el código HTTP (302 en vez de 403).',
+        'pasos': 'Ingresar como Profesional y escribir /administracion/auditoria/.', 'esperado': 'Código 403 con la página de acceso denegado.',
+        'obtenido': 'Redirección (302) al inicio con «No tienes permiso…».',
+        'reejecucion': [],
+    },
+    {
+        'pr': 'PR 4 «Pruebas automatizadas con Selenium» (rama test/selenium-e2e) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-18', 'caso': 'CP-41', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'C',
+        'detectado': 'Captura de CP-SEL-007 (Selenium)',
+        'descripcion': 'La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz.',
+        'causa': 'El texto de la alerta usaba el Decimal sin formato.',
+        'impacto': 'Lectura inconsistente de los porcentajes.',
+        'correccion': 'alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz.',
+        'pasos': 'Ingresar como Profesional con la delegación en rojo y mirar «Alertas en tu ámbito».', 'esperado': '«Cumplimiento de 0,00 % frente a 25,81 %».',
+        'obtenido': '«Cumplimiento de 0.00 % frente a 25.81 %».',
+        'reejecucion': [PAN + 'AlertasDelFuncionarioTests.test_avance_bajo_usa_coma_decimal'],
+    },
+    {
+        'pr': 'PR 4 «Pruebas automatizadas con Selenium» (rama test/selenium-e2e) en proyecto-de-titulo-en-local',
+        'codigo': 'DEF-19', 'caso': 'CP-36', 'fecha': '08-12-2026', 'severidad': 'Media', 'etiqueta': 'mayor', 'parte': 'C',
+        'detectado': 'Ejecución en serie de plan_pruebas y protocolo_pruebas',
+        'descripcion': 'En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con '
+                       'IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban.',
+        'causa': 'Defecto del caso de prueba. Con serialized_rollback, Django restaura los tipos de contenido con sus id originales; antes corren las '
+                 'pruebas de migraciones de test_integracion (TransactionTestCase), cuyo flush los recrea con otros id.',
+        'impacto': 'Los casos CP-36 a CP-43 aparecían bloqueados y los criterios de éxito salían «No cumple» aunque la aplicación estaba bien.',
+        'correccion': 'test_selenium.py borra los tipos de contenido recreados antes de restaurar (_fixture_setup); la base recién vaciada no tiene '
+                      'otros datos que dependan de ellos.',
+        'pasos': 'python manage.py test delegaciones_app.test_integracion.MigracionDatosTests delegaciones_app.test_selenium',
+        'esperado': 'Las 9 pruebas Selenium se ejecutan y aprueban.', 'obtenido': 'ERROR en setUpClass (IntegrityError) y 0 de 9 ejecutadas.',
+        'reejecucion': [SEL + 'test_inicio_de_sesion_correcto'],
+    },
 ]
 
 # Pruebas existentes actualizadas porque la guía de la Evaluación 3 cambió el requisito (no son defectos).
@@ -453,6 +620,15 @@ EJECUCIONES = [
      'nota': 'Ejecución parcial (protocolo y plan): 1 falla por el catálogo de requisitos ampliado (cambio de requisito, sección 6).'},
     {'numero': 5, 'fecha': '25-11-2026', 'pruebas': 796, 'fallidas': 1,
      'nota': 'La corrección de DEF-11 agregó la columna «Tubo» al inicio del informe y movió las existentes; se trasladó al final.'},
+    {'numero': 6, 'fecha': '08-12-2026', 'pruebas': 872, 'fallidas': 0, 'nota': 'Línea base antes de los cambios de diciembre (Evaluación 4).'},
+    {'numero': 7, 'fecha': '08-12-2026', 'pruebas': 7, 'fallidas': 3,
+     'nota': 'Ejecución parcial de test_carga.py: DEF-15 (N+1) y 2 fallas del caso de prueba (tareas creadas antes que las metas; búsqueda de «password» en la salida).'},
+    {'numero': 8, 'fecha': '08-12-2026', 'pruebas': 913, 'fallidas': 0, 'nota': 'Suite completa después de corregir DEF-15.'},
+    {'numero': 9, 'fecha': '08-12-2026', 'pruebas': 9, 'fallidas': 2,
+     'nota': 'Primera ejecución de la suite Selenium (Chrome): 2 fallas del caso de prueba (texto del error de ingreso y permisos de consulta del Profesional); se ajustaron al comportamiento definido.'},
+    {'numero': 10, 'fecha': '08-12-2026', 'pruebas': 886, 'fallidas': 3,
+     'nota': 'Ejecución en serie de diagnóstico desde manage.py shell: la clase Selenium falló en setUpClass (DEF-19). Las otras 2 fallas se debieron '
+             'a ejecutar fuera de «manage.py test» (EJECUTANDO_PRUEBAS falso), no al código.'},
 ]
 
 # Incidencias de configuración del entorno resueltas (Actividad 3).
@@ -468,3 +644,65 @@ INCIDENCIAS = [
     ('Advertencia de WhiteNoise «No directory at: staticfiles» al ejecutar pruebas o runserver.', 'En desarrollo no se ejecuta collectstatic, así que la carpeta no existe.',
      'Es inofensiva en desarrollo; en el servidor se ejecuta python manage.py collectstatic --noinput (paso 6 del despliegue) y desaparece.'),
 ]
+
+# Plan de pruebas de la Evaluación 4. El comando protocolo_pruebas lo escribe al inicio del protocolo y evalúa los criterios
+# de éxito con los resultados reales. Fechas y responsables los define el grupo: no se inventan.
+POR_DEFINIR_GRUPO = 'Por definir por el grupo'
+PLAN = {
+    'objetivo': 'Verificar que el SGR cumple los requerimientos funcionales y no funcionales acordados con la Municipalidad de La Serena '
+                'antes de la entrega: que cada perfil hace solo lo que le corresponde, que el cálculo de metas y del semáforo es correcto, '
+                'que los flujos críticos funcionan en un navegador real y que el sistema responde con volumen de datos y varios usuarios.',
+    'alcance': [
+        'Funcionalidades principales: ingreso y permisos por perfil, actividades y evidencias, revisión, metas y cumplimiento, Tubo, '
+        'semáforo, dashboard, tablero, panel del funcionario, mensajes y mantenedores.',
+        'Integración con la base de datos: modelos, migraciones, restricciones, cálculo de indicadores y auditoría (y la API interna de vistas y formularios).',
+        'Interfaz y experiencia: recorridos en el navegador, mensajes explícitos, gráficos con tabla equivalente y diseño responsivo.',
+    ],
+    'fuera_de_alcance': [
+        'Servicios externos (por ejemplo, el correo del municipio).',
+        'El envío real de correo: en las pruebas se usa el backend de memoria de Django.',
+        'La infraestructura de AWS (EC2, Nginx, Gunicorn, MySQL): la prueba de carga no se ejecuta contra el servidor de la evaluación.',
+    ],
+    'estrategia': [
+        ('Unitarias y de integración', 'Django TestCase (manage.py test)',
+         'Ya existen y verifican cada regla de negocio y cada vista con la base de pruebas; se ejecutan en segundos en cada cambio.',
+         'delegaciones_app/test_*.py, gestion_app/test_*.py'),
+        ('Funcionales y de regresión automatizadas', 'Selenium 4 (Chrome y Firefox sin interfaz)',
+         'Recorren los flujos críticos como lo haría un usuario, con el HTML, el JavaScript y los formularios reales, y detectan si un cambio '
+         'rompe algo que ya funcionaba; por ejemplo, el porcentaje que no subía al confirmar una tarea del Tubo (DEF-14).',
+         'delegaciones_app/test_selenium.py (CP-SEL-001 a CP-SEL-009); docs/PRUEBAS_SELENIUM.md'),
+        ('Carga y rendimiento', 'cargar_volumen, test_carga.py y Locust',
+         'La comisión pidió ver el sistema con volumen; el semáforo y el dashboard agregan muchos datos, así que se mide que las consultas no crezcan '
+         'con los datos (N+1) y cómo responde con 10, 25 y 50 usuarios simultáneos.',
+         'delegaciones_app/test_carga.py (CP-CAR-001 a CP-CAR-010); pruebas_carga/; docs/PRUEBAS_DE_CARGA.md'),
+        ('Manuales', 'Lista de verificación en el entorno desplegado',
+         'Lo que no conviene automatizar: correo real, respaldo en el servidor y revisión visual en distintos anchos.',
+         'Casos manuales de este protocolo'),
+    ],
+    'herramientas': [
+        ('Automatización', 'Django test runner, Selenium 4 (Selenium Manager descarga el driver) y Locust 2.'),
+        ('Gestión de pruebas y defectos', 'GitHub Issues con las etiquetas «defecto» y «critico», «mayor» o «menor». Mientras no se creen los issues, '
+         'el mismo registro está en docs/DEFECTOS.md, generado desde este protocolo.'),
+        ('Evidencia', 'Capturas de Selenium en docs/resultados/selenium/ y CSV de Locust en docs/resultados/carga/.'),
+    ],
+    'recursos': [
+        'Equipo de desarrollo y pruebas: los cuatro integrantes del grupo (responsable por área en la sección de casos).',
+        'Equipo de desarrollo con Python 3.13, Chrome y Firefox (Firefox lo puede descargar Selenium Manager).',
+        'Base de pruebas temporal de Django y, para la carga, una base SQLite separada con cargar_volumen.',
+    ],
+    # Sprints de 3 semanas del plan del informe (Sprint 0 a Sprint 4, Tabla 30).
+    'cronograma': [
+        ('Sprint 0 a Sprint 3', 'Pruebas unitarias y de integración junto a cada historia; suite completa antes de cada entrega.'),
+        ('Sprint 4 «Calidad y entrega», semana 1', 'Diseño de los casos E2E y de carga; datos de volumen con cargar_volumen.'),
+        ('Sprint 4, semana 2', 'Automatización con Selenium y Locust; ejecución y registro de defectos.'),
+        ('Sprint 4, semana 3', 'Corrección de defectos, regresión completa, informe de resultados y entrega.'),
+    ],
+    # Funcionalidades críticas que deben quedar completamente probadas (criterio de éxito de la guía) y sus casos.
+    'criticas': [
+        ('Inicio de sesión y permisos por perfil', ['CP-01', 'CP-07', 'CP-08', 'CP-35', 'CP-36', 'CP-37']),
+        ('Registro de actividad con evidencia', ['CP-23', 'CP-38']),
+        ('Aprobación y cálculo del porcentaje', ['CP-10', 'CP-12', 'CP-13', 'CP-39']),
+        ('Tubo y confirmación de tareas', ['CP-20', 'CP-21', 'CP-40']),
+        ('Panel del funcionario', ['CP-41', 'CP-42', 'CP-43']),
+    ],
+}

@@ -7,10 +7,12 @@ Cada alerta identifica su motivo, el responsable, la fecha y un enlace al elemen
 sobre lo que el usuario ya puede ver, así que no revelan nada fuera de su ámbito.
 """
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Max, Min
 from django.urls import reverse
+from django.utils.formats import number_format
 from django.utils import timezone
 
 from .medicion import metas_del_periodo, periodo_vigente, resultados_por_delegacion
@@ -138,7 +140,8 @@ def alertas_de_avance_bajo(user, hoy):
     return [
         _alerta(
             'avance_bajo', 'Avance bajo el umbral', 'danger',
-            f'Cumplimiento de {fila["cumplimiento"]} % frente a {esperado} % esperado al día en {periodo.nombre}',
+            # Formato regional con 2 decimales, como el resto de la interfaz (DEF-18): «Cumplimiento de 25,00 % frente a 50,00 %».
+            f'Cumplimiento de {number_format(fila["cumplimiento"], 2)} % frente a {number_format(Decimal(esperado), 2)} % esperado al día en {periodo.nombre}',
             f'Delegación {fila["nombre"]}', hoy, f"{reverse('dashboard')}?periodo={periodo.pk}&q={fila['nombre']}",
         )
         for fila in resultados if fila['estado'] == 'Rojo'

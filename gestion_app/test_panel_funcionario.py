@@ -210,6 +210,12 @@ class AlertasDelFuncionarioTests(BasePanel, TestCase):
         Meta.objects.create(item=self.item, funcionario=self.verificador, valor_objetivo=5)
         self.assertFalse([a for a in alertas_de(self.usuario_verificador, JUEVES) if a['tipo'] in ('sin_registro_hoy', 'proyeccion', 'tope_diario')])
 
+    def test_avance_bajo_usa_coma_decimal(self):
+        """CP-PAN-026 CU-31 Consultar alertas (RF-037, RN-008). Regresión DEF-18: «Avance bajo el umbral» con coma decimal, como el resto de la interfaz."""
+        Indicador.objects.create(meta=self.meta, periodo=self.periodo, avance=1, cumplimiento=Decimal('5.50'), ponderacion=Decimal('5.50'))
+        alerta = next(a for a in alertas_de(self.usuario_verificador, JUEVES) if a['tipo'] == 'avance_bajo')
+        self.assertRegex(alerta['motivo'], r'^Cumplimiento de 5,50 % frente a \d+,\d{2} % esperado al día en Septiembre 2026$')
+
 
 class MensajesDelDelegadoTests(BasePanel, TestCase):
     """A9: mensajes del Delegado al funcionario."""

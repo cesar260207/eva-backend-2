@@ -3,3 +3,4 @@
 coverage>=7.6,<8
 pip-audit>=2.7,<3
 locust>=2.30,<3
+selenium>=4.20,<5

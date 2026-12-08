@@ -192,7 +192,7 @@ class AlertasDeAvanceTests(AlertasBase):
         self._indicador(self.rural_meta, 4)
         alerta, = self._alertas(self.coordinador)
         self.assertEqual((alerta['tipo'], alerta['nivel'], alerta['responsable']), ('avance_bajo', 'danger', 'Delegación Centro'))
-        self.assertIn('Cumplimiento de 25.00 % frente a 50.00 % esperado', alerta['motivo'])
+        self.assertIn('Cumplimiento de 25,00 % frente a 50,00 % esperado', alerta['motivo'])  # coma decimal desde DEF-18
         self.assertIn(f'periodo={self.periodo.pk}', alerta['url'])
 
     def test_verde_y_ambar_no_alertan(self):
