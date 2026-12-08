@@ -46,7 +46,7 @@
     <h2 class="h5 mb-3">Semáforo por profesional</h2>
     <div class="table-responsive">
         <table class="table table-sm align-middle">
-            <thead><tr><th>Profesional</th><th>Delegación</th><th>Cumplimiento</th><th>Estado</th><th>Diferencia</th></tr></thead>
+            <thead><tr><th>Profesional</th><th>Delegación</th><th>Cumplimiento</th><th>Estado</th><th>Diferencia</th>{% if puede_enviar_mensajes %}<th><span class="visually-hidden">Acciones</span></th>{% endif %}</tr></thead>
             <tbody>
             {% for persona in personas %}
             <tr>
@@ -55,6 +55,7 @@
                 <td>{{ persona.cumplimiento }}%</td>
                 <td>{% include 'includes/_semaforo_insignia.html' with estado=persona.estado estado_class=persona.estado_class %}</td>
                 <td>{{ persona.diferencia|default:'-' }}</td>
+                {% if puede_enviar_mensajes %}<td>{% if persona.puede_recibir_mensaje %}<a class="btn btn-sm btn-outline-sgr" href="{% url 'mensaje_nuevo' persona.funcionario.pk %}">Enviar mensaje<span class="visually-hidden"> a {{ persona.funcionario.nombre }}</span></a>{% endif %}</td>{% endif %}
             </tr>
             {% endfor %}
             </tbody>

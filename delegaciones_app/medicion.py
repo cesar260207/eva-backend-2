@@ -320,3 +320,173 @@ def actividad_reciente(actividades, periodo=None, hoy=None):
             'promedio_diario': (Decimal(fila['cantidad']) / dias).quantize(Decimal('0.01')) if dias else None,
         })
     return resultados
+
+
+# --- PARTE A: panel del funcionario (metas visibles, ritmo, proyección y análisis) --------------------------------
+
+def _es(valor):
+    """Número para un texto en español: sin ceros sobrantes y con coma decimal («12,5»)."""
+    return _numero(valor).replace('.', ',')
+
+
+def _entero(valor):
+    """Número entero sin decimales para los mensajes («12 de 20»), o con hasta 2 decimales si no es entero."""
+    return _es(Decimal(valor).quantize(Decimal('0.01')))
+
+
+def _dias(cantidad):
+    return f'{cantidad} día' if cantidad == 1 else f'{cantidad} días'
+
+
+def dias_restantes(periodo, hoy=None):
+    """Días corridos desde hoy hasta la fecha de término, incluido hoy (A4). 0 si el período ya terminó."""
+    hoy = hoy or timezone.localdate()
+    return max((periodo.fecha_termino - max(hoy, periodo.fecha_inicio)).days + 1, 0) if hoy <= periodo.fecha_termino else 0
+
+
+def texto_dias_restantes(periodo, hoy=None):
+    """«Quedan N días del período «X» (termina el dd-mm-aaaa).» o «El período termina hoy» (A4)."""
+    hoy = hoy or timezone.localdate()
+    if hoy == periodo.fecha_termino:
+        return f'El período «{periodo.nombre}» termina hoy ({periodo.fecha_termino:%d-%m-%Y}).'
+    if hoy > periodo.fecha_termino:
+        return f'El período «{periodo.nombre}» terminó el {periodo.fecha_termino:%d-%m-%Y}.'
+    restantes = dias_restantes(periodo, hoy)
+    verbo = 'Queda' if restantes == 1 else 'Quedan'
+    return f'{verbo} {_dias(restantes)} del período «{periodo.nombre}» (termina el {periodo.fecha_termino:%d-%m-%Y}).'
+
+
+def _cuenta_actividades(fila):
+    """Las metas de un ítem que cuenta actividades (no las del Tubo, que se miden en % de tareas)."""
+    return fila['meta'].item.tipo_calculo not in ('tubo', 'tubo_pendientes')
+
+
+def proyeccion_de_meta(fila, periodo, hoy=None):
+    """RN-PRY (regla propuesta por el equipo, por validar con el cliente): ¿se alcanzaría la meta al cierre?
+
+    - ritmo actual = avance / días transcurridos del período (mínimo 1 día; hoy cuenta como transcurrido);
+    - avance proyectado al cierre = avance + ritmo actual × días restantes (los que quedan después de hoy);
+    - la meta «no se alcanzaría» si el avance proyectado es menor que el objetivo.
+
+    `fila` es una fila de ficha_personal (avance, objetivo, unidad, meta). Solo se aplica a ítems que cuentan
+    actividades; para los del Tubo devuelve None. Una meta ya cumplida se alcanza. El primer día del período el
+    ritmo es el avance de ese día: con avance 0 la proyección es 0 y la meta «no se alcanzaría» (punto a validar).
+    """
+    if not _cuenta_actividades(fila):
+        return None
+    hoy = hoy or timezone.localdate()
+    avance, objetivo = Decimal(fila['avance']), Decimal(fila['objetivo'])
+    referencia = min(max(hoy, periodo.fecha_inicio), periodo.fecha_termino)
+    transcurridos = max((referencia - periodo.fecha_inicio).days + 1, 1)
+    despues_de_hoy = max((periodo.fecha_termino - referencia).days, 0)
+    ritmo = avance / transcurridos
+    proyectado = avance + ritmo * despues_de_hoy
+    alcanzaria = avance >= objetivo or proyectado >= objetivo
+    # Se muestra hacia abajo: si no alcanza, el número mostrado nunca iguala el objetivo.
+    mostrado = proyectado.to_integral_value(rounding='ROUND_FLOOR')
+    porcentaje = (proyectado * 100 / objetivo).to_integral_value(rounding='ROUND_FLOOR')
+    final = 'alcanzarías tu meta' if alcanzaria else 'no alcanzarías tu meta'
+    return {
+        'ritmo_diario': ritmo.quantize(Decimal('0.01')), 'ritmo_semanal': (ritmo * 7).quantize(Decimal('0.1')),
+        'proyectado': proyectado.quantize(Decimal('0.01')), 'porcentaje': porcentaje, 'alcanzaria': alcanzaria,
+        'dias_transcurridos': transcurridos, 'dias_despues_de_hoy': despues_de_hoy,
+        'mensaje': f'A tu ritmo actual llegarías a {_entero(mostrado)} de {_entero(objetivo)} {fila["unidad"]} '
+                   f'({porcentaje} %) al cierre: {final}.',
+    }
+
+
+def _techo(numerador, denominador):
+    return -(-numerador // denominador)
+
+
+def ritmo_necesario(fila, periodo, hoy=None, maximo_diario=None):
+    """Cuánto hay que registrar por semana y por día, redondeado hacia arriba, para cumplir la meta al cierre (A5).
+
+    Los días son los que quedan del período, incluido hoy. Si el ritmo diario supera el máximo de ingresos del día
+    (parámetro max_ingresos_diarios), lo dice. None si la meta está cumplida, no cuenta actividades o el período terminó.
+    """
+    if not _cuenta_actividades(fila):
+        return None
+    falta = Decimal(fila['objetivo']) - Decimal(fila['avance'])
+    restantes = dias_restantes(periodo, hoy)
+    if falta <= 0 or restantes <= 0:
+        return None
+    falta_entera = int(falta.to_integral_value(rounding='ROUND_CEILING'))
+    por_dia = _techo(falta_entera, restantes)
+    por_semana = falta_entera if restantes < 7 else _techo(falta_entera * 7, restantes)
+    if maximo_diario is None:
+        maximo_diario = int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
+    supera = maximo_diario > 0 and por_dia > maximo_diario
+    mensaje = f'Para cumplirla necesitas {por_semana} por semana ({por_dia} por día) hasta el cierre.'
+    if supera:
+        mensaje += f' Aunque registres el máximo diario ({maximo_diario}), no alcanzarías esta meta.'
+    return {'por_semana': por_semana, 'por_dia': por_dia, 'supera_tope': supera, 'maximo_diario': maximo_diario, 'mensaje': mensaje}
+
+
+def mensaje_de_meta(fila):
+    """Frase explícita bajo cada meta (A3): cuánto lleva y cuánto le falta, o que la cumplió."""
+    objetivo, avance, unidad = Decimal(fila['objetivo']), Decimal(fila['avance']), fila['unidad']
+    if not _cuenta_actividades(fila):
+        if fila['sin_calculo']:
+            return 'Este ítem se mide con las tareas del Tubo de tu delegación y todavía no tiene cálculo.'
+        return f'Este ítem se mide con las tareas del Tubo de tu delegación: lleva {_es(fila["cumplimiento"])} % de cumplimiento.'
+    if avance >= objetivo:
+        return f'Cumpliste tu meta de {_entero(objetivo)} {unidad}.'
+    porcentaje = (avance * 100 / objetivo).quantize(Decimal('1'))
+    falta = objetivo - avance
+    verbo = 'Te falta' if falta == 1 else 'Te faltan'
+    return f'Llevas {_entero(avance)} de {_entero(objetivo)} {unidad} ({porcentaje} %). {verbo} {_entero(falta)} para cumplir tu meta.'
+
+
+def metas_del_periodo(funcionario, periodo, hoy=None):
+    """Las metas del período con todo lo que muestra el panel (A1 a A6): ficha_personal más el mensaje, el ritmo
+    necesario, la proyección (RN-PRY), los días restantes y la barra (avance y marca del esperado, escala 0 a 100)."""
+    hoy = hoy or timezone.localdate()
+    ficha = ficha_personal(funcionario, periodo)
+    maximo = int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
+    for fila in ficha['filas']:
+        fila['mensaje'] = mensaje_de_meta(fila)
+        fila['ritmo'] = None if fila['cumplida'] else ritmo_necesario(fila, periodo, hoy, maximo)
+        fila['proyeccion'] = proyeccion_de_meta(fila, periodo, hoy)
+        fila['barra'] = min(Decimal(fila['cumplimiento']), Decimal(100))
+        fila['marca_esperado'] = min(Decimal(fila['esperado']), Decimal(100))
+    ficha.update({
+        'dias_restantes': dias_restantes(periodo, hoy), 'texto_dias': texto_dias_restantes(periodo, hoy),
+        'maximo_diario': maximo,
+    })
+    return ficha
+
+
+def analisis_de_avance(datos, periodo, hoy=None):
+    """Frases del análisis (A8), solo con los datos calculados: cumplimiento frente a lo esperado, meta más atrasada
+    y más avanzada, ritmo actual por semana, proyección al cierre y días restantes. `datos` es metas_del_periodo."""
+    filas = [fila for fila in datos['filas'] if not fila['sin_calculo']]
+    if not filas:
+        return [datos['texto_dias'], 'Todavía no hay cálculos de tus metas en este período: aparecerán cuando se apruebe tu primera actividad.']
+    frases = []
+    diferencia = datos['diferencia_total']
+    if diferencia is not None:
+        if diferencia >= 0:
+            frases.append(f'Tu cumplimiento es {_es(datos["cumplimiento_total"])} %, {_es(diferencia)} puntos sobre lo esperado a la fecha ({_es(datos["esperado"])} %).')
+        else:
+            frases.append(f'Tu cumplimiento es {_es(datos["cumplimiento_total"])} %, {_es(-diferencia)} puntos bajo lo esperado a la fecha ({_es(datos["esperado"])} %).')
+    if len(filas) > 1:
+        atrasada = min(filas, key=lambda fila: fila['cumplimiento'])
+        avanzada = max(filas, key=lambda fila: fila['cumplimiento'])
+        frases.append(f'Tu meta más atrasada es «{atrasada["item"]}» ({_es(atrasada["cumplimiento"])} %) y la más avanzada, «{avanzada["item"]}» ({_es(avanzada["cumplimiento"])} %).')
+    for fila in filas:
+        proyeccion = fila['proyeccion']
+        if proyeccion:
+            frases.append(f'En «{fila["item"]}» tu ritmo actual es {_es(proyeccion["ritmo_semanal"])} {fila["unidad"]} por semana. {proyeccion["mensaje"]}')
+    frases.append(datos['texto_dias'])
+    return frases
+
+
+def resumen_de_avance(frases):
+    """Resumen para el panel (A8): la primera frase (cumplimiento frente a lo esperado), la primera proyección que
+    no alcanza (o la primera proyección) y los días restantes; como máximo tres frases."""
+    if len(frases) <= 3:
+        return frases
+    proyecciones = [frase for frase in frases[1:-1] if 'llegarías' in frase]
+    elegida = next((frase for frase in proyecciones if 'no alcanzarías' in frase), proyecciones[0] if proyecciones else frases[1])
+    return [frases[0], elegida, frases[-1]]

@@ -55,6 +55,7 @@
                 </fieldset>
                 {% endif %}{% endwith %}
 
+                {% if tope_diario %}<div class="alert alert-{{ tope_diario.nivel }} mb-3" role="status" id="aviso-tope-diario">{{ tope_diario.texto }}</div>{% endif %}
                 <div class="form-acciones">
                     <a href="{% url 'actividades' %}" class="btn btn-light">Cancelar</a>
                     <button class="btn btn-sgr" type="submit">Guardar actividad</button>

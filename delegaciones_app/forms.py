@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from .models import (
     Actividad, Ajuste, Ausencia, Cargo, CasoSocial, Catalogo, Comentario, Compromiso, Delegacion, Evidencia, Funcionario, Hito, ItemMedible,
+    MensajeDelegado,
     MembresiaOrganizacion, Meta, Organizacion, ParametroVersionado, Periodo, ResponsableHito, Rol, SubtipoAtencion, Territorio, Vecino,
     VersionOptimistaMixin,
 )
@@ -763,6 +764,17 @@ class CasoSocialForm(FormularioBootstrap, forms.ModelForm):
             **{campo: forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d') for campo in (
                 'fecha_ingreso', 'fecha_programada_visita', 'fecha_visita', 'fecha_entrega_informe')},
         }
+
+
+class MensajeDelegadoForm(FormularioBootstrap, forms.ModelForm):
+    """Mensaje del Delegado a un funcionario (A9): solo el texto, hasta 500 caracteres. Autor y destinatario los fija la vista."""
+
+    class Meta:
+        model = MensajeDelegado
+        fields = ['texto']
+        labels = {'texto': 'Mensaje'}
+        help_texts = {'texto': f'Hasta {MensajeDelegado.LARGO_MAXIMO} caracteres. Se muestra como texto, sin formato.'}
+        widgets = {'texto': forms.Textarea(attrs={'rows': 4, 'maxlength': MensajeDelegado.LARGO_MAXIMO})}
 
 
 class ComentarioForm(FormularioBootstrap, forms.ModelForm):

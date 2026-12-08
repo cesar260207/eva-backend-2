@@ -155,6 +155,44 @@ def puede_confirmar_tarea(user):
     return perfil_de(user) in PERFILES_CONFIRMAN_TAREAS
 
 
+# Mensajes del Delegado al funcionario (A9): el Delegado escribe a los funcionarios de su delegación; Coordinador y
+# Administrador, a cualquiera. El Profesional no envía mensajes.
+PERFILES_ENVIAN_MENSAJES = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
+
+
+def regla_de_mensajes(user):
+    """La regla de destinatarios del usuario, calculada una vez: una función que dice si acepta a un Funcionario.
+
+    None si el perfil no envía mensajes. El Delegado solo a un funcionario activo de su delegación, distinto de él;
+    Coordinación y Administración a cualquiera activo. Sirve para marcar todas las filas del semáforo sin N+1.
+    """
+    if perfil_de(user) not in PERFILES_ENVIAN_MENSAJES:
+        return None
+    propio = funcionario_de(user)
+    if propio is None:
+        return None
+    solo_su_delegacion = perfil_de(user) == PERFIL_DELEGADO and not puede_ver_todo(user)
+
+    def acepta(destinatario):
+        if destinatario.pk == propio.pk or not destinatario.estado:
+            return False
+        if solo_su_delegacion:
+            return bool(propio.delegacion_id) and destinatario.delegacion_id == propio.delegacion_id
+        return True
+    return acepta
+
+
+def puede_enviar_mensaje(user, destinatario=None):
+    """Envía un mensaje a `destinatario` (un Funcionario). Sin destinatario, dice si el perfil puede enviar alguno.
+
+    Se valida en el servidor en cada envío con regla_de_mensajes.
+    """
+    acepta = regla_de_mensajes(user)
+    if acepta is None:
+        return False
+    return destinatario is None or acepta(destinatario)
+
+
 def puede_revisar(user):
     """Aprueba, rechaza o anula evidencias: un rol revisor con el permiso de su perfil. El perfil Profesional
     no tiene ese permiso, así que nunca revisa aunque tenga asignado un rol revisor."""

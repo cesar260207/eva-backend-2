@@ -17,6 +17,7 @@ from .forms import (
 from .informes import PLAZOS, filtrar_actividades, filtrar_compromisos, resumen_por_responsable, situacion_de_plazo
 from .medicion import aporte_de_actividad, motivo_sin_aporte, periodo_vigente, promedio_general, resultados_por_delegacion
 from .models import Actividad, Ajuste, Auditoria, Ausencia, CasoSocial, Comentario, Compromiso, Delegacion, Evidencia, Funcionario, Periodo, Validacion, Vecino
+from .reglas import estado_tope_diario
 from .rut import es_rut_valido, normalizar_rut
 from .tubo import AVISO_SIN_ITEM, ingresar_actividad, ingresar_caso_social
 from .permisos import (
@@ -250,7 +251,11 @@ def actividad_nueva(request):
             if tarea and not tarea.item_id:
                 messages.warning(request, AVISO_SIN_ITEM)
             return redirect('evidencia_subir', actividad.codigo_verificador)
-    return render(request, 'delegaciones_app/actividad_form.html', {'form': form, 'titulo': 'Registrar actividad'})
+    return render(request, 'delegaciones_app/actividad_form.html', {
+        'form': form, 'titulo': 'Registrar actividad',
+        # A7: cuántos ingresos lleva hoy frente al tope diario, arriba del botón Guardar.
+        'tope_diario': estado_tope_diario(funcionario, timezone.localdate()),
+    })
 
 
 @login_required

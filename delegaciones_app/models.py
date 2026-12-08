@@ -1567,3 +1567,39 @@ class Auditoria(models.Model):
 			valor_anterior=cls._como_texto(valor_anterior),
 			valor_nuevo=cls._como_texto(valor_nuevo),
 		)
+
+
+class MensajeDelegado(models.Model):
+	"""Mensaje del Delegado (o de la coordinación) a un funcionario, que aparece arriba de su panel (A9, diciembre 2026).
+
+	Lo escriben el Delegado, solo a funcionarios de su delegación, el Coordinador y el Administrador
+	(permisos.puede_enviar_mensaje); el Profesional no. El texto se guarda tal cual y se muestra escapado.
+	"""
+	LARGO_MAXIMO = 500
+	autor = models.ForeignKey(Funcionario, on_delete=models.PROTECT, related_name='mensajes_enviados')
+	destinatario = models.ForeignKey(Funcionario, on_delete=models.PROTECT, related_name='mensajes_recibidos')
+	texto = models.TextField(max_length=LARGO_MAXIMO)
+	creado = models.DateTimeField(auto_now_add=True)
+	leido_en = models.DateTimeField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'mensaje_delegado'
+		ordering = ['-creado', '-pk']
+		verbose_name = 'mensaje del delegado'
+		verbose_name_plural = 'mensajes del delegado'
+		indexes = [models.Index(fields=['destinatario', 'leido_en'], name='mensaje_destinatario_leido_idx')]
+
+	def __str__(self):
+		return f'{self.autor} -> {self.destinatario} ({self.creado:%Y-%m-%d})'
+
+	def clean(self):
+		super().clean()
+		if not (self.texto or '').strip():
+			raise ValidationError({'texto': 'Escribe el mensaje.'})
+		if len(self.texto) > self.LARGO_MAXIMO:
+			raise ValidationError({'texto': f'El mensaje admite hasta {self.LARGO_MAXIMO} caracteres.'})
+
+	def marcar_leido(self):
+		if self.leido_en is None:
+			self.leido_en = timezone.now()
+			self.save(update_fields=['leido_en'])

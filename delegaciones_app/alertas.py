@@ -1,5 +1,8 @@
 """Alertas (RF-037): vencimientos, evidencias pendientes, ausencia de registros y avance bajo el umbral.
 
+Desde diciembre 2026 (A7), el Profesional recibe además alertas sobre sí mismo: «Hoy aún no registras actividades»,
+«No alcanzarías tu meta de ...» (proyección RN-PRY) y cuántos ingresos lleva hoy frente al tope diario.
+
 Cada alerta identifica su motivo, el responsable, la fecha y un enlace al elemento afectado. Solo se calculan
 sobre lo que el usuario ya puede ver, así que no revelan nada fuera de su ámbito.
 """
@@ -10,13 +13,13 @@ from django.db.models import Max, Min
 from django.urls import reverse
 from django.utils import timezone
 
-from .medicion import periodo_vigente, resultados_por_delegacion
-from .reglas import porcentaje_esperado_ajustado
+from .medicion import metas_del_periodo, periodo_vigente, resultados_por_delegacion
+from .reglas import estado_tope_diario, ingresos_del_dia, periodo_abierto_de, porcentaje_esperado_ajustado
 from .models import Actividad, Funcionario, Validacion
-from .permisos import ADMINISTRADOR, COORDINADOR, DELEGADO, funcionario_de, puede_ver_todo, tiene_rol
+from .permisos import ADMINISTRADOR, COORDINADOR, DELEGADO, PERFIL_FUNCIONARIO, funcionario_de, perfil_de, puede_ver_todo, tiene_rol
 from .views import _actividades_autorizadas, _compromisos_autorizados
 
-ORDEN_NIVEL = {'danger': 0, 'warning': 1}
+ORDEN_NIVEL = {'danger': 0, 'warning': 1, 'info': 2}
 
 
 def _alerta(tipo, etiqueta, nivel, motivo, responsable, fecha, url):
@@ -93,19 +96,23 @@ def _funcionarios_a_vigilar(user):
     return funcionarios.filter(pk=propio.pk)
 
 
+def _sin_registros_hace_tiempo(ultimo, hoy):
+    """Condición de la alerta «Sin registros»: nunca registró o lleva más de ALERTA_DIAS_SIN_REGISTRO días sin hacerlo."""
+    return ultimo is None or (hoy - ultimo).days > settings.ALERTA_DIAS_SIN_REGISTRO
+
+
 def alertas_de_ausencia_de_registros(user, hoy):
     """Funcionarios con metas abiertas que no registran actividades hace más de ALERTA_DIAS_SIN_REGISTRO días."""
-    limite = settings.ALERTA_DIAS_SIN_REGISTRO
     ultimos = dict(Actividad.objects.order_by().values_list('funcionario_autor').annotate(ultimo=Max('creada')))
     alertas = []
     for funcionario in _funcionarios_a_vigilar(user):
         ultimo = timezone.localtime(ultimos[funcionario.pk]).date() if funcionario.pk in ultimos else None
+        if not _sin_registros_hace_tiempo(ultimo, hoy):
+            continue
         if ultimo is None:
             motivo, fecha = f'{funcionario.nombre} aún no registra actividades', None
-        elif (hoy - ultimo).days > limite:
-            motivo, fecha = f'{funcionario.nombre} lleva {_plural((hoy - ultimo).days, "día", "días")} sin registrar actividades', ultimo
         else:
-            continue
+            motivo, fecha = f'{funcionario.nombre} lleva {_plural((hoy - ultimo).days, "día", "días")} sin registrar actividades', ultimo
         alertas.append(_alerta('sin_registro', 'Sin registros', 'warning', motivo, funcionario.nombre, fecha, f"{reverse('informe')}?tipo=reciente"))
     return alertas
 
@@ -138,11 +145,48 @@ def alertas_de_avance_bajo(user, hoy):
     ]
 
 
+def alertas_del_funcionario(user, hoy):
+    """A7: alertas del Profesional sobre sí mismo (las del Delegado sobre su equipo no cambian).
+
+    - Advertencia «Hoy aún no registras actividades» en un día hábil (lunes a viernes) si tiene metas en un período
+      abierto y no registró ninguna con fecha de hoy. Si ya corresponde «Sin registros» (más de
+      ALERTA_DIAS_SIN_REGISTRO días sin registrar), solo se muestra esa.
+    - Peligro «No alcanzarías tu meta de <ítem>» por cada meta cuya proyección (RN-PRY) no llega al objetivo.
+    - Información «Hoy llevas X de Y ingresos permitidos»; al llegar al tope, advertencia.
+    """
+    if perfil_de(user) != PERFIL_FUNCIONARIO:
+        return []
+    funcionario = funcionario_de(user)
+    periodo = periodo_abierto_de(funcionario, hoy) if funcionario else None
+    if periodo is None:
+        return []
+    alertas = []
+    if hoy.weekday() < 5 and ingresos_del_dia(funcionario, hoy) == 0:
+        ultimo = Actividad.objects.filter(funcionario_autor=funcionario).aggregate(ultimo=Max('creada'))['ultimo']
+        if not _sin_registros_hace_tiempo(timezone.localtime(ultimo).date() if ultimo else None, hoy):
+            alertas.append(_alerta(
+                'sin_registro_hoy', 'Sin registros hoy', 'warning',
+                f'Hoy aún no registras actividades. Tienes metas abiertas en «{periodo.nombre}»: registra lo que hiciste hoy.',
+                funcionario.nombre, hoy, reverse('actividad_nueva'),
+            ))
+    for fila in metas_del_periodo(funcionario, periodo, hoy)['filas']:
+        proyeccion = fila['proyeccion']
+        if proyeccion and not proyeccion['alcanzaria']:
+            alertas.append(_alerta(
+                'proyeccion', 'No alcanzarías tu meta', 'danger', f'No alcanzarías tu meta de «{fila["item"]}». {proyeccion["mensaje"]}',
+                funcionario.nombre, hoy, reverse('ficha_personal'),
+            ))
+    tope = estado_tope_diario(funcionario, hoy, periodo)
+    if tope:
+        alertas.append(_alerta('tope_diario', 'Tope diario', tope['nivel'], tope['texto'], funcionario.nombre, hoy, reverse('actividad_nueva')))
+    return alertas
+
+
 def alertas_de(user, hoy=None):
     """Todas las alertas del usuario, las más graves primero y, dentro de cada nivel, por fecha."""
     hoy = hoy or timezone.localdate()
     alertas = [
         *alertas_de_vencimiento(user, hoy), *alertas_de_evidencias_pendientes(user, hoy), *alertas_de_antecedentes(user, hoy),
-        *alertas_de_ausencia_de_registros(user, hoy), *alertas_de_avance_bajo(user, hoy),
+        *alertas_de_ausencia_de_registros(user, hoy), *alertas_de_avance_bajo(user, hoy), *alertas_del_funcionario(user, hoy),
     ]
     return sorted(alertas, key=lambda alerta: (ORDEN_NIVEL[alerta['nivel']], alerta['fecha'] is None, alerta['fecha'] or hoy))

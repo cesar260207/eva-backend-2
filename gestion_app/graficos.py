@@ -17,6 +17,11 @@ ESTADOS_CARGA = [('aprobada', 'Aprobadas', 1), ('pendiente', 'En revisión', 2),
 SEMANAS_MAXIMAS = 26
 
 
+def clave_de_carga(estado):
+    """Estado de una actividad -> su grupo en ESTADOS_CARGA: rechazada y con antecedentes pedidos van juntas."""
+    return 'devueltas' if estado in ('rechazada', 'antecedentes') else estado
+
+
 def _porcentaje(parte, total):
     return (Decimal(parte) * 100 / Decimal(total)).quantize(Decimal('0.1')) if total else Decimal('0')
 
@@ -51,7 +56,7 @@ def carga_de_trabajo(actividades, compromisos):
     """Por funcionario: actividades del rango por estado y tareas abiertas a su cargo (barra apilada en escala común)."""
     por_funcionario = OrderedDict()
     for fila in actividades.values('funcionario_autor_id', 'funcionario_autor__nombre', 'estado').annotate(total=Count('pk')).order_by('funcionario_autor__nombre'):
-        clave = 'devueltas' if fila['estado'] in ('rechazada', 'antecedentes') else fila['estado']
+        clave = clave_de_carga(fila['estado'])
         datos = por_funcionario.setdefault(fila['funcionario_autor_id'], {'nombre': fila['funcionario_autor__nombre'], 'conteos': {}})
         datos['conteos'][clave] = datos['conteos'].get(clave, 0) + fila['total']
     abiertas = dict(
@@ -163,3 +168,66 @@ def filtro_actividades(actividades, desde, hasta, delegacion=None, funcionario=N
 def compromisos_vencidos(compromisos):
     return compromisos.exclude(estado='realizado').filter(fecha_comprometida__lt=timezone.localdate()).count()
 
+
+
+# Separación entre porciones de la torta, en las mismas unidades del trazo (circunferencia = 100): un hueco del color
+# de la superficie entre segmentos, como el espacio de 2 px de las barras apiladas.
+HUECO_TORTA = Decimal('0.8')
+
+
+def _repartir_100(valores):
+    """Porcentajes con un decimal que suman exactamente 100,0 (método del mayor resto)."""
+    total = sum(valores)
+    if not total:
+        return [Decimal('0')] * len(valores)
+    exactos = [Decimal(valor) * 1000 / Decimal(total) for valor in valores]  # en décimas de punto
+    base = [int(exacto) for exacto in exactos]
+    faltan = 1000 - sum(base)
+    for indice in sorted(range(len(valores)), key=lambda i: exactos[i] - base[i], reverse=True)[:faltan]:
+        base[indice] += 1
+    return [Decimal(decimas) / 10 for decimas in base]
+
+
+def torta(segmentos):
+    """Geometría de un gráfico de torta (dona) SVG a partir de sus segmentos, sin bibliotecas.
+
+    `segmentos`: lista de diccionarios con 'etiqueta', 'valor' y 'serie' (1 a 4, el color categórico fijo de la
+    paleta; 'resto' para lo que falta, en el color de la pista). Cada segmento devuelto trae su 'porcentaje' (los
+    porcentajes suman 100,0), 'largo' (trazo visible) e 'inicio' (desplazamiento) para un círculo con pathLength=100.
+    Sin datos (total 0) devuelve vacio=True y ningún segmento con largo, para que la plantilla lo diga en texto.
+    """
+    valores = [max(Decimal(segmento.get('valor') or 0), Decimal(0)) for segmento in segmentos]
+    total = sum(valores)
+    porcentajes = _repartir_100(valores)
+    con_valor = sum(1 for valor in valores if valor > 0)
+    hueco = HUECO_TORTA if con_valor > 1 else Decimal(0)
+    resultado, acumulado = [], Decimal(0)
+    for segmento, valor, porcentaje in zip(segmentos, valores, porcentajes):
+        largo = max(porcentaje - hueco, Decimal(0)) if valor > 0 else Decimal(0)
+        resultado.append({**segmento, 'valor': valor, 'porcentaje': porcentaje, 'largo': largo,
+                          'resto_trazo': Decimal(100) - largo, 'inicio': (Decimal(25) - acumulado) % 100})
+        acumulado += porcentaje
+    return {'total': total, 'vacio': total == 0, 'segmentos': resultado}
+
+
+def torta_de_cumplimiento(cumplimiento):
+    """Dona del cumplimiento total: lo logrado frente a lo que falta (escala hasta 100 %; el número central es el real)."""
+    logrado = min(max(Decimal(cumplimiento or 0), Decimal(0)), Decimal(100))
+    datos = torta([
+        {'clave': 'logrado', 'etiqueta': 'Logrado', 'valor': logrado, 'serie': 1},
+        {'clave': 'falta', 'etiqueta': 'Falta', 'valor': Decimal(100) - logrado, 'serie': 'resto'},
+    ])
+    datos['centro'] = Decimal(cumplimiento or 0)
+    datos['vacio'] = False  # 0 % también es un dato: la dona queda entera en «Falta»
+    return datos
+
+
+def torta_de_estados(actividades):
+    """Dona de las actividades por estado, con los estados de carga_de_trabajo (aprobadas, en revisión, devueltas)."""
+    conteos = {}
+    for estado, total in actividades.values_list('estado').annotate(total=Count('pk')).order_by():
+        clave = clave_de_carga(estado)
+        conteos[clave] = conteos.get(clave, 0) + total
+    datos = torta([{'clave': clave, 'etiqueta': etiqueta, 'valor': conteos.get(clave, 0), 'serie': serie} for clave, etiqueta, serie in ESTADOS_CARGA])
+    datos['centro'] = datos['total']
+    return datos

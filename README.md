@@ -378,6 +378,35 @@ responde con un mensaje de éxito o de error.
 - **Eliminar:** solo coordinación y administración. Una tarea vencida sin realizar no se elimina: se
   conserva con su historial.
 
+### 3.1 Panel del funcionario: metas, gráficos, alertas y mensajes (diciembre 2026)
+
+- **Mis metas de este período** (`panel_funcionario.html`, con `medicion.metas_del_periodo`, que reutiliza
+  `medicion.ficha_personal`): por cada meta, el ítem, el avance sobre el objetivo con su unidad, el cumplimiento,
+  una barra con la marca de lo esperado a la fecha y el semáforo con su etiqueta. Bajo cada meta, una frase
+  explícita: «Llevas 12 de 20 atenciones (60 %). Te faltan 8 para cumplir tu meta.» o «Cumpliste tu meta de 20
+  atenciones.». El encabezado dice cuántos días quedan del período (días corridos, incluido hoy) o que termina hoy.
+- **Ritmo necesario:** «Para cumplirla necesitas X por semana (Y por día) hasta el cierre.», redondeado hacia
+  arriba; si el ritmo diario supera `max_ingresos_diarios`, «Aunque registres el máximo diario (7), no alcanzarías
+  esta meta.».
+- **Proyección RN-PRY** (`medicion.proyeccion_de_meta`, regla propuesta por el equipo y por validar con el
+  cliente): «A tu ritmo actual llegarías a 15 de 20 atenciones (75 %) al cierre: no alcanzarías tu meta.».
+- **Gráficos** (HTML y SVG, sin bibliotecas; cada uno con su tabla): dona del cumplimiento total, dona de las
+  actividades del período por estado (los estados de `carga_de_trabajo`) y tendencia semanal. La geometría está en
+  `gestion_app/graficos.py` (`torta`, `torta_de_cumplimiento`, `torta_de_estados`) y el dibujo, en
+  `templates/includes/_grafico_torta.html` y `_grafico_tendencia.html`. «Mi ficha» trae los mismos gráficos y la
+  sección «Análisis de tu avance»; el panel, un resumen de 2 o 3 frases.
+- **Alertas al funcionario** (`alertas.alertas_del_funcionario`, solo para el perfil Profesional y sobre sí mismo):
+  «Hoy aún no registras actividades» (lunes a viernes, sin registros de hoy; si ya corresponde «Sin registros», solo
+  esa), «No alcanzarías tu meta de <ítem>» (peligro, con el enlace a «Mi ficha») y «Hoy llevas X de Y ingresos
+  permitidos», que al llegar al tope pasa a advertencia. El mismo aviso del tope aparece arriba del botón Guardar del
+  formulario de nueva actividad.
+- **Mensajes del Delegado** (modelo `MensajeDelegado`, migración `0034`): desde el semáforo, botón «Enviar mensaje»
+  en la fila de cada funcionario (`/gestion/mensajes/nuevo/<id>/`). Escriben el Delegado, solo a funcionarios de su
+  delegación, el Coordinador y el Administrador (`permisos.puede_enviar_mensaje`); el Profesional no (403). Cada envío
+  queda en la auditoría (`enviar_mensaje`). El funcionario lo ve arriba de su panel como «Mensaje de tu delegado», con
+  el autor y la fecha, y lo marca como leído; los leídos quedan en «Mi ficha». El texto (hasta 500 caracteres) se
+  muestra escapado.
+
 ### 4. Asignación de delegados
 
 - **Quién:** la coordinación y la administración.

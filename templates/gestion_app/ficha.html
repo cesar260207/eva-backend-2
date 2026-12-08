@@ -53,8 +53,20 @@
     </div>
 </div>
 
+<div class="panel mb-4" id="analisis-avance">
+    <h2 class="section-label mb-2">Análisis de tu avance</h2>
+    <p class="small text-muted">Frases calculadas con tus datos del período: cumplimiento frente a lo esperado, metas más atrasada y más avanzada, ritmo, proyección al cierre (regla RN-PRY, propuesta) y días restantes.</p>
+    <ul class="mb-0">{% for frase in analisis %}<li>{{ frase }}</li>{% endfor %}</ul>
+</div>
+
+<div class="panel mb-4">
+    <h2 class="section-label mb-3">Cómo voy avanzando</h2>
+    {% include 'gestion_app/_mis_graficos.html' with avance=avance_graficos %}
+</div>
+
 <div class="panel mb-4">
     <div class="section-label mb-2">Metas del período</div>
+    <p class="mb-2"><strong>{{ texto_dias }}</strong></p>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead><tr><th>Ítem</th><th>Meta</th><th>Avance</th><th>% de cumplimiento</th><th>Ponderación</th><th>Diferencia</th><th>Estado</th></tr></thead>
@@ -71,6 +83,9 @@
                 </tr>
                 <tr>
                     <td colspan="7" class="border-top-0 pt-0">
+                        <p class="mb-1"><strong>{{ fila.mensaje }}</strong></p>
+                        {% if fila.ritmo %}<p class="small mb-1{% if fila.ritmo.supera_tope %} text-danger fw-semibold{% endif %}">{{ fila.ritmo.mensaje }}</p>{% endif %}
+                        {% if fila.proyeccion and not fila.cumplida %}<p class="small mb-1{% if not fila.proyeccion.alcanzaria %} text-danger fw-semibold{% endif %}">{{ fila.proyeccion.mensaje }}</p>{% endif %}
                         <details>
                             <summary class="small text-muted">Ver detalle del cálculo y de las actividades que aportan</summary>
                             {% if fila.formula %}
@@ -130,4 +145,16 @@
     </div>
 </div>
 {% endif %}
+
+<div class="panel mt-4" id="mensajes-leidos">
+    <h2 class="section-label mb-2">Mensajes de tu delegado</h2>
+    {% if mensajes_sin_leer %}<p class="small">Tienes {{ mensajes_sin_leer }} mensaje(s) sin leer en tu <a href="{% url 'panel' %}">panel</a>.</p>{% endif %}
+    <ul class="list-unstyled mb-0">
+    {% for mensaje in mensajes_leidos %}
+        <li class="border-bottom py-2"><div class="small text-muted">De {{ mensaje.autor.nombre }} · {{ mensaje.creado|date:'d-m-Y H:i' }} · leído el {{ mensaje.leido_en|date:'d-m-Y H:i' }}</div><div class="mensaje-delegado-texto">{{ mensaje.texto }}</div></li>
+    {% empty %}
+        <li class="text-muted">No tienes mensajes leídos.</li>
+    {% endfor %}
+    </ul>
+</div>
 {% endblock %}

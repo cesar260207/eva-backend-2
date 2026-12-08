@@ -1,0 +1,9 @@
+{% comment %}A9: mensajes sin leer del delegado, arriba del panel. El texto se muestra escapado (autoescape de Django).{% endcomment %}
+{% for mensaje in mensajes %}
+<section class="panel mensaje-delegado mb-3" aria-labelledby="mensaje-{{ mensaje.pk }}">
+    <h2 class="section-label mb-1" id="mensaje-{{ mensaje.pk }}">Mensaje de tu delegado</h2>
+    <p class="small text-muted mb-2">De {{ mensaje.autor.nombre }} · {{ mensaje.creado|date:'d-m-Y H:i' }}</p>
+    <p class="mensaje-delegado-texto">{{ mensaje.texto }}</p>
+    <form method="post" action="{% url 'mensaje_leido' mensaje.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-sgr" type="submit">Marcar como leído</button></form>
+</section>
+{% endfor %}

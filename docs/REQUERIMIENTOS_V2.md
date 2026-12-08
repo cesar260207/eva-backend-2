@@ -9,6 +9,7 @@ La versión 1 está en el informe de diseño (etapa 2): RF-001 a RF-038, RNF-001
 | v1 | Septiembre de 2026 | Informe de diseño (etapa 2) | RF-001 a RF-038, RNF-001 a RNF-018, RN-001 a RN-013 |
 | v2 | Octubre y noviembre de 2026 | Reunión de octubre 2026, Matriz SGR y descriptor de funciones | RF-039 a RF-050 y RNF-019 a RNF-020; RF-015, RF-025 y RF-035 pasan de «no implementado» a implementados; RN-014 a RN-018 |
 | v3 | Noviembre de 2026 | Matriz SGR completa: las 25 hojas y sus fórmulas | RF-063 a RF-065; RF-031 pasa de «no implementado» a implementado |
+| v4 | Diciembre de 2026 | Presentación ante el profesor y la comisión | Casilla del Tubo para el Profesional, ítem del Tubo en las tareas, panel del funcionario con metas, gráficos y alertas, mensajes del Delegado; RN-PRY (propuesta, por validar) |
 
 Fecha exacta de la reunión de octubre: [COMPLETAR POR EL GRUPO].
 
@@ -69,6 +70,15 @@ La regla 6 («no deben realizar ingresos solo para generar puntaje») es una pol
 | RN-016 | Desde el martes no se ingresan actividades de la semana anterior; la corrección de una actividad ya registrada no está sujeta al cierre mientras no cambie su día (regla 4). |
 | RN-017 | Cumplimiento del ítem = mín(avance / meta × 100, tope) + 10 por felicitación aplicada (máximo 3) − 30 por reclamo aplicado, entre 0 y el tope (reglas 7 y 8). |
 | RN-018 | Lo esperado al día descuenta los días de ausencia del funcionario, sin contar dos veces los días que se traslapan (regla 9). |
+| RN-PRY | **Propuesta del equipo, por validar con el cliente.** Proyección de una meta que cuenta actividades: ritmo actual = avance / días transcurridos del período (mínimo 1; hoy cuenta como transcurrido); avance proyectado al cierre = avance + ritmo actual × días que quedan después de hoy; la meta «no se alcanzaría» si el avance proyectado es menor que el objetivo. Una meta ya cumplida se alcanza. No se aplica a los ítems del Tubo. Implementada en `medicion.proyeccion_de_meta`; genera la alerta de peligro «No alcanzarías tu meta de ...» (`alertas.alertas_del_funcionario`). No cambia el cumplimiento ni el semáforo (RN-008). |
+
+### Cambios de diciembre 2026 (sin cambiar las fórmulas)
+
+- **Casilla del Tubo:** el Profesional vuelve a marcar «Ingresar al Tubo» al registrar su actividad (`permisos.puede_ingresar_al_tubo`). Confirmar «Realizada» sigue siendo del Delegado, el Coordinador o el Administrador (`permisos.PERFILES_CONFIRMAN_TAREAS`, ahora una lista propia).
+- **Ítem del Tubo:** las tareas creadas desde una actividad o una gestión social reciben el ítem tipo «tubo» del período (`tubo.item_tubo_para`), así RF-050 las cuenta. El comando `asignar_item_tubo` corrige las antiguas.
+- **Panel del funcionario:** metas del período con avance, cumplimiento, barra con lo esperado, semáforo con texto, cuánto falta, días restantes, ritmo necesario (redondeado hacia arriba, con aviso si supera `max_ingresos_diarios`) y proyección RN-PRY; dos tortas SVG y la tendencia semanal; análisis en «Mi ficha».
+- **Alertas al funcionario:** «Hoy aún no registras actividades» (día hábil, sin repetir la de RF-037 por días sin registro), «No alcanzarías tu meta de ...» y el tope diario («Hoy llevas X de Y ingresos permitidos»).
+- **Mensajes del Delegado:** modelo `MensajeDelegado`; escriben el Delegado (a su delegación), el Coordinador y el Administrador; cada envío queda en la auditoría.
 
 ## Preguntas pendientes para el municipio
 
@@ -80,3 +90,4 @@ Están también en el README.
 4. **Meta del ítem «Emergencia».** En varias hojas la meta trimestral coincide con el avance (por ejemplo, 304); falta confirmar la meta real.
 5. **Felicitaciones al gestor.** La regla 8 dice que las felicitaciones del usuario al gestor por mensaje no son válidas. El sistema permite dirigir un ajuste a cualquier funcionario siempre que tenga respaldo formal y lo informe el delegado; falta confirmar si una felicitación formal a un gestor cuenta.
 6. **Organizaciones sin delegación.** 2 organizaciones del territorio «ALFALFARES» y 22 sin territorio quedan para asignar a mano.
+7. **Proyección RN-PRY.** Es una regla propuesta por el equipo. Falta validar con el municipio: (a) si el ritmo debe medirse en días corridos o hábiles; (b) qué hacer al inicio del período, cuando con avance 0 la regla ya dice «no alcanzarías»; (c) si se descuentan las ausencias como en RN-018.
