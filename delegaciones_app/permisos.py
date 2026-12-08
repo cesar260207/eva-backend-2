@@ -123,20 +123,31 @@ def puede_eliminar_actividad(user):
     return user.has_perm(PERMISO_ELIMINAR_ACTIVIDAD)
 
 
-# Ingresar una actividad al Tubo de seguimiento lo deciden Administrador, Coordinador y Delegado, al registrar una
-# actividad propia o al aprobar la de otro. El Profesional no: su actividad ingresa si quien la aprueba lo decide.
-PERFILES_INGRESAN_AL_TUBO = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
+# Ingresar al Tubo de seguimiento la actividad que uno mismo registra: la casilla «Ingresar al Tubo» del registro.
+# La ven todos los perfiles, también el Profesional (pedido de la presentación de diciembre): la tarea queda a su cargo.
+PERFILES_INGRESAN_AL_TUBO = PERFILES
 
 
 def puede_ingresar_al_tubo(user):
-    """Decide si una actividad ingresa al Tubo: todos los perfiles menos el Profesional."""
+    """Marca «Ingresar al Tubo» al registrar su propia actividad: todos los perfiles, también el Profesional."""
     return perfil_de(user) in PERFILES_INGRESAN_AL_TUBO
 
 
-# Marcar una tarea del Tubo como Realizada es una confirmación: la hacen los mismos perfiles que deciden el ingreso.
-# El Profesional avanza sus tareas hasta «En proceso» y el Delegado de su delegación (o la coordinación) confirma
-# que se resolvieron. Así el ítem «Soluciones de ingresos al tubo» (RF-050) no sube sin que nadie lo revise.
-PERFILES_CONFIRMAN_TAREAS = PERFILES_INGRESAN_AL_TUBO
+# Ingresar al Tubo la actividad de otro, al aprobarla o después desde su ficha (si ya está aprobada), es parte de la
+# revisión: Administrador, Coordinador y Delegado. El Profesional no revisa, así que tampoco decide por otros.
+PERFILES_INGRESAN_AL_REVISAR = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
+
+
+def puede_ingresar_al_revisar(user):
+    """Ingresa al Tubo una actividad al aprobarla o ya aprobada: todos los perfiles menos el Profesional."""
+    return perfil_de(user) in PERFILES_INGRESAN_AL_REVISAR
+
+
+# Marcar una tarea del Tubo como Realizada es una confirmación y es independiente del ingreso: aunque el Profesional
+# ingresa sus actividades al Tubo, no confirma. Avanza sus tareas hasta «En proceso» y el Delegado de su delegación
+# (o la coordinación) confirma que se resolvieron. Así el ítem «Soluciones de ingresos al tubo» (RF-050) no sube sin
+# que nadie lo revise.
+PERFILES_CONFIRMAN_TAREAS = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
 
 
 def puede_confirmar_tarea(user):

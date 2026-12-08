@@ -16,12 +16,24 @@ from .permisos import asignar_perfil
 CLAVE_PRUEBA = 'clave-segura'
 
 
-def fijar_hoy(prueba, fecha):
+def fijar_hoy(prueba, fecha, todo=False):
     """Fija el «hoy» del cierre semanal (regla 4) mientras dura la prueba, para que las pruebas con fechas fijas de
-    septiembre no dependan del día en que se ejecutan. Devuelve el reemplazo: su return_value cambia la fecha."""
+    septiembre no dependan del día en que se ejecutan. Devuelve el reemplazo: su return_value cambia la fecha.
+
+    Con todo=True fija además timezone.localdate() (sin argumentos): la fecha de ingreso de las tareas del Tubo, los
+    días restantes del período, el porcentaje esperado y las alertas usan esa fecha, así que una prueba del cálculo
+    completo no depende del día en que se ejecuta. Con argumentos, localdate(valor) sigue convirtiendo el valor."""
     parche = mock.patch('delegaciones_app.reglas.fecha_de_hoy', return_value=fecha)
     reemplazo = parche.start()
     prueba.addCleanup(parche.stop)
+    if todo:
+        original = timezone.localdate
+
+        def localdate(*args, **kwargs):
+            return original(*args, **kwargs) if args or kwargs else reemplazo.return_value
+        parche_fecha = mock.patch('django.utils.timezone.localdate', side_effect=localdate)
+        parche_fecha.start()
+        prueba.addCleanup(parche_fecha.stop)
     return reemplazo
 
 

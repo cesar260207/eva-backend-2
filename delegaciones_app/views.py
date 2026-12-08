@@ -15,13 +15,13 @@ from .forms import (
     ActividadForm, AjusteForm, AsignarDelegadoForm, AusenciaForm, CasoSocialForm, ComentarioForm, CompromisoForm, EvidenciaForm, IngresoTuboForm, PlazoTareaForm, RevisionForm,
 )
 from .informes import PLAZOS, filtrar_actividades, filtrar_compromisos, resumen_por_responsable, situacion_de_plazo
-from .medicion import periodo_vigente, promedio_general, resultados_por_delegacion
+from .medicion import aporte_de_actividad, motivo_sin_aporte, periodo_vigente, promedio_general, resultados_por_delegacion
 from .models import Actividad, Ajuste, Auditoria, Ausencia, CasoSocial, Comentario, Compromiso, Delegacion, Evidencia, Funcionario, Periodo, Validacion, Vecino
 from .rut import es_rut_valido, normalizar_rut
-from .tubo import ingresar_actividad, ingresar_caso_social
+from .tubo import AVISO_SIN_ITEM, ingresar_actividad, ingresar_caso_social
 from .permisos import (
     ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad,
-    puede_confirmar_tarea, puede_ingresar_al_tubo, puede_revisar,
+    puede_confirmar_tarea, puede_ingresar_al_revisar, puede_ingresar_al_tubo, puede_revisar,
     puede_ver_todo, registrar_acceso_denegado, rol_requerido, tiene_rol,
 )
 
@@ -231,7 +231,8 @@ def actividad_nueva(request):
     if request.method == 'POST' and form.is_valid():
         datos = dict(form.cleaned_data)
         ingresar, plazo = datos.pop('ingresar_al_tubo', False), datos.pop('plazo_tubo', None)
-        # Doble control: el formulario ya quita la casilla al Profesional, y aquí se vuelve a exigir el permiso.
+        # Doble control: el formulario muestra la casilla según el perfil y aquí se vuelve a exigir el permiso. Todos los
+        # perfiles, también el Profesional, ingresan al Tubo la actividad que registran (la tarea queda a su cargo).
         ingresar = ingresar and puede_ingresar_al_tubo(request.user)
         try:
             with transaction.atomic():
@@ -246,6 +247,8 @@ def actividad_nueva(request):
         else:
             extra = f' Ingresó al Tubo con el folio {tarea.folio}.' if tarea else ''
             messages.success(request, f'Actividad creada con código {actividad.codigo_verificador}.{extra} Ahora sube su evidencia.')
+            if tarea and not tarea.item_id:
+                messages.warning(request, AVISO_SIN_ITEM)
             return redirect('evidencia_subir', actividad.codigo_verificador)
     return render(request, 'delegaciones_app/actividad_form.html', {'form': form, 'titulo': 'Registrar actividad'})
 
@@ -293,8 +296,12 @@ def actividad_detalle(request, codigo):
         'puede_validar': puede_revisar(request.user) and not es_autor,
         'puede_anular': puede_revisar(request.user) and not es_autor and actividad.estado == 'aprobada' and actividad.item.periodo.estado != 'cerrado',
         'hay_pendientes': any(evidencia.estado_revision == 'pendiente' for evidencia in actividad.evidencias.all()),
-        # La casilla «Ingresar al Tubo» de la revisión: solo para quien puede decidirlo y si aún no hay tarea vinculada.
-        'revision_form': RevisionForm(ingreso_al_tubo=puede_ingresar_al_tubo(request.user) and not actividad.compromiso_id),
+        # La casilla «Ingresar al Tubo» de la revisión: solo para quien puede decidirlo y si aún no hay tarea vinculada
+        # (si el Profesional ya la ingresó al registrarla, no aparece).
+        'revision_form': RevisionForm(ingreso_al_tubo=puede_ingresar_al_revisar(request.user) and not actividad.compromiso_id),
+        # PARTE 0.2 d: qué sumó la actividad aprobada o, en cualquier estado, por qué no suma.
+        'aporte': aporte_de_actividad(actividad) if actividad.estado == 'aprobada' else None,
+        'motivo_sin_aporte': motivo_sin_aporte(actividad),
         # Una actividad aprobada sin tarea vinculada todavía puede ingresar al Tubo, mientras su período esté abierto.
         'ingreso_tubo_form': IngresoTuboForm() if _puede_ingresar_aprobada(request.user, actividad) else None,
         'puede_comentar': puede_comentar,
@@ -371,7 +378,7 @@ def revisar_actividad(request, codigo, decision):
         return redirect('actividad_detalle', codigo=codigo)
     datos = request.POST.copy()
     datos['decision'] = decision
-    puede_ingresar = puede_ingresar_al_tubo(request.user) and not actividad.compromiso_id
+    puede_ingresar = puede_ingresar_al_revisar(request.user) and not actividad.compromiso_id
     form = RevisionForm(datos, ingreso_al_tubo=puede_ingresar)
     if not form.is_valid():
         messages.error(request, ' '.join(error for errores in form.errors.values() for error in errores))
@@ -399,7 +406,15 @@ def revisar_actividad(request, codigo, decision):
         messages.error(request, ' '.join(error.messages))
         return redirect('actividad_detalle', codigo=codigo)
     extra = f' Ingresó al Tubo con el folio {tarea.folio}.' if tarea else ''
-    messages.success(request, f'Actividad {actividad.codigo_verificador}: {actividad.get_estado_display()}.{extra}')
+    if decision == 'aprobar':
+        # PARTE 0.2 d: el mensaje dice qué sumó la aprobación o por qué no suma, con el avance ya recalculado.
+        suma, explicacion = aporte_de_actividad(actividad)
+        texto = f'Actividad {actividad.codigo_verificador} aprobada. {explicacion}.' if suma else f'Actividad {actividad.codigo_verificador} aprobada, pero {explicacion}.'
+        (messages.success if suma else messages.warning)(request, texto + extra)
+    else:
+        messages.success(request, f'Actividad {actividad.codigo_verificador}: {actividad.get_estado_display()}.{extra}')
+    if tarea and not tarea.item_id:
+        messages.warning(request, AVISO_SIN_ITEM)
     return redirect('actividad_detalle', codigo=codigo)
 
 
@@ -408,7 +423,7 @@ MENSAJE_INGRESO_NO_DISPONIBLE = 'Solo se ingresa así al Tubo una actividad apro
 
 def _puede_ingresar_aprobada(user, actividad):
     """Si el usuario puede ingresar al Tubo, desde su ficha, una actividad ya aprobada que aún no tiene tarea."""
-    return (puede_ingresar_al_tubo(user) and actividad.estado == 'aprobada' and not actividad.compromiso_id
+    return (puede_ingresar_al_revisar(user) and actividad.estado == 'aprobada' and not actividad.compromiso_id
             and actividad.item_id is not None and actividad.item.periodo.estado != 'cerrado')
 
 
@@ -416,12 +431,12 @@ def _puede_ingresar_aprobada(user, actividad):
 def actividad_ingresar_tubo(request, codigo):
     """Ingresa al Tubo una actividad ya aprobada que no se ingresó al registrarla ni al revisarla.
 
-    Lo hacen Administrador, Coordinador o Delegado (permisos.puede_ingresar_al_tubo), dentro de su ámbito. La tarea
+    Lo hacen Administrador, Coordinador o Delegado (permisos.puede_ingresar_al_revisar), dentro de su ámbito. La tarea
     queda a cargo del autor de la actividad, como al aprobar, y el primer historial y la auditoría nombran a quien
     decidió el ingreso. La actividad sigue aprobada y bloqueada: solo se le vincula la tarea."""
     if request.method != 'POST':
         return redirect('actividad_detalle', codigo=codigo)
-    if not puede_ingresar_al_tubo(request.user):
+    if not puede_ingresar_al_revisar(request.user):
         registrar_acceso_denegado(request, 'Actividad', codigo, 'perfil sin ingreso al Tubo')
         messages.error(request, 'Solo Administrador, Coordinador o Delegado ingresan actividades al Tubo.')
         return redirect('actividad_detalle', codigo=codigo)
@@ -444,6 +459,8 @@ def actividad_ingresar_tubo(request, codigo):
         messages.error(request, ' '.join(error.messages))
         return redirect('actividad_detalle', codigo=codigo)
     messages.success(request, f'La actividad {actividad.codigo_verificador} ingresó al Tubo con el folio {tarea.folio}.')
+    if not tarea.item_id:
+        messages.warning(request, AVISO_SIN_ITEM)
     return redirect('actividad_detalle', codigo=codigo)
 
 
@@ -567,6 +584,8 @@ def compromiso_nuevo(request):
             compromiso.registrar_historial(funcionario, '', 'Creación de la tarea' if compromiso.tipo == 'solicitud' else 'Ingreso de la carta')
             Auditoria.registrar_evento(request.user, 'crear', 'Compromiso', compromiso.folio, None, {'delegacion': compromiso.delegacion.nombre, 'tipo': compromiso.tipo})
         messages.success(request, f'{"Carta registrada" if compromiso.tipo == "carta" else "Tarea creada"} con folio {compromiso.folio}.')
+        if compromiso.tipo == 'solicitud' and not compromiso.item_id:
+            messages.warning(request, 'La tarea no tiene ítem medible: aunque se confirme como Realizada, no suma al porcentaje de la delegación.')
         return redirect(f'{reverse("agenda")}?tubo=carta' if compromiso.tipo == 'carta' else 'agenda')
     titulo = 'Registrar carta en el Tubo de cartas' if tipo == 'carta' else 'Agregar al tubo de trabajo'
     return render(request, 'delegaciones_app/compromiso_form.html', {'form': form, 'titulo': titulo, 'asigna': puede_ver_todo(request.user)})
@@ -965,6 +984,8 @@ def caso_social_nuevo(request):
             else:
                 extra = f' Ingresó al Tubo con el folio {tarea.folio}.' if tarea else ''
                 messages.success(request, f'La gestión social fue registrada.{extra}')
+                if tarea and not tarea.item_id:
+                    messages.warning(request, AVISO_SIN_ITEM)
                 return redirect('casos_sociales')
     return render(request, 'delegaciones_app/formulario_nuevo.html', {'form': form, 'titulo': 'Registrar atención social'})
 
@@ -1023,6 +1044,8 @@ def caso_social_editar(request, pk):
             form.add_error(None, error)
         else:
             messages.success(request, 'La gestión social fue actualizada.')
+            if tarea and not tarea.item_id:
+                messages.warning(request, AVISO_SIN_ITEM)
             return redirect('casos_sociales')
     return render(request, 'delegaciones_app/formulario_nuevo.html', {'form': form, 'titulo': 'Modificar gestión social'})
 

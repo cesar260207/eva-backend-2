@@ -648,16 +648,38 @@ class IngresoAlTuboTests(EscenarioBase, TestCase):
         datos.update(extra)
         return datos
 
-    def test_el_profesional_no_ve_la_casilla_ni_ingresa_al_tubo(self):
-        """CP-EVA-048 CU-01 Ingresar actividad al Tubo (RF-059, RF-020). El Profesional no ve la casilla y, aunque la envíe, no se crea tarea.
+    def test_el_profesional_ve_la_casilla_e_ingresa_al_tubo(self):
+        """CP-EVA-048 CU-01 Ingresar actividad al Tubo (RF-059, RF-020). El Profesional ve la casilla al registrar su actividad y, marcada, se crea la tarea vinculada a su cargo.
 
-        Reemplaza a test_una_actividad_marcada_ingresa_al_tubo: antes cualquier perfil marcaba «Ingresar al Tubo» al
-        registrar; ahora lo deciden Administrador, Coordinador o Delegado, al registrar o al aprobar, y el Profesional no.
+        Pedido de la presentación de diciembre (PARTE 0.1): el Profesional vuelve a elegir si su actividad va al Tubo.
+        Al aprobarla, como ya está vinculada, la casilla no aparece; confirmar la tarea como Realizada sigue siendo
+        del Delegado o la coordinación (test_el_profesional_ingresa_pero_no_confirma_realizada).
         """
-        self.assertNotContains(self.client.get(reverse('actividad_nueva')), 'name="ingresar_al_tubo"')
+        self.assertContains(self.client.get(reverse('actividad_nueva')), 'name="ingresar_al_tubo"')
         self.client.post(reverse('actividad_nueva'), self._datos_actividad(ingresar_al_tubo='on', plazo_tubo='2026-09-20'))
-        self.assertIsNone(Actividad.objects.get(solicitud_problema='Luminaria apagada').compromiso)
-        self.assertFalse(Compromiso.objects.exists())
+        actividad = Actividad.objects.get(solicitud_problema='Luminaria apagada')
+        tarea = actividad.compromiso
+        self.assertIsNotNone(tarea)
+        self.assertEqual((tarea.funcionario_responsable, tarea.solicitante, tarea.fecha_comprometida, tarea.delegacion),
+                         (self.autor, 'Ana Rojas', date(2026, 9, 20), self.centro))
+        self.assertEqual(tarea.historial.get().autor, self.autor)
+        # Ya vinculada: al aprobar, el Delegado no ve la casilla «Ingresar al Tubo».
+        self.nueva_evidencia(actividad)
+        self.client.force_login(self.usuario_verificador)
+        ayuda = 'Si la apruebas, se crea una tarea en el Tubo de la delegación para hacerle seguimiento.'
+        self.assertNotContains(self.client.get(reverse('actividad_detalle', args=[actividad.codigo_verificador])), ayuda)
+
+    def test_el_profesional_ingresa_pero_no_confirma_realizada(self):
+        """CP-EVA-048b CU-13.2 Reflejar cierre de compromiso (RF-018, RF-059). Separar el ingreso de la confirmación: el Profesional ingresa al Tubo, pero no marca su tarea como Realizada."""
+        from .permisos import puede_confirmar_tarea, puede_ingresar_al_tubo
+        self.assertTrue(puede_ingresar_al_tubo(self.usuario_autor))
+        self.assertFalse(puede_confirmar_tarea(self.usuario_autor))
+        self.client.post(reverse('actividad_nueva'), self._datos_actividad(ingresar_al_tubo='on'))
+        tarea = Actividad.objects.get(solicitud_problema='Luminaria apagada').compromiso
+        self.client.post(reverse('compromiso_estado', args=[tarea.pk, 'proceso']))
+        respuesta = self.client.post(reverse('compromiso_estado', args=[tarea.pk, 'realizado']), follow=True)
+        self.assertContains(respuesta, 'lo confirma el Delegado de tu delegación o la coordinación')
+        self.assertEqual(Compromiso.objects.get(pk=tarea.pk).estado, 'proceso')
 
     def test_el_delegado_y_el_administrador_ingresan_al_registrar(self):
         """CP-EVA-070 CU-01 Ingresar actividad al Tubo (RF-059, RF-020). Delegado y Administrador ven la casilla y, marcada, se crea la tarea vinculada."""
@@ -780,8 +802,8 @@ class IngresoAlTuboAlAprobarTests(EscenarioBase, TestCase):
         self.assertFalse(Compromiso.objects.exists())
 
     def test_puede_ingresar_al_tubo_segun_el_perfil(self):
-        """CP-EVA-075 CU-26 Perfiles y permisos (RF-002, RF-059). Ingresan al Tubo Administrador, Coordinador y Delegado; el Profesional no."""
-        from .permisos import puede_ingresar_al_tubo
+        """CP-EVA-075 CU-26 Perfiles y permisos (RF-002, RF-059). Al registrar ingresan al Tubo todos los perfiles; al revisar, Administrador, Coordinador y Delegado, no el Profesional."""
+        from .permisos import puede_ingresar_al_revisar, puede_ingresar_al_tubo
         perfiles = {
             'Administrador': crear_funcionario('admin-perfil-tubo', 'administrador', cargo=self.cargo),
             'Coordinador': crear_funcionario('coord-perfil-tubo', 'coordinador', cargo=self.cargo),
@@ -791,7 +813,8 @@ class IngresoAlTuboAlAprobarTests(EscenarioBase, TestCase):
         for perfil, usuario in perfiles.items():
             with self.subTest(perfil=perfil):
                 self.assertTrue(usuario.groups.filter(name=perfil).exists())
-                self.assertEqual(puede_ingresar_al_tubo(usuario), perfil != 'Profesional')
+                self.assertTrue(puede_ingresar_al_tubo(usuario))
+                self.assertEqual(puede_ingresar_al_revisar(usuario), perfil != 'Profesional')
 
 
 class ConfirmacionHistorialEIngresoTardioTests(EscenarioBase, TestCase):

@@ -149,7 +149,9 @@ repite cuando se cargan metas o actividades directamente en la base.
 último carga los 13 cargos de la matriz (`data/matriz_cargos.json`), el ítem «Atención de casos sociales» con
 una meta de 2 para `funcionario.centro` (aprobar una actividad cambia el semáforo de rojo a ámbar), el ítem
 «Seguridad y prevencion» con una meta de 3 para `delegado.demo` (así el Delegado también tiene su ficha y su
-semáforo en el trimestre en curso), el PDF ficticio de la evidencia de la actividad aprobada de ejemplo (si
+semáforo en el trimestre en curso) y, en una base nueva, el ítem «Soluciones de ingresos al tubo» (15 %) con una
+meta de 2 tareas para `delegado.demo`, para mostrar que confirmar una tarea del Tubo sube el porcentaje de Centro.
+Al final ejecuta `asignar_item_tubo`. También carga el PDF ficticio de la evidencia de la actividad aprobada de ejemplo (si
 falta, se crea en `media/`), y ejemplos
 ficticios de organización, felicitación por decidir, ausencia y atención social.
 
@@ -298,11 +300,19 @@ responde con un mensaje de éxito o de error.
   guardó antes.
 - **Qué guarda:** la actividad con un código verificador único e inmutable (`EVD-fecha-sufijo`) y el
   evento `crear` en la auditoría. Luego lleva a «Subir evidencia».
-- **Ingreso al Tubo:** la casilla «Ingresar al Tubo de seguimiento» (con su plazo) aparece solo para
-  Administrador, Coordinador y Delegado (`permisos.puede_ingresar_al_tubo`); marcada, crea una tarea en el
-  Tubo vinculada a la actividad. El Profesional no la ve y, aunque envíe el campo, no se crea la tarea: su
-  actividad ingresa al Tubo si quien la aprueba lo decide. Vincular una tarea que ya existe sigue abierto a todos,
-  pero la lista ofrece solo las tareas abiertas del Tubo de trabajo (no cartas ni tareas realizadas).
+- **Ingreso al Tubo:** la casilla «Ingresar al Tubo de seguimiento» (con su plazo) aparece para todos los
+  perfiles al registrar su propia actividad, también para el Profesional (`permisos.puede_ingresar_al_tubo`,
+  pedido de la presentación de diciembre); marcada, crea una tarea en el Tubo vinculada a la actividad, a cargo
+  de quien la registró. Si ya está vinculada, al aprobarla la casilla no vuelve a aparecer. Ingresar al Tubo no
+  es confirmar: marcar la tarea como Realizada sigue siendo del Delegado o la coordinación. Vincular una tarea
+  que ya existe sigue abierto a todos, pero la lista ofrece solo las tareas abiertas del Tubo de trabajo (no
+  cartas ni tareas realizadas).
+- **Ítem del Tubo:** toda tarea creada desde una actividad o una gestión social recibe el ítem tipo «tubo» del
+  período que contiene su fecha de ingreso y que tiene metas en su delegación (`tubo.item_tubo_para`; con varios,
+  el del cargo del responsable). Sin ese ítem, «Soluciones de ingresos al tubo» no la contaría y confirmarla no
+  subiría el porcentaje; si el período no lo tiene, el mensaje lo avisa: «La tarea quedó en el Tubo, pero el
+  período no tiene un ítem de Tubo con metas: no suma al porcentaje». Para las tareas antiguas sin ítem:
+  `python manage.py asignar_item_tubo` (idempotente; `seed_demo` lo ejecuta al final).
 - **Después:** el autor o la coordinación la modifican mientras no esté aprobada ni su período esté
   cerrado. Eliminarla es una operación crítica: exige el permiso `delete_actividad` (Coordinador y
   Administrador) y una confirmación que avisa cuántas evidencias se borran con ella.
@@ -317,8 +327,16 @@ responde con un mensaje de éxito o de error.
 - **Qué guarda:** una `Validacion` por cada evidencia pendiente, el nuevo estado de la actividad, el
   recálculo de los indicadores de las metas y el evento `aprobar` o `rechazar` en la auditoría. Si se
   rechaza, el autor corrige y la actividad vuelve a revisión.
+- **Mensaje al aprobar:** dice qué sumó la aprobación, con el avance ya recalculado («Aprobada. Suma 1 a la meta
+  «Atención territorial» de Ana (ahora 5 de 20 actividades)»), o por qué no suma («Aprobada, pero no suma a
+  ninguna meta porque falta el nombre y teléfono del usuario»). Los motivos son los del cálculo
+  (`medicion.motivo_sin_aporte`): falta de nombre y teléfono, gestión interna o previa, ítem sin metas en la
+  delegación, ítem que se mide con el Tubo, fecha fuera del período o período cerrado. La ficha de la actividad
+  muestra el mismo texto. Si el panel, el dashboard o el semáforo muestran otro período que el de la última
+  actividad aprobada, lo dicen: «Estás viendo el período X; tu actividad ... pertenece al período Y», con un
+  enlace a ese período.
 - **Ingreso al Tubo al aprobar:** si la actividad no tiene tarea vinculada, quien revisa con perfil
-  Administrador, Coordinador o Delegado puede marcar «Ingresar al Tubo de seguimiento» y su plazo (no anterior
+  Administrador, Coordinador o Delegado (`permisos.puede_ingresar_al_revisar`) puede marcar «Ingresar al Tubo de seguimiento» y su plazo (no anterior
   a hoy; vacío, 14 días). Al aprobar se crea la tarea en la misma transacción, a cargo del autor de la
   actividad, con el revisor en el primer historial y el folio en la auditoría. Al rechazar o pedir
   antecedentes la casilla se ignora.
@@ -341,13 +359,16 @@ responde con un mensaje de éxito o de error.
   puede ser pasado. El Profesional fija el plazo al crear su tarea, pero después no lo cambia: lo hacen el
   Delegado, desde la ficha de la tarea («Cambiar plazo», con motivo que queda en el historial y el evento
   `cambiar_plazo` en la auditoría), o la coordinación.
+- **Ítem:** en el Tubo de trabajo, el formulario propone el ítem tipo «tubo» del período de la delegación; si la
+  tarea queda sin ítem, el mensaje avisa que no sumará al porcentaje al confirmarla.
 - **Qué guarda:** la tarea con un folio único (`AGR-fecha-sufijo`), su primera línea de historial
   («Creación de la tarea») y el evento `crear` en la auditoría.
 - **Cambios de estado:** Ingresada, Pendiente, En proceso y Realizada, solo por transiciones permitidas
   (`Compromiso.set_estado`). Los hace el responsable o la coordinación; cada cambio agrega una línea al
   historial con su observación y queda en la auditoría.
 - **Confirmar Realizada:** marcar una tarea como Realizada lo hacen Administrador, Coordinador o Delegado
-  (`permisos.puede_confirmar_tarea`). El Profesional avanza sus tareas hasta En proceso y el Delegado de su
+  (`permisos.puede_confirmar_tarea`, con su propia lista `PERFILES_CONFIRMAN_TAREAS`, separada de quién ingresa
+  al Tubo). El Profesional avanza sus tareas hasta En proceso y el Delegado de su
   delegación la confirma con el botón «Confirmar realizada», sin poder cambiarle otro estado. Así el ítem
   «Soluciones de ingresos al tubo» (RF-050) no sube sin revisión. El Profesional tampoco crea una tarea ya
   realizada.
@@ -645,6 +666,7 @@ En un servidor que ya está en `f910537` (PR #16), `migrate --plan` debe listar 
 python manage.py migrate
 python manage.py seed_demo          # entrega o genera la clave demo una sola vez
 python manage.py calcular_indicadores
+python manage.py asignar_item_tubo  # tareas antiguas del Tubo sin ítem: idempotente
 python manage.py collectstatic --noinput
 ```
 

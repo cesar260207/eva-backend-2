@@ -1748,8 +1748,9 @@ class SeedDemoTests(TestCase):
 			# Dos períodos: julio-septiembre 2026 y el trimestre de la fecha actual, cada uno con sus 5 parámetros.
 			'Delegacion': 6, 'Funcionario': 9, 'FuncionarioRol': 9, 'UsuarioMaestro': 1, 'Periodo': 2, 'ParametroVersionado': 10,
 			# Julio-septiembre: un ítem por cargo (delegados y Profesional). Trimestre actual: el ítem del Profesional,
-			# el de delegado.demo (con su meta) y los 80 ítems de los 13 cargos de la matriz (data/matriz_cargos.json).
-			'ItemMedible': 84, 'Meta': 8, 'Catalogo': 5, 'Indicador': 8, 'Compromiso': 9, 'HistorialCompromiso': 9,
+			# los dos de delegado.demo (actividades y «Soluciones de ingresos al tubo», con sus metas) y los 80 ítems de
+			# los 13 cargos de la matriz (data/matriz_cargos.json).
+			'ItemMedible': 85, 'Meta': 9, 'Catalogo': 5, 'Indicador': 9, 'Compromiso': 9, 'HistorialCompromiso': 9,
 			'Actividad': 1, 'Evidencia': 1, 'Validacion': 1, 'MedicionDelegacion': 6,
 			# Ejemplos ficticios de las reglas de octubre.
 			'Organizacion': 7, 'Ajuste': 1, 'Ausencia': 1, 'CasoSocial': 1,
@@ -1831,7 +1832,8 @@ class SeedDemoTests(TestCase):
 		# En julio-septiembre se reutilizan la meta y el ítem migrados; el trimestre actual agrega los suyos.
 		self.assertEqual(Meta.objects.filter(funcionario=migrado, item__periodo=periodo).count(), 1)
 		self.assertEqual(ItemMedible.objects.filter(cargo=cargo, periodo=periodo).count(), 1)
-		self.assertEqual((Funcionario.objects.count(), Meta.objects.count(), Periodo.objects.count()), (9, 8, 2))
+		# Incluye la meta de delegado.demo en «Soluciones de ingresos al tubo» del trimestre actual (PARTE 0.2).
+		self.assertEqual((Funcionario.objects.count(), Meta.objects.count(), Periodo.objects.count()), (9, 9, 2))
 
 
 class AuditoriaTests(BaseOperacion):

@@ -44,6 +44,8 @@ def _contexto_medicion(request):
         'hoy': timezone.localdate(),
         'esperado': periodo.porcentaje_esperado() if periodo else None,
         'tope': periodo.obtener_parametro('maximo_cumplimiento', '120') if periodo else None,
+        # PARTE 0.2 e: si la última actividad aprobada del ámbito es de otro período, la pantalla lo dice.
+        'aviso_periodo': medicion.aviso_de_periodo(_actividades_autorizadas(request.user), periodo, propia=False),
     }
 
 
@@ -79,6 +81,11 @@ def panel(request):
         'alertas': alertas_de(user)[:5],
         **_resumen_operacional(user),
     }
+    propio = contexto['funcionario']
+    if perfil in (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO) or propio is None:
+        contexto['aviso_periodo'] = medicion.aviso_de_periodo(_actividades_autorizadas(user), periodo_vigente(), propia=False)
+    else:
+        contexto['aviso_periodo'] = medicion.aviso_de_periodo(Actividad.objects.filter(funcionario_autor=propio), periodo_vigente())
     if perfil in (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR):
         periodo = periodo_vigente()
         delegaciones = resultados_por_delegacion(periodo) if periodo else []

@@ -389,9 +389,9 @@ class ActividadForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm):
         self.fields['fecha'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M']
         if not self.instance.pk:
             self.fields['fecha'].initial = timezone.localtime().replace(second=0, microsecond=0)
-        # Ingresar al Tubo es una decisión del registro y solo la toman Administrador, Coordinador y Delegado: el
-        # Profesional no ve la casilla y, aunque la envíe, no llega a cleaned_data. Al modificar, la tarea ya
-        # vinculada se mantiene.
+        # Ingresar al Tubo es una decisión del registro: la toma quien registra su propia actividad, de cualquier perfil
+        # (también el Profesional; la tarea queda a su cargo). Sin el permiso la casilla no existe y, aunque se envíe,
+        # no llega a cleaned_data. Al modificar, la tarea ya vinculada se mantiene.
         if self.instance.pk or not (user and puede_ingresar_al_tubo(user)):
             del self.fields['ingresar_al_tubo']
             del self.fields['plazo_tubo']
@@ -551,6 +551,17 @@ class CompromisoForm(VersionOptimistaForm, FormularioBootstrap, forms.ModelForm)
             self.fields['funcionario_responsable'].label = 'Delegado responsable'
             self.fields['funcionario_responsable'].help_text = 'La coordinación asigna la tarea a un delegado de la delegación elegida.'
         self.fields['item'].queryset = ItemMedible.objects.exclude(periodo__estado='cerrado').select_related('cargo', 'periodo')
+        self.fields['item'].help_text = ('En el Tubo de trabajo se propone el ítem «tubo» del período de tu delegación. '
+                                         'Sin ítem, la tarea no suma al porcentaje de la delegación al confirmarla.')
+        if not self.instance.pk and not self.initial.get('item') and (self.initial.get('tipo') or 'solicitud') == 'solicitud':
+            # PARTE 0.2 b: el mismo ítem que recibe una tarea creada desde una actividad (tubo.item_tubo_para).
+            from .tubo import item_tubo_para
+            delegacion = funcionario.delegacion if funcionario and funcionario.delegacion_id else None
+            if str(self.initial.get('delegacion') or '').isdigit():
+                delegacion = self.fields['delegacion'].queryset.filter(pk=int(self.initial['delegacion'])).first() or delegacion
+            propuesto = item_tubo_para(delegacion, timezone.localdate(), funcionario)
+            if propuesto:
+                self.initial['item'] = propuesto.pk
         organizaciones = Q(activa=True)
         if not ve_todo:
             organizaciones &= Q(delegacion_id=funcionario.delegacion_id) if funcionario and funcionario.delegacion_id else Q(pk__in=[])

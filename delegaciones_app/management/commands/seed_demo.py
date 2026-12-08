@@ -28,6 +28,9 @@ ITEM = 'Seguridad y prevencion'
 # Trimestre que incluye la fecha actual, como el del servidor: un ítem del cargo de funcionario.centro con una
 # meta pequeña (2), para que aprobar una actividad en la demostración cambie el semáforo de rojo a ámbar.
 ITEM_TRIMESTRE = 'Atención de casos sociales'
+# Ítem tipo «tubo» de delegado.demo en el trimestre actual (como «Gestor de seguridad» en la matriz: 15 %).
+ITEM_TUBO = 'Soluciones de ingresos al tubo'
+PONDERACION_TUBO = 15
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 MATRIZ = Path(__file__).resolve().parents[3] / 'data' / 'matriz_cargos.json'
 
@@ -143,6 +146,8 @@ class Command(BaseCommand):
             self._ejemplos_de_octubre(trimestre, centro, delegado_centro, administrador)
         self._datos_evaluacion3(delegaciones, catalogo, centro, delegado_centro)
         indicadores = sum(self._indicadores(p) for p in (periodo, trimestre) if p)
+        # PARTE 0.2 c: las tareas cargadas sin ítem reciben el ítem «tubo» de su período, si lo hay (idempotente).
+        call_command('asignar_item_tubo', stdout=self.stdout)
 
         if clave_generada:
             self.stdout.write(self.style.WARNING(f'Clave generada para las cuentas demo NUEVAS (se muestra una sola vez): {clave}'))
@@ -223,12 +228,31 @@ class Command(BaseCommand):
         )
         if delegado is not None:
             item_delegado = ItemMedible.objects.get_or_create(
-                nombre=ITEM, cargo=delegado.cargo, periodo=trimestre, defaults={'ponderacion': 100},
+                nombre=ITEM, cargo=delegado.cargo, periodo=trimestre, defaults={'ponderacion': 100 - PONDERACION_TUBO},
             )[0]
             Meta.objects.get_or_create(
                 item=item_delegado, funcionario=delegado, defaults={'valor_objetivo': 3, 'unidad': 'actividades', 'ponderador': 100},
             )
+            self._item_tubo(trimestre, delegado)
         return trimestre
+
+    def _item_tubo(self, trimestre, delegado):
+        """Ítem «Soluciones de ingresos al tubo» del cargo de delegado.demo, con su meta, para que en la demostración
+        confirmar una tarea del Tubo suba el porcentaje de Centro (PARTE 0.2). Como la ponderación del cargo no puede
+        pasar de 100 % (RN-001), en una base ya cargada con el ítem del delegado al 100 % no se agrega: se configura
+        desde los mantenedores de ítems y metas."""
+        existente = ItemMedible.objects.filter(nombre=ITEM_TUBO, cargo=delegado.cargo, periodo=trimestre).first()
+        if existente is None:
+            otros = sum(ItemMedible.objects.filter(cargo=delegado.cargo, periodo=trimestre).values_list('ponderacion', flat=True))
+            if otros + PONDERACION_TUBO > 100:
+                return None
+            existente = ItemMedible.objects.create(
+                nombre=ITEM_TUBO, cargo=delegado.cargo, periodo=trimestre, ponderacion=PONDERACION_TUBO, tipo_calculo='tubo',
+            )
+        Meta.objects.get_or_create(
+            item=existente, funcionario=delegado, defaults={'valor_objetivo': 2, 'unidad': 'tareas', 'ponderador': 100},
+        )
+        return existente
 
     def _organizaciones(self, delegaciones):
         """Organizaciones ficticias con el tipo que deduce el importador a partir del nombre."""

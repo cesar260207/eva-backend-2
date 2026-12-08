@@ -180,6 +180,90 @@ def ficha_personal(funcionario, periodo):
     }
 
 
+def _motivo_como_frase(motivo):
+    """«Falta el nombre y teléfono del usuario.» -> «falta el nombre y teléfono del usuario», para «porque ...»."""
+    motivo = (motivo or '').strip().rstrip('.')
+    if motivo.startswith('Otra gestión:'):
+        return 'es «otra gestión»: ' + motivo.split(':', 1)[1].strip()
+    if motivo.startswith('Gestión previa:'):
+        return 'es una gestión previa, que ' + motivo.split(':', 1)[1].strip()
+    return motivo[:1].lower() + motivo[1:]
+
+
+def metas_de_actividad(actividad):
+    """Metas a las que aporta la actividad: las del ítem cuyo funcionario no tiene delegación o es de la delegación de
+    la actividad (el mismo criterio de Actividad.actualizar_indicadores y Meta.actividades_que_aportan)."""
+    if not actividad.item_id:
+        return []
+    return [meta for meta in actividad.item.metas.select_related('funcionario').order_by('pk')
+            if meta.funcionario.delegacion_id in (None, actividad.delegacion_id)]
+
+
+def motivo_sin_aporte(actividad):
+    """Por qué la actividad no suma a ninguna meta, o None si suma (o sumará al aprobarse).
+
+    Son los motivos reales del cálculo: motivo_sin_puntaje (falta nombre y teléfono, gestión interna o gestión previa,
+    ver reglas.evaluar_puntaje), un ítem que se mide con las tareas del Tubo, el ítem sin metas en la delegación, la
+    fecha fuera del período o el período cerrado.
+    """
+    if not actividad.cuenta_puntaje:
+        return _motivo_como_frase(actividad.motivo_sin_puntaje)
+    if actividad.tipo_accion != 'ejecucion':
+        return 'es una gestión previa'
+    item = actividad.item
+    if item is None:
+        return 'no tiene ítem de medición'
+    periodo = item.periodo
+    if periodo.estado == 'cerrado':
+        return f'el período «{periodo.nombre}» está cerrado'
+    fecha = timezone.localtime(actividad.fecha).date()
+    if not periodo.fecha_inicio <= fecha <= periodo.fecha_termino:
+        return f'su fecha ({fecha:%d-%m-%Y}) está fuera del período «{periodo.nombre}»'
+    if item.tipo_calculo in item.TIPOS_TUBO:
+        return f'el ítem «{item.nombre}» se mide con las tareas del Tubo, no con actividades'
+    if not metas_de_actividad(actividad):
+        return f'el ítem «{item.nombre}» no tiene metas en la delegación {actividad.delegacion.nombre}'
+    return None
+
+
+def aporte_de_actividad(actividad):
+    """Texto que explica qué sumó una actividad aprobada (PARTE 0.2 d).
+
+    «Suma 1 a la meta «Atención territorial» de Ana (ahora 5 de 20)» por cada meta, con el avance del último indicador;
+    o «no suma a ninguna meta porque <motivo>». Devuelve (suma, texto).
+    """
+    motivo = motivo_sin_aporte(actividad)
+    if motivo:
+        return False, f'no suma a ninguna meta porque {motivo}'
+    partes = []
+    for meta in metas_de_actividad(actividad):
+        indicador = meta.indicadores.order_by('-fecha_calculo', '-pk').first()
+        avance = _numero(indicador.avance) if indicador else '0'
+        partes.append(f'Suma 1 a la meta «{meta.item.nombre}» de {meta.funcionario.nombre} '
+                      f'(ahora {avance} de {_numero(meta.valor_objetivo)} {meta.unidad})')
+    return True, '; '.join(partes)
+
+
+def aviso_de_periodo(actividades, periodo, propia=True):
+    """Si la última actividad aprobada del ámbito es de otro período que el que se muestra, el aviso para la pantalla
+    (PARTE 0.2 e): periodo_vigente elige el abierto más reciente y la actividad puede pertenecer a otro.
+
+    `actividades` ya viene limitado al ámbito del usuario. Devuelve None o un diccionario con el texto y, si ese
+    período tiene indicadores, el período para enlazarlo (?periodo=).
+    """
+    if periodo is None:
+        return None
+    ultima = actividades.filter(estado='aprobada').select_related('item__periodo').order_by('-actualizada', '-pk').first()
+    if ultima is None or ultima.item is None or ultima.item.periodo_id == periodo.pk:
+        return None
+    otro = ultima.item.periodo
+    quien = f'tu actividad {ultima.codigo_verificador}, la última aprobada,' if propia else         f'la actividad {ultima.codigo_verificador}, la última aprobada de tu ámbito,'
+    return {
+        'texto': f'Estás viendo el período «{periodo.nombre}»; {quien} pertenece al período «{otro.nombre}».',
+        'periodo': otro if periodos_con_indicadores().filter(pk=otro.pk).exists() else None,
+    }
+
+
 def _esperado_equipo(funcionarios, periodo):
     if not funcionarios:
         return periodo.porcentaje_esperado()
