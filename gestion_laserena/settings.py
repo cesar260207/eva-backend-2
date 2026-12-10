@@ -50,12 +50,6 @@ INSTALLED_APPS = [
     'gestion_app',
     # Inscripción de beneficiarios de actividades de infancia (reemplaza el Google Form de fin de año).
     'beneficiarios_app',
-    # Evaluación Sumativa 4 (Programación Back End): API RESTful con JWT y documentación Swagger/OpenAPI.
-    'rest_framework',
-    'rest_framework_simplejwt.token_blacklist',
-    'drf_spectacular',
-    'drf_spectacular_sidecar',   # Swagger UI servido desde el propio servidor, sin depender de un CDN externo
-    'api',
 ]
 
 MIDDLEWARE = [
@@ -171,8 +165,6 @@ LANGUAGE_CODE = 'es-cl'
 TIME_ZONE = 'America/Santiago'
 
 USE_I18N = True
-# Traducciones propias: conservan los mensajes de Django que la traducción de DRF reemplazaba (locale/es).
-LOCALE_PATHS = [BASE_DIR / 'locale']
 
 USE_TZ = True
 
@@ -247,69 +239,3 @@ if EJECUTANDO_PRUEBAS:
     # La caché en memoria dura todo el proceso de pruebas: sin este ajuste, los intentos fallidos de unas pruebas
     # bloquearían el ingreso en otras. Las pruebas del bloqueo fijan su propio máximo con override_settings.
     LOGIN_MAX_INTENTOS = 10_000
-
-
-# ---------------------------------------------------------------------------------------------------------
-# API RESTful (Evaluación Sumativa 4): Django REST Framework, JWT con SimpleJWT y Swagger con drf-spectacular.
-# Las decisiones de seguridad de este bloque y su origen (recomendaciones de IA) están en docs/API_REST.md.
-from datetime import timedelta  # noqa: E402
-
-REST_FRAMEWORK = {
-    # Solo JWT: la API no usa la sesión del navegador, así que no depende de cookies ni de CSRF.
-    'DEFAULT_AUTHENTICATION_CLASSES': ('rest_framework_simplejwt.authentication.JWTAuthentication',),
-    # Por omisión todo exige token; cada recurso agrega los permisos de su perfil (api/base.py).
-    'DEFAULT_PERMISSION_CLASSES': ('rest_framework.permissions.IsAuthenticated',),
-    # Solo JSON, de entrada y de salida.
-    'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
-    'DEFAULT_PARSER_CLASSES': ('rest_framework.parsers.JSONParser',),
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 20,
-    'DEFAULT_FILTER_BACKENDS': ('rest_framework.filters.SearchFilter', 'rest_framework.filters.OrderingFilter'),
-    'SEARCH_PARAM': 'buscar',
-    'ORDERING_PARAM': 'orden',
-    # Límite de peticiones: frena la fuerza bruta contra /api/token/ y el abuso de la API.
-    'DEFAULT_THROTTLE_CLASSES': ('rest_framework.throttling.AnonRateThrottle', 'rest_framework.throttling.UserRateThrottle'),
-    'DEFAULT_THROTTLE_RATES': {
-        'anon': env('API_LIMITE_ANONIMO', default='30/min'),
-        'user': env('API_LIMITE_USUARIO', default='300/min'),
-        'token': env('API_LIMITE_TOKEN', default='10/min'),
-    },
-    'EXCEPTION_HANDLER': 'api.excepciones.manejar_excepcion',
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-}
-
-SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=env.int('JWT_ACCESS_MINUTOS', default=15)),
-    'REFRESH_TOKEN_LIFETIME': timedelta(hours=env.int('JWT_REFRESH_HORAS', default=24)),
-    # Cada renovación entrega un refresh nuevo y el anterior queda en la lista negra (no se puede reutilizar).
-    'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': True,
-    'UPDATE_LAST_LOGIN': True,
-    'ALGORITHM': 'HS256',
-    'SIGNING_KEY': SECRET_KEY,
-    'AUTH_HEADER_TYPES': ('Bearer',),
-}
-
-SPECTACULAR_SETTINGS = {
-    'TITLE': 'API SGR · Municipalidad de La Serena',
-    'DESCRIPTION': (
-        'API RESTful del Sistema de Gestión de Resultados. Para probarla: 1) POST /api/token/ con usuario y contraseña; '
-        '2) botón «Authorize» y pegar el access token; 3) ejecutar los endpoints. El perfil Administrador ve todos los '
-        'campos; los demás perfiles ven solo los campos públicos.'
-    ),
-    'VERSION': '1.0.0',
-    'SERVE_INCLUDE_SCHEMA': False,
-    'COMPONENT_SPLIT_REQUEST': True,
-    'SCHEMA_PATH_PREFIX': r'/api/v1',
-    'SWAGGER_UI_DIST': 'SIDECAR',
-    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
-    'REDOC_DIST': 'SIDECAR',
-    'SWAGGER_UI_SETTINGS': {'persistAuthorization': True, 'displayRequestDuration': True},
-    'TAGS': [
-        {'name': 'Autenticación', 'description': 'Obtención, renovación, verificación y revocación de tokens JWT.'},
-        {'name': 'Actividades', 'description': 'Mantenedores Catálogo e Ítems medibles; transacción Registro de actividades.'},
-        {'name': 'Tubo de trabajo', 'description': 'Mantenedores Vecinos y Organizaciones; transacción Tareas del tubo de trabajo.'},
-        {'name': 'Territorio', 'description': 'Mantenedores Delegaciones y Territorios; transacción Hitos con responsables.'},
-        {'name': 'Personas', 'description': 'Mantenedores Funcionarios y Períodos; transacción Ausencias.'},
-    ],
-}

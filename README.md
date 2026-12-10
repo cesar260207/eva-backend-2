@@ -280,11 +280,6 @@ Los datos son sinteticos y solo sirven para demostracion academica.
 - **Revisión:** aprobar, o rechazar indicando el motivo. Quien registró corrige y sube una evidencia
   nueva, y la actividad vuelve a revisión. Nadie revisa una actividad que registró él mismo.
 
-## API RESTful (Evaluación Sumativa 4)
-
-Los mantenedores y las transacciones también se usan por API RESTful con JWT, documentada en Swagger
-(`/api/docs/`). Configuración, endpoints, perfiles, seguridad y despliegue: [docs/API_REST.md](docs/API_REST.md).
-
 ## Transacciones
 
 Las cuatro transacciones del sistema. Cada una valida los datos con un formulario de Django, guarda dentro
