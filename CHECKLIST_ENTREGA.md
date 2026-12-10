@@ -126,18 +126,3 @@ Pendiente del equipo:
 - [ ] En EC2: `git pull`, `pip install -r requirements.txt`, `python manage.py migrate` (0030 y 0031), `collectstatic`,
       reiniciar Gunicorn; opcional `seed_demo` para los datos demo nuevos.
 - [ ] Capturas o video breve de los flujos nuevos para el informe (sin reemplazar la demostración en vivo).
-
-## Evaluación Sumativa 4: API RESTful (Programación Back End)
-
-Guía completa en [docs/API_REST.md](docs/API_REST.md).
-
-- [x] Django REST Framework, SimpleJWT y drf-spectacular instalados y configurados (`settings.py`, `requirements.txt`).
-- [x] 8 mantenedores y 4 transacciones con GET, POST, PUT y DELETE (`api/`, un archivo por integrante).
-- [x] Tokens access y refresh, renovación, verificación y revocación (`/api/token/...`).
-- [x] Respuestas JSON con códigos 200, 201, 400, 401, 403, 404, 429 y 500 controlados.
-- [x] Permisos por perfil, alcance por delegación y campos sensibles solo para el Administrador.
-- [x] Swagger en `/api/docs/` con ejemplos JSON y botón Authorize.
-- [x] Recomendaciones de seguridad de IA documentadas (`docs/API_REST.md` sección 6, `evidencias_ia.md` prompt 16).
-- [x] 50 pruebas de la API (`python manage.py test api`).
-- [ ] Desplegar en EC2 con los pasos de la sección 7 de la guía y sacar las capturas de evidencia.
-- [ ] Cada integrante ensaya su demostración (sección 8) y redacta su informe técnico individual.

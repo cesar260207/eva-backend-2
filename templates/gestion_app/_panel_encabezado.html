@@ -1,3 +1,4 @@
 <div class="page-kicker">Panel · {{ perfil }}</div>
 <h1 class="page-title mb-2">Hola, {{ funcionario.nombre|default:user.get_username }}</h1>
 {% if funcionario.delegacion %}<span class="etiqueta-delegacion">Delegación {{ funcionario.delegacion }}</span>{% endif %}
+{% url 'dashboard' as url_aviso_periodo %}{% include 'includes/_aviso_periodo.html' %}

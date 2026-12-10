@@ -19,7 +19,7 @@
         <div><label class="form-label small mb-1" for="desde">Desde</label><input class="form-control" type="date" id="desde" name="desde" value="{{ filtros.desde }}"></div>
         <div><label class="form-label small mb-1" for="hasta">Hasta</label><input class="form-control" type="date" id="hasta" name="hasta" value="{{ filtros.hasta }}"></div>
         <div class="acciones"><button class="btn btn-outline-sgr" type="submit">Filtrar</button>{% if filtrado %}<a class="btn btn-link" href="{% url 'actividades' %}">Limpiar filtros</a>{% endif %}</div>
-        <div class="acciones"><a class="btn btn-link" href="{% url 'informe' %}?tipo=actividades&{{ filtros.urlencode }}">Generar informe</a></div>
+        <div class="acciones"><a class="btn btn-link" href="{% url 'informe' %}?tipo=actividades&{{ filtros_sin_pagina }}">Generar informe</a></div>
     </form>
     <div class="table-responsive tabla-fija">
         <table class="table align-middle">
@@ -57,5 +57,14 @@
             </tbody>
         </table>
     </div>
+    {% if pagina.has_other_pages %}
+    <nav class="d-flex justify-content-between align-items-center mt-2" aria-label="Paginación de actividades">
+        <span class="small text-muted">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} ({{ pagina.paginator.count }} actividades)</span>
+        <div class="d-flex gap-2">
+            {% if pagina.has_previous %}<a class="btn btn-sm btn-outline-sgr" rel="prev" href="?{% if filtros_sin_pagina %}{{ filtros_sin_pagina }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+            {% if pagina.has_next %}<a class="btn btn-sm btn-outline-sgr" rel="next" href="?{% if filtros_sin_pagina %}{{ filtros_sin_pagina }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
 </div>
 {% endblock %}

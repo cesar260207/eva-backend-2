@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Acceso denegado | SGR{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-kicker">Error 403</div>
+        <h1 class="page-title mb-2">Acceso denegado</h1>
+        <p class="page-intro mb-0">No tienes permiso para realizar esta acción. El intento quedó registrado en la auditoría.</p>
+    </div>
+</div>
+<a class="btn btn-sgr" href="{% url 'inicio' %}">Volver al inicio</a>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% load l10n %}{% comment %}Tendencia semanal (gestion_app.graficos.tendencia_semanal): líneas SVG de registradas y aprobadas, con su tabla.
+Recibe «tendencia» e «id» (el del título del gráfico, para aria-labelledby).{% endcomment %}
+{% if tendencia %}
+<ul class="viz-leyenda" aria-label="Leyenda">{% for serie in tendencia.series %}<li><span class="viz-muestra viz-serie-{{ serie.serie }}" aria-hidden="true"></span>{{ serie.nombre }} ({% if serie.serie == 1 %}{{ tendencia.total_registradas }}{% else %}{{ tendencia.total_aprobadas }}{% endif %})</li>{% endfor %}</ul>
+<svg class="viz-lineas" viewBox="0 0 {{ tendencia.ancho }} {{ tendencia.alto }}" role="img" aria-labelledby="{{ id }}" preserveAspectRatio="xMidYMid meet">
+    {% for marca in tendencia.marcas_y %}<line class="viz-grilla" x1="{{ tendencia.izquierda }}" x2="{{ tendencia.derecha_x }}" y1="{{ marca.y|unlocalize }}" y2="{{ marca.y|unlocalize }}"/><text class="viz-eje" x="{{ tendencia.izquierda|add:'-8' }}" y="{{ marca.y|unlocalize }}" text-anchor="end" dominant-baseline="middle">{{ marca.valor }}</text>{% endfor %}
+    {% for marca in tendencia.marcas_x %}<text class="viz-eje" x="{{ marca.x|unlocalize }}" y="{{ tendencia.alto|add:'-10' }}" text-anchor="middle">{{ marca.texto }}</text>{% endfor %}
+    {% for serie in tendencia.series %}
+    <polyline class="viz-linea viz-trazo-{{ serie.serie }}" points="{{ serie.trazo }}" fill="none"/>
+    {% for p in serie.puntos %}<circle class="viz-punto viz-trazo-{{ serie.serie }}" cx="{{ p.x|unlocalize }}" cy="{{ p.y|unlocalize }}" r="4"><title>Semana del {{ p.semana|date:'d-m-Y' }} · {{ serie.nombre }}: {{ p.valor }}</title></circle>{% endfor %}
+    <text class="viz-rotulo" x="{{ serie.ultimo.x|unlocalize }}" y="{{ serie.rotulo_y|unlocalize }}" text-anchor="end">{{ serie.ultimo.valor }}</text>
+    {% endfor %}
+</svg>
+<details class="mt-3"><summary class="small">Ver datos en tabla</summary>
+    <table class="table table-sm mt-2"><thead><tr><th>Semana (desde el lunes)</th><th>Registradas</th><th>Aprobadas</th></tr></thead>
+    <tbody>{% for fila in tendencia.filas %}<tr><td>{{ fila.semana|date:'d-m-Y' }}</td><td>{{ fila.registradas }}</td><td>{{ fila.aprobadas }}</td></tr>{% endfor %}</tbody></table>
+</details>
+{% else %}<p class="text-muted mb-0">Sin datos en el rango elegido.</p>{% endif %}

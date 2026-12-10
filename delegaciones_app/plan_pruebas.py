@@ -122,6 +122,10 @@ FICHAS_LOGIN = {
 
 _CU = r'(?:CU|HU)-\d+(?:\.\d+)?'
 PATRON_METODO = re.compile(rf'^(?:(?P<cp>CP-[A-Z]+-\d{{3}})\s+)?(?P<cu>{_CU})\s+(?P<nombre>.+?)\s*\((?P<req>[^)]*)\)\.?\s*(?P<detalle>.*)$')
+# Un caso con código propio pero sin CU («CP-CAR-001 Sin CU (carga de datos, RNF-002). ...»): conserva su CP y sus requisitos.
+TIPO_DE_MODULO = {'test_integracion': 'Integración', 'test_selenium': 'Funcional E2E (Selenium)', 'test_carga': 'Rendimiento'}
+
+PATRON_SOLO_CP = re.compile(r'^(?P<cp>CP-[A-Z]+-\d{3})\s+(?P<nombre>[^(.]*[^(.\s])\s*(?:\((?P<req>[^)]*)\))?\.?\s*(?P<detalle>.*)$')
 PATRON_CLASE = re.compile(rf'^(?P<cus>{_CU}(?:,\s*{_CU})*)\s*\((?P<req>[^)]*)\)\.?\s*(?P<detalle>.*)$')
 PATRON_RF = re.compile(r'(?<![A-Z])RF-(\d{3})(?:\s+a\s+RF-(\d{3}))?')
 PATRON_OTROS = re.compile(r'(?<![A-Z])(?:RNF|RN)-\d{3}')
@@ -157,13 +161,16 @@ def describir(modulo, clase, metodo, doc_metodo, doc_clase):
     elif por_clase:
         cus, texto_req = [cu.strip() for cu in por_clase['cus'].split(',')], por_clase['req']
         nombre, detalle, cp = nombre_legible(metodo), por_clase['detalle'], None
+    elif PATRON_SOLO_CP.match(primera_linea):
+        solo = PATRON_SOLO_CP.match(primera_linea)
+        cus, texto_req, nombre, detalle, cp = [], solo['req'] or '', solo['nombre'], solo['detalle'], solo['cp']
     else:
         cus, texto_req, nombre, detalle, cp = [], '', nombre_legible(metodo), '', None
     rfs, otros = requisitos(texto_req)
     return {
         'modulo': modulo, 'clase': clase, 'metodo': metodo, 'cp': cp, 'cus': cus, 'rfs': rfs, 'otros': otros,
         'nombre': nombre, 'detalle': detalle,
-        'tipo': 'Integración' if modulo == 'test_integracion' else 'Unitaria',
+        'tipo': TIPO_DE_MODULO.get(modulo, 'Unitaria'),
     }
 
 

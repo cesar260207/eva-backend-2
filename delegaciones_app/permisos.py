@@ -123,25 +123,74 @@ def puede_eliminar_actividad(user):
     return user.has_perm(PERMISO_ELIMINAR_ACTIVIDAD)
 
 
-# Ingresar una actividad al Tubo de seguimiento lo deciden Administrador, Coordinador y Delegado, al registrar una
-# actividad propia o al aprobar la de otro. El Profesional no: su actividad ingresa si quien la aprueba lo decide.
-PERFILES_INGRESAN_AL_TUBO = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
+# Ingresar al Tubo de seguimiento la actividad que uno mismo registra: la casilla «Ingresar al Tubo» del registro.
+# La ven todos los perfiles, también el Profesional (pedido de la presentación de diciembre): la tarea queda a su cargo.
+PERFILES_INGRESAN_AL_TUBO = PERFILES
 
 
 def puede_ingresar_al_tubo(user):
-    """Decide si una actividad ingresa al Tubo: todos los perfiles menos el Profesional."""
+    """Marca «Ingresar al Tubo» al registrar su propia actividad: todos los perfiles, también el Profesional."""
     return perfil_de(user) in PERFILES_INGRESAN_AL_TUBO
 
 
-# Marcar una tarea del Tubo como Realizada es una confirmación: la hacen los mismos perfiles que deciden el ingreso.
-# El Profesional avanza sus tareas hasta «En proceso» y el Delegado de su delegación (o la coordinación) confirma
-# que se resolvieron. Así el ítem «Soluciones de ingresos al tubo» (RF-050) no sube sin que nadie lo revise.
-PERFILES_CONFIRMAN_TAREAS = PERFILES_INGRESAN_AL_TUBO
+# Ingresar al Tubo la actividad de otro, al aprobarla o después desde su ficha (si ya está aprobada), es parte de la
+# revisión: Administrador, Coordinador y Delegado. El Profesional no revisa, así que tampoco decide por otros.
+PERFILES_INGRESAN_AL_REVISAR = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
+
+
+def puede_ingresar_al_revisar(user):
+    """Ingresa al Tubo una actividad al aprobarla o ya aprobada: todos los perfiles menos el Profesional."""
+    return perfil_de(user) in PERFILES_INGRESAN_AL_REVISAR
+
+
+# Marcar una tarea del Tubo como Realizada es una confirmación y es independiente del ingreso: aunque el Profesional
+# ingresa sus actividades al Tubo, no confirma. Avanza sus tareas hasta «En proceso» y el Delegado de su delegación
+# (o la coordinación) confirma que se resolvieron. Así el ítem «Soluciones de ingresos al tubo» (RF-050) no sube sin
+# que nadie lo revise.
+PERFILES_CONFIRMAN_TAREAS = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
 
 
 def puede_confirmar_tarea(user):
     """Lleva una tarea del Tubo a «Realizada»: todos los perfiles menos el Profesional."""
     return perfil_de(user) in PERFILES_CONFIRMAN_TAREAS
+
+
+# Mensajes del Delegado al funcionario (A9): el Delegado escribe a los funcionarios de su delegación; Coordinador y
+# Administrador, a cualquiera. El Profesional no envía mensajes.
+PERFILES_ENVIAN_MENSAJES = (PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO)
+
+
+def regla_de_mensajes(user):
+    """La regla de destinatarios del usuario, calculada una vez: una función que dice si acepta a un Funcionario.
+
+    None si el perfil no envía mensajes. El Delegado solo a un funcionario activo de su delegación, distinto de él;
+    Coordinación y Administración a cualquiera activo. Sirve para marcar todas las filas del semáforo sin N+1.
+    """
+    if perfil_de(user) not in PERFILES_ENVIAN_MENSAJES:
+        return None
+    propio = funcionario_de(user)
+    if propio is None:
+        return None
+    solo_su_delegacion = perfil_de(user) == PERFIL_DELEGADO and not puede_ver_todo(user)
+
+    def acepta(destinatario):
+        if destinatario.pk == propio.pk or not destinatario.estado:
+            return False
+        if solo_su_delegacion:
+            return bool(propio.delegacion_id) and destinatario.delegacion_id == propio.delegacion_id
+        return True
+    return acepta
+
+
+def puede_enviar_mensaje(user, destinatario=None):
+    """Envía un mensaje a `destinatario` (un Funcionario). Sin destinatario, dice si el perfil puede enviar alguno.
+
+    Se valida en el servidor en cada envío con regla_de_mensajes.
+    """
+    acepta = regla_de_mensajes(user)
+    if acepta is None:
+        return False
+    return destinatario is None or acepta(destinatario)
 
 
 def puede_revisar(user):

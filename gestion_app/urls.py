@@ -11,4 +11,6 @@ urlpatterns = [
     path('mi-ficha/', views.ficha_personal, name='ficha_personal'),
     path('informes/', views.informe, name='informe'),
     path('alertas/', views.alertas, name='alertas'),
+    path('mensajes/nuevo/<int:destinatario>/', views.mensaje_nuevo, name='mensaje_nuevo'),
+    path('mensajes/<int:pk>/leido/', views.mensaje_leido, name='mensaje_leido'),
 ]

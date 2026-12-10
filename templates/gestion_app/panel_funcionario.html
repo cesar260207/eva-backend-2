@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Panel {{ perfil }} | SGR{% endblock %}
 {% block content %}
+{% include 'gestion_app/_mensajes_delegado.html' %}
 <section class="panel-hero">
     {% include 'includes/_orbita_panel.html' %}
     <div class="panel-hero-saludo">
@@ -22,13 +23,30 @@
 
 <ul class="cifras-panel">
     <li class="cifra-panel"><span class="cifra-panel-etiqueta">Actividades en tu ámbito</span><strong class="cifra-panel-valor">{% include 'includes/_valor_contado.html' with valor=actividades_total %}</strong><span class="cifra-panel-detalle">{{ actividades_pendientes }} esperando revisión</span></li>
-    <li class="cifra-panel tono-verde"><span class="cifra-panel-etiqueta">Aprobadas</span><strong class="cifra-panel-valor">{% include 'includes/_valor_contado.html' with valor=actividades_aprobadas %}</strong><span class="cifra-panel-detalle">suman al avance de las metas</span></li>
+    <li class="cifra-panel tono-verde"><span class="cifra-panel-etiqueta">Aprobadas</span><strong class="cifra-panel-valor">{% include 'includes/_valor_contado.html' with valor=actividades_aprobadas %}</strong><span class="cifra-panel-detalle">{% if periodo_aprobadas %}del período «{{ periodo_aprobadas.nombre }}», suman al avance de las metas{% if aprobadas_otros_periodos %}<br>{{ aprobadas_otros_periodos }} más de otros períodos (no suman a este){% endif %}{% else %}suman al avance de las metas{% endif %}</span></li>
     <li class="cifra-panel tono-rojo"><span class="cifra-panel-etiqueta">Tareas vencidas</span><strong class="cifra-panel-valor">{% include 'includes/_valor_contado.html' with valor=compromisos_vencidos %}</strong><span class="cifra-panel-detalle">{{ compromisos_por_vencer }} por vencer</span></li>
     <li class="cifra-panel tono-ambar"><span class="cifra-panel-etiqueta">Tareas abiertas</span><strong class="cifra-panel-valor">{% include 'includes/_valor_contado.html' with valor=compromisos_abiertos %}</strong><span class="cifra-panel-detalle">{% if delegacion_propia %}en {{ delegacion_propia.nombre }}{% else %}en tu ámbito{% endif %}</span></li>
 </ul>
 
 <div class="panel-cuerpo">
     <div class="panel-principal">
+        <section class="panel reveal" aria-labelledby="titulo-mis-metas" id="mis-metas">
+            <h2 class="section-label" id="titulo-mis-metas">Mis metas de este período</h2>
+            {% if avance and avance.filas %}
+            {% include 'gestion_app/_mis_metas.html' %}
+            {% if avance.resumen_analisis %}<div class="list-help mt-3" id="resumen-analisis"><strong>Resumen de tu avance:</strong> {% for frase in avance.resumen_analisis %}{{ frase }} {% endfor %}<a href="{% url 'ficha_personal' %}">Ver el análisis completo en «Mi ficha»</a>.</div>{% endif %}
+            {% elif periodo_metas %}
+            <p class="mb-0">No tienes metas asignadas en el período «{{ periodo_metas.nombre }}». Consulta a tu delegado o revisa <a href="{% url 'ficha_personal' %}">Mi ficha</a>.</p>
+            {% else %}
+            <p class="mb-0">No hay un período vigente con metas para ti. Cuando la coordinación te asigne metas, las verás aquí. Revisa <a href="{% url 'ficha_personal' %}">Mi ficha</a>.</p>
+            {% endif %}
+        </section>
+        {% if avance and avance.filas %}
+        <section class="panel reveal" aria-labelledby="titulo-mis-graficos">
+            <h2 class="section-label" id="titulo-mis-graficos">Cómo voy avanzando</h2>
+            {% include 'gestion_app/_mis_graficos.html' %}
+        </section>
+        {% endif %}
         <section class="panel reveal" aria-labelledby="titulo-mis-tareas">
             <h2 class="section-label" id="titulo-mis-tareas">Tareas a tu cargo</h2>
             <ul class="lista-trabajo">

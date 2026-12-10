@@ -5,11 +5,12 @@ aquí solo se agrupan y se presentan.
 """
 from decimal import Decimal
 
-from django.db.models import Count, Max
+from django.db.models import Count, Max, prefetch_related_objects
 from django.utils import timezone
+from django.utils.formats import number_format
 
 from .models import Compromiso, Delegacion, Evidencia, Funcionario, Indicador, Meta, Periodo
-from .reglas import porcentaje_esperado_ajustado
+from .reglas import dias_ausencia, porcentaje_esperado_ajustado
 
 # Código del semáforo (RN-008) -> etiqueta y clase de Bootstrap.
 COLORES = {'verde': ('Verde', 'success'), 'ambar': ('Ámbar', 'warning'), 'rojo': ('Rojo', 'danger')}
@@ -39,6 +40,18 @@ def _semaforo(cumplimiento, esperado):
     if cumplimiento >= esperado * Decimal('0.6'):
         return 'ambar'
     return 'rojo'
+
+
+def texto_diferencia(diferencia, esperado, dias_ausencia=0):
+    """DEF-21: «−1,25 puntos frente a 74,73 % (descuenta 1 día de ausencia)». Cada fila se compara con su propio
+    esperado, que descuenta los días de ausencia (regla 9); por eso puede diferir del esperado del período."""
+    if diferencia is None:
+        return ''
+    signo = '−' if diferencia < 0 else ('+' if diferencia > 0 else '')
+    texto = f'{signo}{number_format(abs(diferencia), 2)} puntos frente a {number_format(Decimal(esperado), 2)} %'
+    if dias_ausencia:
+        texto += f' (descuenta {dias_ausencia} {"día" if dias_ausencia == 1 else "días"} de ausencia)'
+    return texto
 
 
 def resultados_por_delegacion(periodo, texto=''):
@@ -72,6 +85,10 @@ def resultados_por_delegacion(periodo, texto=''):
             'estado_class': clase,
             # CU-17: diferencia entre lo real y lo esperado al día; una desviación significativa es ámbar o rojo (RN-008).
             'diferencia': (cumplimiento - esperado).quantize(Decimal('0.01')) if indicadores else None,
+            # DEF-21: el esperado de la delegación es el promedio de los esperados de su equipo, ajustados por ausencias
+            # (regla 9); la pantalla lo muestra junto a la diferencia para que se entienda contra qué se compara.
+            'esperado': esperado,
+            'texto_diferencia': texto_diferencia((cumplimiento - esperado).quantize(Decimal('0.01')) if indicadores else None, esperado),
             'desviacion': codigo in ('ambar', 'rojo'),
             'ultimos_datos': ultimo_calculo,
             'dias_desde_registro': (hoy - ultimo_calculo).days if ultimo_calculo else None,
@@ -87,15 +104,32 @@ def resultados_por_persona(periodo, delegacion=None):
     funcionarios = Funcionario.objects.filter(estado=True, metas__item__periodo=periodo).distinct()
     if delegacion is not None:
         funcionarios = funcionarios.filter(delegacion=delegacion)
+    # PARTE B: sin una consulta por persona. Ausencias e indicadores del equipo se leen de una vez y el total se calcula
+    # con _totales_de, el mismo cálculo de ficha_personal (RN-005 y RN-008).
+    funcionarios = list(funcionarios.select_related('delegacion').prefetch_related('ausencias'))
+    ultimos = {}
+    indicadores = (Indicador.objects.filter(periodo=periodo, meta__item__periodo=periodo, meta__funcionario__in=funcionarios)
+                   .select_related('meta').order_by('fecha_calculo', 'pk'))
+    for indicador in indicadores:
+        ultimos[indicador.meta_id] = indicador
+    por_funcionario = {}
+    for indicador in ultimos.values():
+        por_funcionario.setdefault(indicador.meta.funcionario_id, []).append(indicador)
     resultados = []
-    for funcionario in funcionarios.select_related('delegacion'):
-        ficha = ficha_personal(funcionario, periodo)
+    for funcionario in funcionarios:
+        esperado = porcentaje_esperado_ajustado(funcionario, periodo)
+        ausente = dias_ausencia(funcionario, periodo)
+        totales = _totales_de(por_funcionario.get(funcionario.pk, []), esperado)
         resultados.append({
             'funcionario': funcionario,
-            'cumplimiento': ficha['cumplimiento_total'],
-            'estado': ficha['estado_total'],
-            'estado_class': ficha['estado_total_class'],
-            'diferencia': ficha['diferencia_total'],
+            'cumplimiento': totales['cumplimiento_total'],
+            'estado': totales['estado_total'],
+            'estado_class': totales['estado_total_class'],
+            'diferencia': totales['diferencia_total'],
+            # DEF-21: su propio esperado (descuenta sus días de ausencia del período, regla 9) y cuántos días descuenta.
+            'esperado': esperado,
+            'dias_ausencia': ausente,
+            'texto_diferencia': texto_diferencia(totales['diferencia_total'], esperado, ausente),
         })
     return resultados
 
@@ -170,19 +204,108 @@ def ficha_personal(funcionario, periodo):
                 cumplida=indicador.avance >= meta.valor_objetivo, formula=_formula(meta, indicador, tope),
             )
         filas.append(fila)
-    indicadores = list(ultimos.values())
+    return {'filas': filas, 'esperado': esperado, 'tope': tope, **_totales_de(list(ultimos.values()), esperado)}
+
+
+def _totales_de(indicadores, esperado):
+    """Cumplimiento total de una persona (promedio ponderado de sus últimos indicadores, RN-005) y su semáforo (RN-008)."""
     total = Delegacion.promedio_ponderado(indicadores)
     etiqueta, clase = COLORES[_semaforo(total, esperado)] if indicadores else ('Sin cálculo', 'secondary')
     return {
-        'filas': filas, 'esperado': esperado, 'tope': tope, 'cumplimiento_total': total,
-        'estado_total': etiqueta, 'estado_total_class': clase,
+        'cumplimiento_total': total, 'estado_total': etiqueta, 'estado_total_class': clase,
         'diferencia_total': (total - esperado).quantize(Decimal('0.01')) if indicadores else None,
+    }
+
+
+def _motivo_como_frase(motivo):
+    """«Falta el nombre y teléfono del usuario.» -> «falta el nombre y teléfono del usuario», para «porque ...»."""
+    motivo = (motivo or '').strip().rstrip('.')
+    if motivo.startswith('Otra gestión:'):
+        return 'es «otra gestión»: ' + motivo.split(':', 1)[1].strip()
+    if motivo.startswith('Gestión previa:'):
+        return 'es una gestión previa, que ' + motivo.split(':', 1)[1].strip()
+    return motivo[:1].lower() + motivo[1:]
+
+
+def metas_de_actividad(actividad):
+    """Metas a las que aporta la actividad: las del ítem cuyo funcionario no tiene delegación o es de la delegación de
+    la actividad (el mismo criterio de Actividad.actualizar_indicadores y Meta.actividades_que_aportan)."""
+    if not actividad.item_id:
+        return []
+    return [meta for meta in actividad.item.metas.select_related('funcionario').order_by('pk')
+            if meta.funcionario.delegacion_id in (None, actividad.delegacion_id)]
+
+
+def motivo_sin_aporte(actividad):
+    """Por qué la actividad no suma a ninguna meta, o None si suma (o sumará al aprobarse).
+
+    Son los motivos reales del cálculo: motivo_sin_puntaje (falta nombre y teléfono, gestión interna o gestión previa,
+    ver reglas.evaluar_puntaje), un ítem que se mide con las tareas del Tubo, el ítem sin metas en la delegación, la
+    fecha fuera del período o el período cerrado.
+    """
+    if not actividad.cuenta_puntaje:
+        return _motivo_como_frase(actividad.motivo_sin_puntaje)
+    if actividad.tipo_accion != 'ejecucion':
+        return 'es una gestión previa'
+    item = actividad.item
+    if item is None:
+        return 'no tiene ítem de medición'
+    periodo = item.periodo
+    if periodo.estado == 'cerrado':
+        return f'el período «{periodo.nombre}» está cerrado'
+    fecha = timezone.localtime(actividad.fecha).date()
+    if not periodo.fecha_inicio <= fecha <= periodo.fecha_termino:
+        return f'su fecha ({fecha:%d-%m-%Y}) está fuera del período «{periodo.nombre}»'
+    if item.tipo_calculo in item.TIPOS_TUBO:
+        return f'el ítem «{item.nombre}» se mide con las tareas del Tubo, no con actividades'
+    if not metas_de_actividad(actividad):
+        return f'el ítem «{item.nombre}» no tiene metas en la delegación {actividad.delegacion.nombre}'
+    return None
+
+
+def aporte_de_actividad(actividad):
+    """Texto que explica qué sumó una actividad aprobada (PARTE 0.2 d).
+
+    «Suma 1 a la meta «Atención territorial» de Ana (ahora 5 de 20)» por cada meta, con el avance del último indicador;
+    o «no suma a ninguna meta porque <motivo>». Devuelve (suma, texto).
+    """
+    motivo = motivo_sin_aporte(actividad)
+    if motivo:
+        return False, f'no suma a ninguna meta porque {motivo}'
+    partes = []
+    for meta in metas_de_actividad(actividad):
+        indicador = meta.indicadores.order_by('-fecha_calculo', '-pk').first()
+        avance = _numero(indicador.avance) if indicador else '0'
+        partes.append(f'Suma 1 a la meta «{meta.item.nombre}» de {meta.funcionario.nombre} '
+                      f'(ahora {avance} de {_numero(meta.valor_objetivo)} {meta.unidad})')
+    return True, '; '.join(partes)
+
+
+def aviso_de_periodo(actividades, periodo, propia=True):
+    """Si la última actividad aprobada del ámbito es de otro período que el que se muestra, el aviso para la pantalla
+    (PARTE 0.2 e): periodo_vigente elige el abierto más reciente y la actividad puede pertenecer a otro.
+
+    `actividades` ya viene limitado al ámbito del usuario. Devuelve None o un diccionario con el texto y, si ese
+    período tiene indicadores, el período para enlazarlo (?periodo=).
+    """
+    if periodo is None:
+        return None
+    ultima = actividades.filter(estado='aprobada').select_related('item__periodo').order_by('-actualizada', '-pk').first()
+    if ultima is None or ultima.item is None or ultima.item.periodo_id == periodo.pk:
+        return None
+    otro = ultima.item.periodo
+    quien = f'tu actividad {ultima.codigo_verificador}, la última aprobada,' if propia else         f'la actividad {ultima.codigo_verificador}, la última aprobada de tu ámbito,'
+    return {
+        'texto': f'Estás viendo el período «{periodo.nombre}»; {quien} pertenece al período «{otro.nombre}».',
+        'periodo': otro if periodos_con_indicadores().filter(pk=otro.pk).exists() else None,
     }
 
 
 def _esperado_equipo(funcionarios, periodo):
     if not funcionarios:
         return periodo.porcentaje_esperado()
+    funcionarios = list(funcionarios)
+    prefetch_related_objects(funcionarios, 'ausencias')  # una consulta para todo el equipo, no una por funcionario
     valores = [porcentaje_esperado_ajustado(funcionario, periodo) for funcionario in funcionarios]
     return (sum(valores) / len(valores)).quantize(Decimal('0.01'))
 
@@ -236,3 +359,182 @@ def actividad_reciente(actividades, periodo=None, hoy=None):
             'promedio_diario': (Decimal(fila['cantidad']) / dias).quantize(Decimal('0.01')) if dias else None,
         })
     return resultados
+
+
+# --- PARTE A: panel del funcionario (metas visibles, ritmo, proyección y análisis) --------------------------------
+
+def _es(valor):
+    """Número para un texto en español: sin ceros sobrantes y con coma decimal («12,5»)."""
+    return _numero(valor).replace('.', ',')
+
+
+def _entero(valor):
+    """Número entero sin decimales para los mensajes («12 de 20»), o con hasta 2 decimales si no es entero."""
+    return _es(Decimal(valor).quantize(Decimal('0.01')))
+
+
+def _dias(cantidad):
+    return f'{cantidad} día' if cantidad == 1 else f'{cantidad} días'
+
+
+def dias_restantes(periodo, hoy=None):
+    """Días corridos desde hoy hasta la fecha de término, incluido hoy (A4). 0 si el período ya terminó."""
+    hoy = hoy or timezone.localdate()
+    return max((periodo.fecha_termino - max(hoy, periodo.fecha_inicio)).days + 1, 0) if hoy <= periodo.fecha_termino else 0
+
+
+def texto_dias_restantes(periodo, hoy=None):
+    """«Quedan N días del período «X» (termina el dd-mm-aaaa).» o «El período termina hoy» (A4)."""
+    hoy = hoy or timezone.localdate()
+    if hoy == periodo.fecha_termino:
+        return f'El período «{periodo.nombre}» termina hoy ({periodo.fecha_termino:%d-%m-%Y}).'
+    if hoy > periodo.fecha_termino:
+        return f'El período «{periodo.nombre}» terminó el {periodo.fecha_termino:%d-%m-%Y}.'
+    restantes = dias_restantes(periodo, hoy)
+    verbo = 'Queda' if restantes == 1 else 'Quedan'
+    return f'{verbo} {_dias(restantes)} del período «{periodo.nombre}» (termina el {periodo.fecha_termino:%d-%m-%Y}).'
+
+
+def _cuenta_actividades(fila):
+    """Las metas de un ítem que cuenta actividades (no las del Tubo, que se miden en % de tareas)."""
+    return fila['meta'].item.tipo_calculo not in ('tubo', 'tubo_pendientes')
+
+
+def proyeccion_de_meta(fila, periodo, hoy=None):
+    """RN-PRY (regla propuesta por el equipo, por validar con el cliente): ¿se alcanzaría la meta al cierre?
+
+    - ritmo actual = avance / días transcurridos del período (mínimo 1 día; hoy cuenta como transcurrido);
+    - avance proyectado al cierre = avance + ritmo actual × días restantes (los que quedan después de hoy);
+    - la meta «no se alcanzaría» si el avance proyectado es menor que el objetivo.
+
+    `fila` es una fila de ficha_personal (avance, objetivo, unidad, meta). Solo se aplica a ítems que cuentan
+    actividades; para los del Tubo devuelve None. Una meta ya cumplida se alcanza. El primer día del período el
+    ritmo es el avance de ese día: con avance 0 la proyección es 0 y la meta «no se alcanzaría» (punto a validar).
+    """
+    if not _cuenta_actividades(fila):
+        return None
+    hoy = hoy or timezone.localdate()
+    avance, objetivo = Decimal(fila['avance']), Decimal(fila['objetivo'])
+    referencia = min(max(hoy, periodo.fecha_inicio), periodo.fecha_termino)
+    transcurridos = max((referencia - periodo.fecha_inicio).days + 1, 1)
+    despues_de_hoy = max((periodo.fecha_termino - referencia).days, 0)
+    ritmo = avance / transcurridos
+    proyectado = avance + ritmo * despues_de_hoy
+    alcanzaria = avance >= objetivo or proyectado >= objetivo
+    # Se muestra hacia abajo: si no alcanza, el número mostrado nunca iguala el objetivo.
+    mostrado = proyectado.to_integral_value(rounding='ROUND_FLOOR')
+    porcentaje = (proyectado * 100 / objetivo).to_integral_value(rounding='ROUND_FLOOR')
+    final = 'alcanzarías tu meta' if alcanzaria else 'no alcanzarías tu meta'
+    return {
+        'ritmo_diario': ritmo.quantize(Decimal('0.01')), 'ritmo_semanal': (ritmo * 7).quantize(Decimal('0.1')),
+        'proyectado': proyectado.quantize(Decimal('0.01')), 'porcentaje': porcentaje, 'alcanzaria': alcanzaria,
+        'dias_transcurridos': transcurridos, 'dias_despues_de_hoy': despues_de_hoy,
+        'mensaje': f'A tu ritmo actual llegarías a {_entero(mostrado)} de {_entero(objetivo)} {fila["unidad"]} '
+                   f'({porcentaje} %) al cierre: {final}.',
+    }
+
+
+def _techo(numerador, denominador):
+    return -(-numerador // denominador)
+
+
+def ritmo_necesario(fila, periodo, hoy=None, maximo_diario=None):
+    """Cuánto hay que registrar por semana y por día, redondeado hacia arriba, para cumplir la meta al cierre (A5).
+
+    Los días son los que quedan del período, incluido hoy. Si el ritmo diario supera el máximo de ingresos del día
+    (parámetro max_ingresos_diarios), lo dice. None si la meta está cumplida, no cuenta actividades o el período terminó.
+    """
+    if not _cuenta_actividades(fila):
+        return None
+    falta = Decimal(fila['objetivo']) - Decimal(fila['avance'])
+    restantes = dias_restantes(periodo, hoy)
+    if falta <= 0 or restantes <= 0:
+        return None
+    falta_entera = int(falta.to_integral_value(rounding='ROUND_CEILING'))
+    por_dia = _techo(falta_entera, restantes)
+    por_semana = falta_entera if restantes < 7 else _techo(falta_entera * 7, restantes)
+    if maximo_diario is None:
+        maximo_diario = int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
+    supera = maximo_diario > 0 and por_dia > maximo_diario
+    # DEF-20: con menos de 1 por día, redondear hacia arriba mostraba «1 por día» aunque bastara mucho menos.
+    # Entonces se dice cada cuántos días: N = días que quedan / actividades que faltan, hacia abajo (así alcanza).
+    # El redondeo hacia arriba solo se aplica cuando el ritmo es 1 o más por día.
+    cada_dias = restantes // falta_entera if falta_entera < restantes else None
+    if cada_dias:
+        frecuencia = 'cada día' if cada_dias == 1 else f'cada {cada_dias} días'
+        mensaje = f'Para cumplirla necesitas aproximadamente 1 {frecuencia} hasta el cierre.'
+    else:
+        mensaje = f'Para cumplirla necesitas {por_semana} por semana ({por_dia} por día) hasta el cierre.'
+    if supera:
+        mensaje += f' Aunque registres el máximo diario ({maximo_diario}), no alcanzarías esta meta.'
+    return {'por_semana': por_semana, 'por_dia': por_dia, 'cada_dias': cada_dias, 'supera_tope': supera,
+            'maximo_diario': maximo_diario, 'mensaje': mensaje}
+
+
+def mensaje_de_meta(fila):
+    """Frase explícita bajo cada meta (A3): cuánto lleva y cuánto le falta, o que la cumplió."""
+    objetivo, avance, unidad = Decimal(fila['objetivo']), Decimal(fila['avance']), fila['unidad']
+    if not _cuenta_actividades(fila):
+        if fila['sin_calculo']:
+            return 'Este ítem se mide con las tareas del Tubo de tu delegación y todavía no tiene cálculo.'
+        return f'Este ítem se mide con las tareas del Tubo de tu delegación: lleva {_es(fila["cumplimiento"])} % de cumplimiento.'
+    if avance >= objetivo:
+        return f'Cumpliste tu meta de {_entero(objetivo)} {unidad}.'
+    porcentaje = (avance * 100 / objetivo).quantize(Decimal('1'))
+    falta = objetivo - avance
+    verbo = 'Te falta' if falta == 1 else 'Te faltan'
+    return f'Llevas {_entero(avance)} de {_entero(objetivo)} {unidad} ({porcentaje} %). {verbo} {_entero(falta)} para cumplir tu meta.'
+
+
+def metas_del_periodo(funcionario, periodo, hoy=None):
+    """Las metas del período con todo lo que muestra el panel (A1 a A6): ficha_personal más el mensaje, el ritmo
+    necesario, la proyección (RN-PRY), los días restantes y la barra (avance y marca del esperado, escala 0 a 100)."""
+    hoy = hoy or timezone.localdate()
+    ficha = ficha_personal(funcionario, periodo)
+    maximo = int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
+    for fila in ficha['filas']:
+        fila['mensaje'] = mensaje_de_meta(fila)
+        fila['ritmo'] = None if fila['cumplida'] else ritmo_necesario(fila, periodo, hoy, maximo)
+        fila['proyeccion'] = proyeccion_de_meta(fila, periodo, hoy)
+        fila['barra'] = min(Decimal(fila['cumplimiento']), Decimal(100))
+        fila['marca_esperado'] = min(Decimal(fila['esperado']), Decimal(100))
+    ficha.update({
+        'dias_restantes': dias_restantes(periodo, hoy), 'texto_dias': texto_dias_restantes(periodo, hoy),
+        'maximo_diario': maximo,
+    })
+    return ficha
+
+
+def analisis_de_avance(datos, periodo, hoy=None):
+    """Frases del análisis (A8), solo con los datos calculados: cumplimiento frente a lo esperado, meta más atrasada
+    y más avanzada, ritmo actual por semana, proyección al cierre y días restantes. `datos` es metas_del_periodo."""
+    filas = [fila for fila in datos['filas'] if not fila['sin_calculo']]
+    if not filas:
+        return [datos['texto_dias'], 'Todavía no hay cálculos de tus metas en este período: aparecerán cuando se apruebe tu primera actividad.']
+    frases = []
+    diferencia = datos['diferencia_total']
+    if diferencia is not None:
+        if diferencia >= 0:
+            frases.append(f'Tu cumplimiento es {_es(datos["cumplimiento_total"])} %, {_es(diferencia)} puntos sobre lo esperado a la fecha ({_es(datos["esperado"])} %).')
+        else:
+            frases.append(f'Tu cumplimiento es {_es(datos["cumplimiento_total"])} %, {_es(-diferencia)} puntos bajo lo esperado a la fecha ({_es(datos["esperado"])} %).')
+    if len(filas) > 1:
+        atrasada = min(filas, key=lambda fila: fila['cumplimiento'])
+        avanzada = max(filas, key=lambda fila: fila['cumplimiento'])
+        frases.append(f'Tu meta más atrasada es «{atrasada["item"]}» ({_es(atrasada["cumplimiento"])} %) y la más avanzada, «{avanzada["item"]}» ({_es(avanzada["cumplimiento"])} %).')
+    for fila in filas:
+        proyeccion = fila['proyeccion']
+        if proyeccion:
+            frases.append(f'En «{fila["item"]}» tu ritmo actual es {_es(proyeccion["ritmo_semanal"])} {fila["unidad"]} por semana. {proyeccion["mensaje"]}')
+    frases.append(datos['texto_dias'])
+    return frases
+
+
+def resumen_de_avance(frases):
+    """Resumen para el panel (A8): la primera frase (cumplimiento frente a lo esperado), la primera proyección que
+    no alcanza (o la primera proyección) y los días restantes; como máximo tres frases."""
+    if len(frases) <= 3:
+        return frases
+    proyecciones = [frase for frase in frases[1:-1] if 'llegarías' in frase]
+    elegida = next((frase for frase in proyecciones if 'no alcanzarías' in frase), proyecciones[0] if proyecciones else frases[1])
+    return [frases[0], elegida, frases[-1]]

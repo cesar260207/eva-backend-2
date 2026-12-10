@@ -1,0 +1,32 @@
+{% load l10n %}{% comment %}
+Gráfico de torta (dona) en SVG, sin bibliotecas. Recibe:
+  torta   el resultado de gestion_app.graficos.torta (o torta_de_cumplimiento / torta_de_estados)
+  titulo  título visible del gráfico; id, el identificador para aria-labelledby
+  centro  texto opcional bajo el número central (por ejemplo «cumplimiento»); sufijo, « %» si el centro es un porcentaje
+Siempre trae la leyenda con valores y la tabla equivalente (accesibilidad): el color no es la única señal.
+{% endcomment %}
+<figure class="viz viz-torta-figura mb-0" aria-labelledby="{{ id }}">
+    <figcaption class="section-label mb-2" id="{{ id }}">{{ titulo }}</figcaption>
+    {% if torta.vacio %}
+    <p class="text-muted small mb-0">Sin datos para este gráfico todavía.</p>
+    {% else %}
+    <div class="viz-torta-cuerpo">
+        <svg class="viz-torta" viewBox="0 0 120 120" role="img" aria-labelledby="{{ id }}">
+            <circle class="viz-torta-pista" cx="60" cy="60" r="48" pathLength="100"/>
+            {% for s in torta.segmentos %}{% if s.largo %}
+            <circle class="viz-torta-segmento {% if s.serie == 'resto' %}viz-torta-resto{% else %}viz-trazo-{{ s.serie }}{% endif %}" cx="60" cy="60" r="48" pathLength="100"
+                    stroke-dasharray="{{ s.largo|unlocalize }} {{ s.resto_trazo|unlocalize }}" stroke-dashoffset="{{ s.inicio|unlocalize }}"><title>{{ s.etiqueta }}: {{ s.valor|floatformat:'-2' }} ({{ s.porcentaje|unlocalize }} %)</title></circle>
+            {% endif %}{% endfor %}
+            <text class="viz-torta-numero" x="60" y="60" text-anchor="middle" dominant-baseline="central">{{ torta.centro|floatformat:'-2' }}{{ sufijo }}</text>
+            {% if centro %}<text class="viz-torta-texto" x="60" y="80" text-anchor="middle">{{ centro }}</text>{% endif %}
+        </svg>
+        <ul class="viz-leyenda viz-leyenda-vertical" aria-label="Leyenda de {{ titulo }}">
+            {% for s in torta.segmentos %}<li><span class="viz-muestra {% if s.serie == 'resto' %}viz-muestra-resto{% else %}viz-serie-{{ s.serie }}{% endif %}" aria-hidden="true"></span>{{ s.etiqueta }}: {{ s.valor|floatformat:'-2' }} ({{ s.porcentaje|unlocalize }} %)</li>{% endfor %}
+        </ul>
+    </div>
+    <details class="mt-2"><summary class="small">Ver datos en tabla</summary>
+        <table class="table table-sm mt-2"><thead><tr><th>Parte</th><th>Valor</th><th>Porcentaje</th></tr></thead>
+        <tbody>{% for s in torta.segmentos %}<tr><td>{{ s.etiqueta }}</td><td>{{ s.valor|floatformat:'-2' }}</td><td>{{ s.porcentaje|unlocalize }} %</td></tr>{% endfor %}</tbody></table>
+    </details>
+    {% endif %}
+</figure>

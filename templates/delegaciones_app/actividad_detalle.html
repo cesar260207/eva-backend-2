@@ -26,7 +26,8 @@
                 <div class="col-md-6"><div class="section-label">Ítem de medición</div><strong>{{ actividad.item.nombre|default:'-' }}</strong>{% if actividad.item %}<div class="small text-muted">{{ actividad.item.periodo }}</div>{% endif %}</div>
                 <div class="col-md-6"><div class="section-label">Contacto</div><strong>{{ actividad.contacto_nombre|default:'-' }}</strong>{% if actividad.contacto_telefono %}<div class="small text-muted">{{ actividad.contacto_telefono }}</div>{% endif %}</div>
                 {% if actividad.hito %}<div class="col-md-6"><div class="section-label">Hito</div><strong>{{ actividad.hito.nombre }}</strong><div class="small text-muted">{{ actividad.hito.fecha_programada|date:'d-m-Y' }}</div></div>{% endif %}
-                {% if not actividad.cuenta_puntaje %}<div class="col-md-6"><div class="section-label">Puntaje</div><strong>No suma a la meta</strong><div class="small text-muted">{{ actividad.motivo_sin_puntaje }}</div></div>{% endif %}
+                {% if aporte %}<div class="col-12" id="aporte-actividad"><div class="section-label">Aporte a las metas</div>{% if aporte.0 %}<strong>Aprobada.</strong> {{ aporte.1 }}.{% else %}<strong>Aprobada, pero</strong> {{ aporte.1 }}.{% endif %}</div>
+                {% elif motivo_sin_aporte %}<div class="col-12" id="aporte-actividad"><div class="section-label">Aporte a las metas</div><strong>Aunque se apruebe, no sumará a ninguna meta</strong> porque {{ motivo_sin_aporte }}.</div>{% endif %}
                 {% if actividad.compromiso %}<div class="col-12"><div class="section-label">Tarea del tubo de trabajo vinculada</div><a href="{% url 'compromiso_detalle' actividad.compromiso.pk %}"><strong>{{ actividad.compromiso.folio }}</strong></a> {{ actividad.compromiso.descripcion|truncatechars:80 }} <span class="small text-muted">({{ actividad.compromiso.get_estado_display }})</span></div>{% endif %}
                 <div class="col-12"><div class="section-label">Acción ejecutada</div><p class="mb-0">{{ actividad.accion }}</p></div>
             </div>
@@ -93,12 +94,8 @@
         <section class="panel mb-4" aria-labelledby="titulo-recorrido">
             <h2 class="section-label mb-3" id="titulo-recorrido">Recorrido</h2>
             <ol class="linea-tiempo" data-linea-tiempo>
-                <li class="hito hito-hecho"><span class="hito-marca" aria-hidden="true"></span><div><strong>Registrada</strong><small>{{ actividad.creada|date:'d-m-Y H:i' }} · {{ actividad.funcionario_autor.nombre|default:'-' }}</small></div></li>
-                {% for evidencia in actividad.evidencias.all|dictsort:'fecha_carga' %}
-                <li class="hito hito-hecho"><span class="hito-marca" aria-hidden="true"></span><div><strong>Evidencia {{ evidencia.codigo_evidencia }} subida</strong><small>{{ evidencia.fecha_carga|date:'d-m-Y H:i' }}</small></div></li>
-                {% for validacion in evidencia.validaciones.all|dictsort:'fecha' %}
-                <li class="hito hito-{{ validacion.decision }}"><span class="hito-marca" aria-hidden="true"></span><div><strong>{{ validacion.get_decision_display }}</strong><small>{{ validacion.fecha|date:'d-m-Y H:i' }} · {{ validacion.funcionario_verificador.nombre }}</small>{% if validacion.observacion %}<small>{{ validacion.observacion }}</small>{% endif %}</div></li>
-                {% endfor %}
+                {% for paso in recorrido %}
+                <li class="hito hito-{{ paso.clase }}"><span class="hito-marca" aria-hidden="true"></span><div><strong>{{ paso.titulo }}</strong><small>{{ paso.fecha|date:'d-m-Y H:i' }}{% if paso.quien %} · {{ paso.quien }}{% endif %}</small>{% if paso.nota %}<small>{{ paso.nota }}</small>{% endif %}</div></li>
                 {% endfor %}
                 <li class="hito hito-actual hito-estado-{{ actividad.estado }}"><span class="hito-marca" aria-hidden="true"></span><div><strong>Estado actual: {{ actividad.get_estado_display }}</strong>{% if actividad.estado == 'pendiente' and not actividad.evidencias.all %}<small>Falta subir la evidencia.</small>{% elif hay_pendientes %}<small>Espera la revisión.</small>{% elif actividad.estado == 'antecedentes' %}<small>Completa lo solicitado y sube una evidencia nueva.</small>{% endif %}</div></li>
             </ol>

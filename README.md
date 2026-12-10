@@ -149,7 +149,9 @@ repite cuando se cargan metas o actividades directamente en la base.
 último carga los 13 cargos de la matriz (`data/matriz_cargos.json`), el ítem «Atención de casos sociales» con
 una meta de 2 para `funcionario.centro` (aprobar una actividad cambia el semáforo de rojo a ámbar), el ítem
 «Seguridad y prevencion» con una meta de 3 para `delegado.demo` (así el Delegado también tiene su ficha y su
-semáforo en el trimestre en curso), el PDF ficticio de la evidencia de la actividad aprobada de ejemplo (si
+semáforo en el trimestre en curso) y, en una base nueva, el ítem «Soluciones de ingresos al tubo» (15 %) con una
+meta de 2 tareas para `delegado.demo`, para mostrar que confirmar una tarea del Tubo sube el porcentaje de Centro.
+Al final ejecuta `asignar_item_tubo`. También carga el PDF ficticio de la evidencia de la actividad aprobada de ejemplo (si
 falta, se crea en `media/`), y ejemplos
 ficticios de organización, felicitación por decidir, ausencia y atención social.
 
@@ -278,11 +280,6 @@ Los datos son sinteticos y solo sirven para demostracion academica.
 - **Revisión:** aprobar, o rechazar indicando el motivo. Quien registró corrige y sube una evidencia
   nueva, y la actividad vuelve a revisión. Nadie revisa una actividad que registró él mismo.
 
-## API RESTful (Evaluación Sumativa 4)
-
-Los mantenedores y las transacciones también se usan por API RESTful con JWT, documentada en Swagger
-(`/api/docs/`). Configuración, endpoints, perfiles, seguridad y despliegue: [docs/API_REST.md](docs/API_REST.md).
-
 ## Transacciones
 
 Las cuatro transacciones del sistema. Cada una valida los datos con un formulario de Django, guarda dentro
@@ -298,11 +295,19 @@ responde con un mensaje de éxito o de error.
   guardó antes.
 - **Qué guarda:** la actividad con un código verificador único e inmutable (`EVD-fecha-sufijo`) y el
   evento `crear` en la auditoría. Luego lleva a «Subir evidencia».
-- **Ingreso al Tubo:** la casilla «Ingresar al Tubo de seguimiento» (con su plazo) aparece solo para
-  Administrador, Coordinador y Delegado (`permisos.puede_ingresar_al_tubo`); marcada, crea una tarea en el
-  Tubo vinculada a la actividad. El Profesional no la ve y, aunque envíe el campo, no se crea la tarea: su
-  actividad ingresa al Tubo si quien la aprueba lo decide. Vincular una tarea que ya existe sigue abierto a todos,
-  pero la lista ofrece solo las tareas abiertas del Tubo de trabajo (no cartas ni tareas realizadas).
+- **Ingreso al Tubo:** la casilla «Ingresar al Tubo de seguimiento» (con su plazo) aparece para todos los
+  perfiles al registrar su propia actividad, también para el Profesional (`permisos.puede_ingresar_al_tubo`,
+  pedido de la presentación de diciembre); marcada, crea una tarea en el Tubo vinculada a la actividad, a cargo
+  de quien la registró. Si ya está vinculada, al aprobarla la casilla no vuelve a aparecer. Ingresar al Tubo no
+  es confirmar: marcar la tarea como Realizada sigue siendo del Delegado o la coordinación. Vincular una tarea
+  que ya existe sigue abierto a todos, pero la lista ofrece solo las tareas abiertas del Tubo de trabajo (no
+  cartas ni tareas realizadas).
+- **Ítem del Tubo:** toda tarea creada desde una actividad o una gestión social recibe el ítem tipo «tubo» del
+  período que contiene su fecha de ingreso y que tiene metas en su delegación (`tubo.item_tubo_para`; con varios,
+  el del cargo del responsable). Sin ese ítem, «Soluciones de ingresos al tubo» no la contaría y confirmarla no
+  subiría el porcentaje; si el período no lo tiene, el mensaje lo avisa: «La tarea quedó en el Tubo, pero el
+  período no tiene un ítem de Tubo con metas: no suma al porcentaje». Para las tareas antiguas sin ítem:
+  `python manage.py asignar_item_tubo` (idempotente; `seed_demo` lo ejecuta al final).
 - **Después:** el autor o la coordinación la modifican mientras no esté aprobada ni su período esté
   cerrado. Eliminarla es una operación crítica: exige el permiso `delete_actividad` (Coordinador y
   Administrador) y una confirmación que avisa cuántas evidencias se borran con ella.
@@ -317,8 +322,16 @@ responde con un mensaje de éxito o de error.
 - **Qué guarda:** una `Validacion` por cada evidencia pendiente, el nuevo estado de la actividad, el
   recálculo de los indicadores de las metas y el evento `aprobar` o `rechazar` en la auditoría. Si se
   rechaza, el autor corrige y la actividad vuelve a revisión.
+- **Mensaje al aprobar:** dice qué sumó la aprobación, con el avance ya recalculado («Aprobada. Suma 1 a la meta
+  «Atención territorial» de Ana (ahora 5 de 20 actividades)»), o por qué no suma («Aprobada, pero no suma a
+  ninguna meta porque falta el nombre y teléfono del usuario»). Los motivos son los del cálculo
+  (`medicion.motivo_sin_aporte`): falta de nombre y teléfono, gestión interna o previa, ítem sin metas en la
+  delegación, ítem que se mide con el Tubo, fecha fuera del período o período cerrado. La ficha de la actividad
+  muestra el mismo texto. Si el panel, el dashboard o el semáforo muestran otro período que el de la última
+  actividad aprobada, lo dicen: «Estás viendo el período X; tu actividad ... pertenece al período Y», con un
+  enlace a ese período.
 - **Ingreso al Tubo al aprobar:** si la actividad no tiene tarea vinculada, quien revisa con perfil
-  Administrador, Coordinador o Delegado puede marcar «Ingresar al Tubo de seguimiento» y su plazo (no anterior
+  Administrador, Coordinador o Delegado (`permisos.puede_ingresar_al_revisar`) puede marcar «Ingresar al Tubo de seguimiento» y su plazo (no anterior
   a hoy; vacío, 14 días). Al aprobar se crea la tarea en la misma transacción, a cargo del autor de la
   actividad, con el revisor en el primer historial y el folio en la auditoría. Al rechazar o pedir
   antecedentes la casilla se ignora.
@@ -341,13 +354,16 @@ responde con un mensaje de éxito o de error.
   puede ser pasado. El Profesional fija el plazo al crear su tarea, pero después no lo cambia: lo hacen el
   Delegado, desde la ficha de la tarea («Cambiar plazo», con motivo que queda en el historial y el evento
   `cambiar_plazo` en la auditoría), o la coordinación.
+- **Ítem:** en el Tubo de trabajo, el formulario propone el ítem tipo «tubo» del período de la delegación; si la
+  tarea queda sin ítem, el mensaje avisa que no sumará al porcentaje al confirmarla.
 - **Qué guarda:** la tarea con un folio único (`AGR-fecha-sufijo`), su primera línea de historial
   («Creación de la tarea») y el evento `crear` en la auditoría.
 - **Cambios de estado:** Ingresada, Pendiente, En proceso y Realizada, solo por transiciones permitidas
   (`Compromiso.set_estado`). Los hace el responsable o la coordinación; cada cambio agrega una línea al
   historial con su observación y queda en la auditoría.
 - **Confirmar Realizada:** marcar una tarea como Realizada lo hacen Administrador, Coordinador o Delegado
-  (`permisos.puede_confirmar_tarea`). El Profesional avanza sus tareas hasta En proceso y el Delegado de su
+  (`permisos.puede_confirmar_tarea`, con su propia lista `PERFILES_CONFIRMAN_TAREAS`, separada de quién ingresa
+  al Tubo). El Profesional avanza sus tareas hasta En proceso y el Delegado de su
   delegación la confirma con el botón «Confirmar realizada», sin poder cambiarle otro estado. Así el ítem
   «Soluciones de ingresos al tubo» (RF-050) no sube sin revisión. El Profesional tampoco crea una tarea ya
   realizada.
@@ -356,6 +372,35 @@ responde con un mensaje de éxito o de error.
   quien ve la tarea en el Tubo.
 - **Eliminar:** solo coordinación y administración. Una tarea vencida sin realizar no se elimina: se
   conserva con su historial.
+
+### 3.1 Panel del funcionario: metas, gráficos, alertas y mensajes (diciembre 2026)
+
+- **Mis metas de este período** (`panel_funcionario.html`, con `medicion.metas_del_periodo`, que reutiliza
+  `medicion.ficha_personal`): por cada meta, el ítem, el avance sobre el objetivo con su unidad, el cumplimiento,
+  una barra con la marca de lo esperado a la fecha y el semáforo con su etiqueta. Bajo cada meta, una frase
+  explícita: «Llevas 12 de 20 atenciones (60 %). Te faltan 8 para cumplir tu meta.» o «Cumpliste tu meta de 20
+  atenciones.». El encabezado dice cuántos días quedan del período (días corridos, incluido hoy) o que termina hoy.
+- **Ritmo necesario:** «Para cumplirla necesitas X por semana (Y por día) hasta el cierre.», redondeado hacia
+  arriba; si el ritmo diario supera `max_ingresos_diarios`, «Aunque registres el máximo diario (7), no alcanzarías
+  esta meta.».
+- **Proyección RN-PRY** (`medicion.proyeccion_de_meta`, regla propuesta por el equipo y por validar con el
+  cliente): «A tu ritmo actual llegarías a 15 de 20 atenciones (75 %) al cierre: no alcanzarías tu meta.».
+- **Gráficos** (HTML y SVG, sin bibliotecas; cada uno con su tabla): dona del cumplimiento total, dona de las
+  actividades del período por estado (los estados de `carga_de_trabajo`) y tendencia semanal. La geometría está en
+  `gestion_app/graficos.py` (`torta`, `torta_de_cumplimiento`, `torta_de_estados`) y el dibujo, en
+  `templates/includes/_grafico_torta.html` y `_grafico_tendencia.html`. «Mi ficha» trae los mismos gráficos y la
+  sección «Análisis de tu avance»; el panel, un resumen de 2 o 3 frases.
+- **Alertas al funcionario** (`alertas.alertas_del_funcionario`, solo para el perfil Profesional y sobre sí mismo):
+  «Hoy aún no registras actividades» (lunes a viernes, sin registros de hoy; si ya corresponde «Sin registros», solo
+  esa), «No alcanzarías tu meta de <ítem>» (peligro, con el enlace a «Mi ficha») y «Hoy llevas X de Y ingresos
+  permitidos», que al llegar al tope pasa a advertencia. El mismo aviso del tope aparece arriba del botón Guardar del
+  formulario de nueva actividad.
+- **Mensajes del Delegado** (modelo `MensajeDelegado`, migración `0034`): desde el semáforo, botón «Enviar mensaje»
+  en la fila de cada funcionario (`/gestion/mensajes/nuevo/<id>/`). Escriben el Delegado, solo a funcionarios de su
+  delegación, el Coordinador y el Administrador (`permisos.puede_enviar_mensaje`); el Profesional no (403). Cada envío
+  queda en la auditoría (`enviar_mensaje`). El funcionario lo ve arriba de su panel como «Mensaje de tu delegado», con
+  el autor y la fecha, y lo marca como leído; los leídos quedan en «Mi ficha». El texto (hasta 500 caracteres) se
+  muestra escapado.
 
 ### 4. Asignación de delegados
 
@@ -447,7 +492,8 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test
 python manage.py plan_pruebas
-python manage.py protocolo_pruebas   # protocolo de la Evaluación 3: docs/PROTOCOLO_PRUEBAS.md y docs/TRAZABILIDAD.md
+python manage.py protocolo_pruebas   # protocolo y plan (Evaluaciones 3 y 4): PROTOCOLO_PRUEBAS.md, TRAZABILIDAD.md y DEFECTOS.md
+python manage.py test --tag selenium # solo las pruebas en navegador (Chrome; SGR_NAVEGADOR=firefox para Firefox)
 ```
 
 Las pruebas están en `delegaciones_app`:
@@ -457,6 +503,11 @@ Las pruebas están en `delegaciones_app`:
   Incluyen los 8 casos de login (`test_unit_autenticacion.py`).
 - `test_integracion.py`: pruebas de integración de las vistas, los permisos y la migración de datos.
 - `test_evaluacion3.py`: pruebas de las funciones de la Evaluación 3 (CP-EVA-001 en adelante).
+- `test_tubo_porcentaje.py` y `gestion_app/test_panel_funcionario.py`: regresión del porcentaje y del Tubo
+  (CP-REG) y panel del funcionario (CP-PAN), de diciembre 2026.
+- `test_carga.py`: volumen de datos, consultas N+1 y tiempo de respuesta (CP-CAR).
+- `test_selenium.py` y `paginas_selenium.py`: pruebas en navegador con Page Objects (CP-SEL). Si no hay navegador,
+  se saltan con un aviso y el resto de la suite sigue pasando.
 - `pruebas_base.py`: datos de apoyo compartidos (no es una prueba).
 - `protocolo.py`: casos del protocolo, defectos, reejecuciones e incidencias (lo lee `protocolo_pruebas`).
 
@@ -469,7 +520,26 @@ Cobertura del código y tiempos de respuesta (herramientas de desarrollo, no se 
 pip install -r requirements-dev.txt
 coverage run manage.py test && coverage report   # configuración en .coveragerc
 python scripts/medir_tiempos.py                  # escribe docs/resultados/tiempos_respuesta.csv
+python scripts/ejecutar_selenium.py              # Selenium en Chrome y Firefox; escribe docs/resultados/selenium/resumen.md
 ```
+
+### Pruebas de carga y rendimiento (diciembre 2026)
+
+`python manage.py cargar_volumen` llena una base **de pruebas** con datos ficticios en volumen. Crea, por delegación,
+un Delegado y 10 Profesionales con metas, unas 60 actividades por funcionario con evidencia y estados variados, y
+tareas del Tubo. Opciones: `--funcionarios`, `--actividades`, `--semilla` y `--borrar` (elimina solo lo que creó).
+Tiene tres resguardos:
+
+- Se niega a ejecutarse con `DEBUG=False`, salvo con `--confirmar-servidor`.
+- Nunca toca cuentas existentes.
+- Deja las cuentas nuevas con una contraseña aleatoria que no imprime.
+
+Úsalo con una base aparte: `SQLITE_PATH` y `MEDIA_ROOT` permiten dejar la base y sus archivos fuera del repositorio.
+
+La prueba con usuarios simultáneos usa Locust (`pruebas_carga/locustfile.py`). Las credenciales se leen solo de
+variables de entorno, y el locustfile se detiene si el destino no es local. **Nunca se ejecuta contra EC2.** Los
+pasos están en [pruebas_carga/README.md](pruebas_carga/README.md) y los resultados medidos en
+[docs/PRUEBAS_DE_CARGA.md](docs/PRUEBAS_DE_CARGA.md).
 
 GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta `check`, revisa que no falten migraciones y corre
 las pruebas en cada pull request. Los resultados medidos están en [docs/RESULTADOS.md](docs/RESULTADOS.md).
@@ -518,6 +588,10 @@ detalle está en [docs/REQUERIMIENTOS_V2.md](docs/REQUERIMIENTOS_V2.md) y en la 
 | [docs/PLAN_MANTENCION.md](docs/PLAN_MANTENCION.md) | Mantención correctiva, preventiva, adaptativa y perfectiva, con roles, recursos y calendario |
 | [docs/NORMATIVAS_Y_ESTANDARES.md](docs/NORMATIVAS_Y_ESTANDARES.md) | Leyes 19.628 y 21.719, OWASP Top 10, ISO/IEC 25010 y estándares de código |
 | [docs/RESULTADOS.md](docs/RESULTADOS.md) | Resultados medidos (pruebas, cobertura, requerimientos, tiempos) con CSV para gráficos |
+| [docs/PROTOCOLO_PRUEBAS.md](docs/PROTOCOLO_PRUEBAS.md) | Plan de pruebas (alcance, estrategia, cronograma, criterios), casos, resultados y defectos |
+| [docs/PRUEBAS_SELENIUM.md](docs/PRUEBAS_SELENIUM.md) | Pruebas en navegador: instalación, ejecución, casos CP-SEL y resultado por navegador |
+| [docs/PRUEBAS_DE_CARGA.md](docs/PRUEBAS_DE_CARGA.md) | Volumen de datos, N+1 corregidos y resultados de Locust con 10, 25 y 50 usuarios |
+| [docs/DEFECTOS.md](docs/DEFECTOS.md) | Defectos de la Evaluación 4 con su severidad y estado (en lugar de GitHub Issues) |
 | [docs/DEMO_EXPOSICION.md](docs/DEMO_EXPOSICION.md) | Guía de la exposición: flujos en vivo, guion y estructura |
 | [docs/PREGUNTAS_DEFENSA.md](docs/PREGUNTAS_DEFENSA.md) | Preguntas probables de la defensa con su respuesta |
 
@@ -645,6 +719,7 @@ En un servidor que ya está en `f910537` (PR #16), `migrate --plan` debe listar 
 python manage.py migrate
 python manage.py seed_demo          # entrega o genera la clave demo una sola vez
 python manage.py calcular_indicadores
+python manage.py asignar_item_tubo  # tareas antiguas del Tubo sin ítem: idempotente
 python manage.py collectstatic --noinput
 ```
 

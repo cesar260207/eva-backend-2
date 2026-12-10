@@ -1,0 +1,16 @@
+{% comment %}Gráficos de avance del funcionario (A2): dona del cumplimiento, dona de sus actividades por estado y tendencia semanal.{% endcomment %}
+<div class="row g-4">
+    <div class="col-md-6">
+        {% if avance.torta_cumplimiento %}
+        {% include 'includes/_grafico_torta.html' with torta=avance.torta_cumplimiento titulo='Mi cumplimiento total' id='g-torta-cumplimiento' centro='cumplimiento' sufijo=' %' %}
+        <p class="small text-muted mt-2 mb-0">Logrado {{ avance.cumplimiento_total }} % de tus metas; esperado a la fecha {{ avance.esperado }} %.</p>
+        {% endif %}
+    </div>
+    <div class="col-md-6">
+        {% include 'includes/_grafico_torta.html' with torta=avance.torta_estados titulo='Mis actividades del período por estado' id='g-torta-estados' centro='actividades' %}
+    </div>
+    <div class="col-12 viz">
+        <h3 class="section-label" id="g-tendencia-propia">Tendencia semanal de mis actividades</h3>
+        {% include 'includes/_grafico_tendencia.html' with tendencia=avance.tendencia_propia id='g-tendencia-propia' %}
+    </div>
+</div>

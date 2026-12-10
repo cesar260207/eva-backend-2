@@ -1,0 +1,24 @@
+{% load l10n %}{% comment %}
+Metas del período del funcionario (A1, A3, A4, A5, A6). Recibe «avance» (gestion_app.views._avance_personal) y «periodo».
+Cada meta trae texto explícito: avance sobre el objetivo, porcentaje, semáforo con su etiqueta, cuánto falta, ritmo
+necesario y proyección al cierre. La barra marca también lo esperado a la fecha; el texto dice lo mismo que la barra.
+{% endcomment %}
+<p class="mb-3" id="dias-restantes"><strong>{{ avance.texto_dias }}</strong></p>
+{% for fila in avance.filas %}
+<article class="meta-panel" aria-labelledby="meta-{{ fila.meta.pk }}">
+    <div class="meta-panel-cabecera">
+        <h3 class="h6 mb-0" id="meta-{{ fila.meta.pk }}">{{ fila.item }}</h3>
+        <span>{% include 'includes/_semaforo_insignia.html' with estado=fila.estado estado_class=fila.estado_class %}</span>
+    </div>
+    <div class="small text-muted">{{ fila.avance|floatformat:'-2' }} de {{ fila.objetivo|floatformat:'-2' }} {{ fila.unidad }} · cumplimiento {{ fila.cumplimiento }} % · esperado a la fecha {{ fila.esperado }} %</div>
+    <div class="viz meta-barra">
+        <span class="viz-pista" role="img" aria-label="Cumplimiento {{ fila.cumplimiento }} % frente a {{ fila.esperado }} % esperado a la fecha">
+            <span class="viz-barra viz-estado-{{ fila.estado_class }}" style="width: {{ fila.barra|unlocalize }}%"></span>
+            <span class="viz-esperado" style="left: {{ fila.marca_esperado|unlocalize }}%" title="Esperado a la fecha: {{ fila.esperado }} %"></span>
+        </span>
+    </div>
+    <p class="meta-mensaje"><strong>{{ fila.mensaje }}</strong></p>
+    {% if fila.ritmo %}<p class="meta-mensaje small{% if fila.ritmo.supera_tope %} text-danger fw-semibold{% endif %}">{{ fila.ritmo.mensaje }}</p>{% endif %}
+    {% if fila.proyeccion and not fila.cumplida %}<p class="meta-mensaje small{% if not fila.proyeccion.alcanzaria %} text-danger fw-semibold{% endif %}">{{ fila.proyeccion.mensaje }}</p>{% endif %}
+</article>
+{% endfor %}

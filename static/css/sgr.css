@@ -1035,3 +1035,28 @@ html.a11y-contrast .footer { background: #000; }
 @media (forced-colors: active) {
     .viz-segmento, .viz-barra, .viz-muestra { forced-color-adjust: none; border: 1px solid CanvasText; }
 }
+
+/* Diciembre 2026 · Panel del funcionario: tortas (donas) SVG, barras de meta con lo esperado y mensajes ------------
+   Mismos colores categóricos de .viz (validados) y una pista neutra para «lo que falta». */
+.viz-torta-cuerpo { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.viz-torta { width: 150px; height: 150px; flex: 0 0 auto; }
+.viz-torta-pista, .viz-torta-segmento { fill: none; stroke-width: 16; }
+.viz-torta-pista { stroke: var(--pista); }
+.viz-torta-segmento.viz-trazo-1 { stroke: var(--serie-1); } .viz-torta-segmento.viz-trazo-2 { stroke: var(--serie-2); }
+.viz-torta-segmento.viz-trazo-3 { stroke: var(--serie-3); } .viz-torta-segmento.viz-trazo-4 { stroke: var(--serie-4); }
+.viz-torta-segmento.viz-torta-resto { stroke: var(--pista); }
+.viz-torta-segmento:hover { stroke-width: 20; }
+.viz-torta-numero { fill: var(--ink); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.viz-torta-texto { fill: var(--texto-2); font-size: 9px; }
+.viz-leyenda-vertical { flex-direction: column; align-items: flex-start; }
+.viz-muestra-resto { background: var(--pista); border: 1px solid var(--line); }
+.meta-panel { border-top: 1px solid var(--line); padding: .9rem 0; }
+.meta-panel:first-of-type { border-top: 0; }
+.meta-panel-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.meta-barra { margin: .5rem 0; }
+.meta-mensaje { margin: .25rem 0 0; }
+.mensaje-delegado { border-left: 4px solid var(--serie-1, #2a78d6); }
+.mensaje-delegado-texto { white-space: pre-line; overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+    .viz-torta-segmento { forced-color-adjust: none; }
+}

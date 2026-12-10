@@ -33,16 +33,50 @@ def validar_fecha_actividad(fecha, periodo, cierre_semanal=True):
 		raise ValidationError({'fecha': f'La fecha debe estar dentro del período «{periodo}».'})
 
 
-def validar_limite_diario(funcionario, fecha, periodo):
-	maximo = int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
-	if not funcionario or maximo <= 0:
-		return
+def ingresos_del_dia(funcionario, fecha):
+	"""Actividades del autor con fecha en ese día: lo que cuenta el tope diario (max_ingresos_diarios)."""
+	from .models import Actividad
 	desde = timezone.make_aware(__import__('datetime').datetime.combine(fecha, __import__('datetime').time.min))
 	hasta = desde + timedelta(days=1)
-	from .models import Actividad
-	ingresos = Actividad.objects.filter(funcionario_autor=funcionario, fecha__gte=desde, fecha__lt=hasta).count()
-	if ingresos >= maximo:
+	return Actividad.objects.filter(funcionario_autor=funcionario, fecha__gte=desde, fecha__lt=hasta).count()
+
+
+def maximo_diario(periodo):
+	return int(periodo.obtener_parametro('max_ingresos_diarios', '7'))
+
+
+def validar_limite_diario(funcionario, fecha, periodo):
+	maximo = maximo_diario(periodo)
+	if not funcionario or maximo <= 0:
+		return
+	if ingresos_del_dia(funcionario, fecha) >= maximo:
 		raise ValidationError({'fecha': f'El máximo de ingresos para el día es {maximo}.'})
+
+
+def periodo_abierto_de(funcionario, fecha):
+	"""Período abierto que contiene la fecha y en el que el funcionario tiene metas, o None."""
+	from .models import Periodo
+	return (Periodo.objects.filter(estado='abierto', fecha_inicio__lte=fecha, fecha_termino__gte=fecha, items__metas__funcionario=funcionario)
+			.distinct().order_by('-fecha_inicio').first())
+
+
+def estado_tope_diario(funcionario, fecha, periodo=None):
+	"""Cuántos ingresos lleva hoy frente al máximo del período (A7): el texto explícito para la alerta y el formulario.
+
+	«Hoy llevas X de Y ingresos permitidos.» o, al llegar al tope, «Alcanzaste el máximo de Y ingresos de hoy; los
+	siguientes se rechazarán hasta mañana.» None si no hay período abierto con metas o el tope está desactivado (0).
+	"""
+	periodo = periodo or periodo_abierto_de(funcionario, fecha)
+	if funcionario is None or periodo is None:
+		return None
+	maximo = maximo_diario(periodo)
+	if maximo <= 0:
+		return None
+	ingresos = ingresos_del_dia(funcionario, fecha)
+	alcanzado = ingresos >= maximo
+	texto = (f'Alcanzaste el máximo de {maximo} ingresos de hoy; los siguientes se rechazarán hasta mañana.' if alcanzado
+			 else f'Hoy llevas {ingresos} de {maximo} ingresos permitidos.')
+	return {'ingresos': ingresos, 'maximo': maximo, 'alcanzado': alcanzado, 'texto': texto, 'nivel': 'warning' if alcanzado else 'info'}
 
 
 def evaluar_puntaje(actividad):
@@ -61,7 +95,13 @@ def dias_ausencia(funcionario, periodo, hasta=None):
 	hasta = hasta or periodo.fecha_termino
 	desde = periodo.fecha_inicio
 	dias = set()
-	for ausencia in funcionario.ausencias.filter(desde__lte=hasta, hasta__gte=desde):
+	# Si las ausencias vienen precargadas (prefetch_related('ausencias')), se filtran aquí sin otra consulta (PARTE B).
+	precargadas = getattr(funcionario, '_prefetched_objects_cache', {}).get('ausencias')
+	if precargadas is None:
+		ausencias = funcionario.ausencias.filter(desde__lte=hasta, hasta__gte=desde)
+	else:
+		ausencias = [ausencia for ausencia in precargadas if ausencia.desde <= hasta and ausencia.hasta >= desde]
+	for ausencia in ausencias:
 		inicio = max(desde, ausencia.desde)
 		termino = min(hasta, ausencia.hasta)
 		dias.update(inicio + timedelta(days=i) for i in range((termino - inicio).days + 1))

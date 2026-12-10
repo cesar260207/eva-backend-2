@@ -202,22 +202,3 @@ Herramienta usada: **Claude Code** (asistente de IA dentro de VS Code), trabajan
 **Verificación:** La prueba nueva falla con el código anterior y se aprueba con la corrección; la suite completa pasa con 849 pruebas; `/media/` responde 404 y, a 390 px, Actividades y Tubo ya no se desbordan.
 
 **Lo que la IA no hizo:** No abrió el pull request (lo abre el equipo); no tocó la instancia EC2, el correo SMTP ni las credenciales; no completó los responsables del protocolo ni la autoría de los commits, que debe indicar el equipo.
-
-# Evaluación Sumativa 4 (Programación Back End) — API RESTful con JWT y Swagger
-
-## Prompt 16 - API RESTful, división del trabajo y revisión de seguridad
-
-**Prompt literal:** Con la pauta «Evaluación Sumativa #4: Aplicación API RestFul» adjunta: «Ahora debo hacer esta evaluacion, ayudame, nosotros somos 4, cada uno de nosotros debe hacer una transaccion, que involucre dos crud y una transaccion, quiero nada hiper avanzado quiero algo acorde a LO QUE PIDE EL PDF, REVISA EL PDF. https://github.com/cesar260207/eva-backend-2»
-
-**Cómo ayudó la IA:**
-
-- Propuso la división en cuatro partes (dos mantenedores y una transacción de la Evaluación 3 por integrante) y la implementó en la carpeta `api/`, un archivo por integrante.
-- Configuró Django REST Framework, SimpleJWT (con lista negra) y drf-spectacular con Swagger servido localmente.
-- Revisó la API contra el OWASP API Security Top 10 y propuso las medidas de la sección 6 de `docs/API_REST.md`: tokens cortos con rotación, bloqueo por intentos, límites de solicitudes, serializers por perfil, alcance por delegación, errores sin trazas, auditoría y HTTPS como pendiente.
-- Escribió 50 pruebas (`api/tests.py`) y la guía `docs/API_REST.md` con el despliegue en EC2 y la demostración.
-
-**Errores que encontró la IA al revisar:** al instalar DRF, su traducción al español cambiaba mensajes de toda la web («Este campo es obligatorio.» pasaba a «Este campo es requerido.»), lo detectó una prueba existente y se corrigió con `LOCALE_PATHS`; Swagger cargaba sus archivos desde un CDN externo y se cambió a `drf-spectacular-sidecar`.
-
-**Verificación:** suite completa en verde (incluidas las 50 pruebas nuevas); el esquema OpenAPI se genera sin advertencias; se probó en un servidor local el flujo token, Authorize en Swagger y llamada protegida.
-
-**Lo que la IA no hizo:** no desplegó en EC2 (los pasos están en la guía), no pidió ni leyó contraseñas, el `.env` ni la llave `.pem`, no hizo commits ni pull requests a nombre del equipo.

@@ -16,6 +16,7 @@
     </div>
 </div>
 {% include 'gestion_app/_filtros.html' %}
+{% include 'includes/_aviso_periodo.html' %}
 {% if periodo %}
 <div class="panel mb-4">
     <div class="list-help mb-3"><strong>Cómo leer este resultado:</strong> el porcentaje muestra el avance conseguido frente a la meta. El semáforo indica si el desempeño está dentro de lo esperado, requiere atención o necesita una acción.</div>
@@ -52,8 +53,8 @@
                     </div>
                 </div>
                 <ul class="list-unstyled small text-muted mb-0">
-                    <li><strong>Esperado al día:</strong> {{ esperado }}%</li>
-                    {% if delegacion.diferencia != None %}<li><strong>Diferencia con lo esperado:</strong> {{ delegacion.diferencia }} puntos{% if delegacion.desviacion %} <span class="badge badge-{% if delegacion.estado_class == 'warning' %}warning{% else %}danger{% endif %}-soft">Desviación</span>{% endif %}</li>{% endif %}
+                    <li><strong>Esperado al día:</strong> {{ delegacion.esperado|default:esperado }} %{% if delegacion.esperado != esperado %} (promedio de su equipo, con ausencias){% endif %}</li>
+                    {% if delegacion.diferencia != None %}<li><strong>Diferencia con lo esperado:</strong> {{ delegacion.texto_diferencia }}{% if delegacion.desviacion %} <span class="badge badge-{% if delegacion.estado_class == 'warning' %}warning{% else %}danger{% endif %}-soft">Desviación</span>{% endif %}</li>{% endif %}
                     <li><strong>Último cálculo:</strong> {{ delegacion.ultimos_datos|date:'d-m-Y'|default:'Sin cálculo' }}</li>
                     {% if delegacion.dias_desde_registro != None %}<li><strong>Días desde el cálculo:</strong> {{ delegacion.dias_desde_registro }}</li>{% endif %}
                     {% for linea in delegacion.detalle %}<li><strong>Meta:</strong> {{ linea }}</li>{% endfor %}

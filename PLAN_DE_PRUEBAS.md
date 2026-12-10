@@ -9,20 +9,20 @@ Generado con `python manage.py plan_pruebas` a partir de los docstrings de las p
 | Nombre del proyecto | Sistema de Gestión de Delegaciones |
 | Tipo de pruebas | Unitarias (las de integración se incluyen como complemento) |
 | Versión | 1.0 |
-| Fecha | 25-11-2026 |
+| Fecha | 08-12-2026 |
 | Responsable del documento | Por definir |
 | Equipo de desarrollo | Dante Fredes, César Aranda, Faride Luna, Vinzenz Lafferte |
 | Ambiente de pruebas | Desarrollo, base de datos de pruebas (sqlite) |
-| Tecnología utilizada | Python 3.13.14, Django 5.2.19, unittest de Django |
+| Tecnología utilizada | Python 3.13.14, Django 5.2.20, unittest de Django |
 
 ## 2. Resumen de resultados
 
 | Concepto | Cantidad |
 |---|---|
-| Pruebas ejecutadas | 820 |
-| Unitarias | 596 |
-| De integración | 224 |
-| Aprobadas | 820 |
+| Pruebas ejecutadas | 898 |
+| Unitarias | 654 |
+| De integración | 244 |
+| Aprobadas | 898 |
 | Reprobadas o con error | 0 |
 
 ## 3. Cobertura por caso de uso
@@ -31,11 +31,11 @@ Los casos de uso son los de la especificación detallada (CU-01 a CU-30). «Cubi
 
 | CU | Nombre | Unitarias | Integración (por clase) | Situación |
 |---|---|---|---|---|
-| CU-01 | Registro de actividades | 9 | 32 | Aprobado |
+| CU-01 | Registro de actividades | 11 | 33 | Aprobado |
 | CU-01.1 | Validar campos de actividad | 13 | 19 | Aprobado |
 | CU-01.2 | Gestionar error de validación | 6 | 19 | Aprobado |
 | CU-02 | Registro de compromisos ciudadanos | 11 | 6 | Aprobado |
-| CU-02.1 | Validar datos de compromiso | 7 | 0 | Aprobado |
+| CU-02.1 | Validar datos de compromiso | 8 | 0 | Aprobado |
 | CU-02.2 | Bloquear guardado por campos faltantes | 3 | 0 | Aprobado |
 | CU-02.3 | Destacar compromiso vencido | 1 | 12 | Aprobado |
 | CU-03 | Registrar atención social | 13 | 1 | Aprobado |
@@ -46,10 +46,10 @@ Los casos de uso son los de la especificación detallada (CU-01 a CU-30). «Cubi
 | CU-05.1 | Validar parámetros de meta | 2 | 0 | Aprobado |
 | CU-05.2 | Bloquear guardado por valor inválido | 2 | 0 | Aprobado |
 | CU-05.3 | Notificar período cerrado | 1 | 0 | Aprobado |
-| CU-06 | Seguimiento de avance | 19 | 14 | Aprobado |
+| CU-06 | Seguimiento de avance | 24 | 16 | Aprobado |
 | CU-06.1 | Recalcular indicadores automáticamente | 11 | 15 | Aprobado |
-| CU-06.2 | Destacar meta cumplida | 1 | 12 | Aprobado |
-| CU-07 | Cálculo automático de cumplimiento | 0 | 15 | Aprobado |
+| CU-06.2 | Destacar meta cumplida | 2 | 12 | Aprobado |
+| CU-07 | Cálculo automático de cumplimiento | 10 | 15 | Aprobado |
 | CU-07.1 | Aplicar fórmulas de medición | 33 | 0 | Aprobado |
 | CU-07.2 | Recalcular por anulación de registro | 2 | 8 | Aprobado |
 | CU-07.3 | Mostrar detalle en reporte | 3 | 12 | Aprobado |
@@ -59,21 +59,21 @@ Los casos de uso son los de la especificación detallada (CU-01 a CU-30). «Cubi
 | CU-10 | Generación de códigos verificadores | 3 | 31 | Aprobado |
 | CU-10.1 | Buscar actividad por código | 2 | 19 | Aprobado |
 | CU-10.2 | Consulta sin coincidencias | 1 | 19 | Aprobado |
-| CU-11 | Validación de actividades | 23 | 21 | Aprobado |
+| CU-11 | Validación de actividades | 23 | 22 | Aprobado |
 | CU-11.1 | Registrar trazabilidad de decisión | 7 | 8 | Aprobado |
 | CU-11.2 | Bloquear aporte al avance | 6 | 8 | Aprobado |
 | CU-12 | Agenda compartida | 9 | 7 | Aprobado |
 | CU-12.1 | Filtrar agenda compartida | 9 | 1 | Aprobado |
 | CU-12.2 | Consulta sin coincidencias en agenda | 2 | 0 | Aprobado |
-| CU-13 | Actualización de estados | 9 | 18 | Aprobado |
+| CU-13 | Actualización de estados | 14 | 18 | Aprobado |
 | CU-13.1 | Registrar historial de cambio de estado | 4 | 6 | Aprobado |
-| CU-13.2 | Reflejar cierre de compromiso | 4 | 0 | Aprobado |
+| CU-13.2 | Reflejar cierre de compromiso | 7 | 1 | Aprobado |
 | CU-14 | Seguimiento de compromisos | 2 | 0 | Aprobado |
 | CU-14.1 | Clasificar compromisos por vencimiento | 4 | 0 | Aprobado |
 | CU-14.2 | Generar alerta por vencimiento próximo | 15 | 12 | Aprobado |
 | CU-16 | Semáforo de cumplimiento | 5 | 10 | Aprobado |
 | CU-16.1 | Calcular estado del semáforo | 2 | 25 | Aprobado |
-| CU-17 | Comparación entre avance esperado y real | 6 | 22 | Aprobado |
+| CU-17 | Comparación entre avance esperado y real | 13 | 22 | Aprobado |
 | CU-17.1 | Calcular diferencia de avance | 10 | 0 | Aprobado |
 | CU-17.2 | Destacar desviación significativa | 1 | 12 | Aprobado |
 | CU-18 | Resumen ejecutivo | 7 | 10 | Aprobado |
@@ -86,14 +86,14 @@ Los casos de uso son los de la especificación detallada (CU-01 a CU-30). «Cubi
 | CU-23.1 | Controlar conflicto de concurrencia | 5 | 18 | Aprobado |
 | CU-24 | Comentar actividad | 0 | 2 | Aprobado |
 | CU-25 | Modificar parámetros | 12 | 26 | Aprobado |
-| CU-26 | Administración de delegaciones, usuarios y roles | 62 | 42 | Aprobado |
-| CU-26.1 | Denegar acceso por ámbito | 59 | 25 | Aprobado |
+| CU-26 | Administración de delegaciones, usuarios y roles | 67 | 42 | Aprobado |
+| CU-26.1 | Denegar acceso por ámbito | 61 | 26 | Aprobado |
 | CU-27 | Administración de catálogos | 6 | 26 | Aprobado |
 | CU-27.1 | Restringir elemento duplicado | 12 | 26 | Aprobado |
 | CU-28 | Administración de períodos | 12 | 26 | Aprobado |
 | CU-28.1 | Restricción por período cerrado | 10 | 15 | Aprobado |
 | CU-29 | Búsqueda y filtros | 5 | 16 | Aprobado |
-| CU-29.1 | Restricción de búsqueda por ámbito | 7 | 6 | Aprobado |
+| CU-29.1 | Restricción de búsqueda por ámbito | 8 | 6 | Aprobado |
 | CU-30 | Auditoría de cambios | 10 | 17 | Aprobado |
 | CU-30.1 | Bloqueo por alteración no autorizada | 3 | 9 | Aprobado |
 | CU-64 | Informar felicitación o reclamo | 0 | 1 | Aprobado |
@@ -113,25 +113,25 @@ En las pruebas de integración el CU y los RF se declaran por clase, así que ca
 | RF | Requisito | Unitarias | Integración (por clase) | Situación | Observación |
 |---|---|---|---|---|---|
 | RF-001 | Administrar delegaciones | 11 | 32 | Aprobado |  |
-| RF-002 | Administrar usuarios y roles | 94 | 51 | Aprobado |  |
+| RF-002 | Administrar usuarios y roles | 96 | 54 | Aprobado |  |
 | RF-003 | Configurar cargos y funciones | 6 | 26 | Aprobado |  |
 | RF-004 | Mantener catálogo de actividades y servicios | 8 | 26 | Aprobado |  |
 | RF-005 | Configurar períodos de medición | 10 | 41 | Aprobado |  |
 | RF-006 | Configurar ponderaciones | 12 | 41 | Aprobado |  |
 | RF-007 | Configurar metas y umbrales | 7 | 41 | Aprobado |  |
-| RF-008 | Presentar ficha personal | 3 | 12 | Aprobado |  |
-| RF-009 | Registrar actividades | 13 | 32 | Aprobado |  |
+| RF-008 | Presentar ficha personal | 8 | 13 | Aprobado |  |
+| RF-009 | Registrar actividades | 14 | 33 | Aprobado |  |
 | RF-010 | Validar campos de actividad | 16 | 19 | Aprobado |  |
 | RF-011 | Generar código verificador de evidencia | 3 | 31 | Aprobado |  |
-| RF-012 | Asociar evidencia | 13 | 9 | Aprobado |  |
+| RF-012 | Asociar evidencia | 13 | 10 | Aprobado |  |
 | RF-013 | Validar evidencia | 23 | 21 | Aprobado |  |
 | RF-014 | Controlar puntuación por validación | 7 | 20 | Aprobado |  |
 | RF-015 | Registrar atención social por etapas | 8 | 1 | Aprobado |  |
-| RF-016 | Crear compromisos en agenda colectiva | 17 | 6 | Aprobado |  |
-| RF-017 | Asignar compromiso | 14 | 6 | Aprobado |  |
-| RF-018 | Gestionar estados | 17 | 18 | Aprobado |  |
-| RF-019 | Controlar plazos | 10 | 12 | Aprobado |  |
-| RF-020 | Relacionar agenda y medición | 3 | 0 | Aprobado |  |
+| RF-016 | Crear compromisos en agenda colectiva | 18 | 6 | Aprobado |  |
+| RF-017 | Asignar compromiso | 17 | 6 | Aprobado |  |
+| RF-018 | Gestionar estados | 22 | 18 | Aprobado |  |
+| RF-019 | Controlar plazos | 12 | 12 | Aprobado |  |
+| RF-020 | Relacionar agenda y medición | 7 | 0 | Aprobado |  |
 | RF-021 | Generar resumen colectivo | 9 | 4 | Aprobado |  |
 | RF-022 | Calcular avance actual | 34 | 24 | Aprobado |  |
 | RF-023 | Calcular porcentaje de cumplimiento | 3 | 23 | Aprobado |  |
@@ -141,14 +141,14 @@ En las pruebas de integración el CU y los RF se declaran por clase, así que ca
 | RF-027 | Mostrar semáforo de avance | 5 | 26 | Aprobado |  |
 | RF-028 | Mostrar tablero personal | 9 | 22 | Aprobado |  |
 | RF-029 | Mostrar tablero de delegación | 24 | 10 | Aprobado |  |
-| RF-030 | Medir actividad reciente | 11 | 3 | Aprobado |  |
+| RF-030 | Medir actividad reciente | 14 | 3 | Aprobado |  |
 | RF-031 | Mostrar vista global por cargos | 5 | 0 | Aprobado |  |
 | RF-032 | Buscar y filtrar información | 25 | 16 | Aprobado |  |
 | RF-033 | Generar y exportar informes | 13 | 19 | Aprobado |  |
-| RF-034 | Permitir trabajo simultáneo | 5 | 18 | Aprobado |  |
+| RF-034 | Permitir trabajo simultáneo | 6 | 18 | Aprobado |  |
 | RF-035 | Facilitar coordinación | 0 | 2 | Aprobado |  |
 | RF-036 | Mantener trazabilidad | 17 | 19 | Aprobado |  |
-| RF-037 | Emitir alertas | 32 | 0 | Aprobado |  |
+| RF-037 | Emitir alertas | 39 | 0 | Aprobado |  |
 | RF-038 | Versionar parámetros | 15 | 0 | Aprobado |  |
 | RF-051 | Contraseña temporal y cambio obligatorio | 10 | 0 | Aprobado |  |
 | RF-052 | Solicitar más antecedentes | 7 | 0 | Aprobado |  |
@@ -158,9 +158,9 @@ En las pruebas de integración el CU y los RF se declaran por clase, así que ca
 | RF-056 | Membresía y dirigencia de organizaciones | 4 | 0 | Aprobado |  |
 | RF-057 | Hitos con responsables | 3 | 0 | Aprobado |  |
 | RF-058 | Tipos y subtipos de atención | 2 | 0 | Aprobado |  |
-| RF-059 | Ingreso opcional al Tubo | 3 | 0 | Aprobado |  |
-| RF-060 | Dashboard con gráficos | 5 | 0 | Aprobado |  |
-| RF-061 | Bloqueo de ingreso por intentos fallidos | 4 | 0 | Aprobado |  |
+| RF-059 | Ingreso opcional al Tubo | 13 | 2 | Aprobado |  |
+| RF-060 | Dashboard con gráficos | 7 | 0 | Aprobado |  |
+| RF-061 | Bloqueo de ingreso por intentos fallidos | 5 | 0 | Aprobado |  |
 | RF-062 | Autocompletar datos del vecino | 4 | 0 | Aprobado |  |
 | RF-063 | Ítem pendientes del tubo por tramos | 7 | 0 | Aprobado |  |
 | RF-064 | Plazos de respuesta de la atención social | 6 | 0 | Aprobado |  |
@@ -177,8 +177,9 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-ACT-030 | CU-01 | RF-009 | Unitaria | El registro válido queda pendiente de revisión con su código. | ActividadUnitTests.test_registrar_actividad_guarda_con_codigo_y_estado_pendiente | Dante Fredes | Aprobado |
 | CP-ACT-032 | CU-01 | RF-009 | Unitaria | Sin delegación indicada se usa la del autor. | ActividadUnitTests.test_registrar_actividad_usa_la_delegacion_del_funcionario_si_falta | Dante Fredes | Aprobado |
 | CP-DEL-031 | CU-01 | RF-009 | Unitaria | El autor ve «Modificar actividad» en el detalle; otro funcionario no. | ModificarEnSuPaginaTests.test_el_detalle_ofrece_modificar_actividad_a_su_autor | Dante Fredes | Aprobado |
-| CP-EVA-048 | CU-01 | RF-020, RF-059 | Unitaria | Se crea la tarea vinculada con los datos ya ingresados. | IngresoAlTuboTests.test_una_actividad_marcada_ingresa_al_tubo | Dante Fredes | Aprobado |
+| CP-EVA-048 | CU-01 | RF-020, RF-059 | Unitaria | El Profesional ve la casilla al registrar su actividad y, marcada, se crea la tarea vinculada a su cargo. | IngresoAlTuboTests.test_el_profesional_ve_la_casilla_e_ingresa_al_tubo | Dante Fredes | Aprobado |
 | CP-EVA-049 | CU-01 | RF-059 | Unitaria | Sin marcar, no se crea ninguna tarea. | IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo | Dante Fredes | Aprobado |
+| CP-EVA-070 | CU-01 | RF-020, RF-059 | Unitaria | Delegado y Administrador ven la casilla y, marcada, se crea la tarea vinculada. | IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar | Dante Fredes | Aprobado |
 | CP-INT-011 | CU-01, CU-01.1, CU-01.2, CU-10, CU-10.1, CU-10.2 | RF-009, RF-010, RF-011 | Integración | Registro, consulta, modificación y eliminación de actividades. | ActividadVistasTests.test_actividad_aprobada_no_admite_nuevas_evidencias | Dante Fredes | Aprobado |
 | CP-INT-012 | CU-01, CU-01.1, CU-01.2, CU-10, CU-10.1, CU-10.2 | RF-009, RF-010, RF-011 | Integración | Registro, consulta, modificación y eliminación de actividades. | ActividadVistasTests.test_actividad_aprobada_no_se_edita_ni_se_elimina | Dante Fredes | Aprobado |
 | CP-INT-013 | CU-01, CU-01.1, CU-01.2, CU-10, CU-10.1, CU-10.2 | RF-009, RF-010, RF-011 | Integración | Registro, consulta, modificación y eliminación de actividades. | ActividadVistasTests.test_actividad_de_un_periodo_cerrado_no_se_modifica | Dante Fredes | Aprobado |
@@ -211,6 +212,8 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-186 | CU-01, CU-10, CU-11, CU-23.1 | RF-009, RF-011, RF-013, RF-014, RF-034 | Integración | RN-009, RN-010, control de versión y métodos de operación. | OperacionTests.test_subir_evidencia_genera_codigos_y_envia_a_revision | Dante Fredes | Aprobado |
 | CP-INT-187 | CU-01, CU-10, CU-11, CU-23.1 | RF-009, RF-011, RF-013, RF-014, RF-034 | Integración | RN-009, RN-010, control de versión y métodos de operación. | OperacionTests.test_subir_evidencia_rechaza_extension_no_permitida | Dante Fredes | Aprobado |
 | CP-INT-188 | CU-01, CU-10, CU-11, CU-23.1 | RF-009, RF-011, RF-013, RF-014, RF-034 | Integración | RN-009, RN-010, control de versión y métodos de operación. | OperacionTests.test_version_optimista_rechaza_la_edicion_concurrente | Dante Fredes | Aprobado |
+| CP-REG-005 | CU-01 | RF-059 | Unitaria | Sin ítem «tubo» con metas en el período, la tarea queda sin ítem y el mensaje lo dice. | PorcentajeAlAprobarTests.test_sin_item_de_tubo_la_tarea_avisa_que_no_suma | Dante Fredes | Aprobado |
+| CP-SEL-004 | CU-01 | RF-009, RF-012, RF-059 | Funcional E2E (Selenium) | El Profesional marca «Ingresar al Tubo». | FlujosCriticosSeleniumTests.test_el_profesional_registra_con_evidencia_e_ingresa_al_tubo | Dante Fredes | Aprobado |
 | CP-UNI-013 | CU-01 | RF-009, RNF-011 | Unitaria | Bloques con título y todos los campos del formulario. | FormularioDeActividadTests.test_el_formulario_agrupa_los_campos_sin_perder_ninguno | Dante Fredes | Aprobado |
 | CP-UNI-014 | CU-01 | RF-009 | Unitaria | El lugar queda guardado y visible en la ficha. | FormularioDeActividadTests.test_el_lugar_se_guarda_y_se_muestra_en_la_ficha | Dante Fredes | Aprobado |
 | CP-UNI-015 | CU-01 | RF-009 | Unitaria | «Lugar» aparece en el bloque «Dónde y cuándo» y no es obligatorio. | FormularioDeActividadTests.test_el_lugar_va_en_donde_y_cuando_y_es_opcional | Dante Fredes | Aprobado |
@@ -235,7 +238,7 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-ACT-031 | CU-01.2 | RF-010 | Unitaria | Un registro con errores no se guarda. | ActividadUnitTests.test_registrar_actividad_invalida_no_guarda_nada | Dante Fredes | Aprobado |
 | CP-UNI-016 | CU-01.2 | RF-009, RNF-012 | Unitaria | El error queda junto al campo, con is-invalid y aria-invalid. | FormularioDeActividadTests.test_el_telefono_invalido_se_marca_junto_al_campo | Dante Fredes | Aprobado |
 | CP-COM-003 | CU-02 | RF-017 | Unitaria | Quien ve todo elige entre los funcionarios activos. | CompromisoFormUnitTests.test_coordinacion_asigna_a_cualquier_funcionario_activo | Faride Luna | Aprobado |
-| CP-COM-053 | CU-02 | RF-016 | Unitaria | Los cuatro perfiles vigentes pueden crear tareas. | TuboDeTrabajoUnitTests.test_solo_quien_puede_crear_ve_el_boton_agregar | Faride Luna | Aprobado |
+| CP-COM-055 | CU-02 | RF-016 | Unitaria | Los cuatro perfiles vigentes pueden crear tareas. | TuboDeTrabajoUnitTests.test_solo_quien_puede_crear_ve_el_boton_agregar | Faride Luna | Aprobado |
 | CP-EVA-023 | CU-02 | RF-053, RN-010 | Unitaria | La carta recibe un folio CAR- generado y queda con historial. | TuboTests.test_registrar_una_carta_genera_su_folio | Faride Luna | Aprobado |
 | CP-EVA-031 | CU-02 | RF-062 | Unitaria | Un RUT registrado devuelve nombre y teléfono. | VecinosYAutocompletadoTests.test_la_busqueda_por_rut_entrega_los_datos_para_autocompletar | Faride Luna | Aprobado |
 | CP-EVA-033 | CU-02 | RF-062 | Unitaria | Con un vecino, RUT, nombre y teléfono vacíos se completan. | VecinosYAutocompletadoTests.test_elegir_un_vecino_completa_la_tarea | Faride Luna | Aprobado |
@@ -253,15 +256,16 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-SGR-012 | CU-02 | RF-016, RF-053, RF-065 | Unitaria | Importación de las hojas TUBO y TUBO CARTAS (CSV) al Tubo. Datos ficticios. | ImportarTuboTests.test_una_hoja_sin_encabezados_es_un_error | Faride Luna | Aprobado |
 | CP-COM-004 | CU-02.1 | RF-017 | Unitaria | La organización y la tarea pertenecen al mismo ámbito. | CompromisoFormUnitTests.test_coordinacion_no_asocia_organizacion_a_otra_delegacion | Faride Luna | Aprobado |
 | CP-COM-006 | CU-02.1 | RF-016 | Unitaria | Un eje inventado se rechaza. | CompromisoFormUnitTests.test_el_eje_debe_ser_uno_de_los_definidos | Faride Luna | Aprobado |
-| CP-COM-013 | CU-02.1 | RF-017 | Unitaria | Con todos los datos críticos no hay errores. | CompromisoFormUnitTests.test_un_compromiso_completo_es_valido | Faride Luna | Aprobado |
-| CP-COM-014 | CU-02.1 | RF-017 | Unitaria | Una fecha mal escrita no pasa. | CompromisoFormUnitTests.test_una_fecha_con_formato_invalido_se_rechaza | Faride Luna | Aprobado |
+| CP-COM-008 | CU-02.1 | RF-017, RF-019 | Unitaria | Una tarea nueva no nace vencida: ayer se rechaza, hoy se acepta. | CompromisoFormUnitTests.test_el_plazo_no_puede_ser_anterior_a_hoy | Faride Luna | Aprobado |
+| CP-COM-014 | CU-02.1 | RF-017 | Unitaria | Con todos los datos críticos no hay errores. | CompromisoFormUnitTests.test_un_compromiso_completo_es_valido | Faride Luna | Aprobado |
+| CP-COM-015 | CU-02.1 | RF-017 | Unitaria | Una fecha mal escrita no pasa. | CompromisoFormUnitTests.test_una_fecha_con_formato_invalido_se_rechaza | Faride Luna | Aprobado |
 | CP-DEL-010 | CU-02.1 | RF-016, RF-017 | Unitaria | El responsable debe ser de la delegación elegida. | CoordinacionDeDelegadosTests.test_el_coordinador_asigna_compromisos_a_delegados_de_la_delegacion | Faride Luna | Aprobado |
 | CP-EVA-019 | CU-02.1 | RF-054 | Unitaria | El RUT se guarda sin puntos y uno inválido se rechaza. | TuboTests.test_el_rut_del_solicitante_se_valida_y_se_normaliza | Faride Luna | Aprobado |
 | CP-EVA-027 | CU-02.1 | RF-016 | Unitaria | Regresión DEF-01: el plazo se elige con un calendario. | TuboTests.test_el_formulario_del_tubo_usa_selector_de_fecha | Faride Luna | Aprobado |
 | CP-COM-002 | CU-02.2 | RF-017 | Unitaria | Solicitante, territorio y descripción también. | CompromisoFormUnitTests.test_cada_campo_obligatorio_se_informa_por_nombre | Faride Luna | Aprobado |
-| CP-COM-011 | CU-02.2 | RF-017 | Unitaria | La fecha comprometida es obligatoria. | CompromisoFormUnitTests.test_sin_fecha_comprometida_no_se_guarda | Faride Luna | Aprobado |
-| CP-COM-012 | CU-02.2 | RF-017 | Unitaria | El responsable es obligatorio. | CompromisoFormUnitTests.test_sin_responsable_no_se_guarda | Faride Luna | Aprobado |
-| CP-COM-040 | CU-02.3 | RF-019 | Unitaria | Pasó la fecha y no está realizado. | PlazoUnitTests.test_vencido_es_fecha_pasada_sin_realizar | Faride Luna | Aprobado |
+| CP-COM-012 | CU-02.2 | RF-017 | Unitaria | La fecha comprometida es obligatoria. | CompromisoFormUnitTests.test_sin_fecha_comprometida_no_se_guarda | Faride Luna | Aprobado |
+| CP-COM-013 | CU-02.2 | RF-017 | Unitaria | El responsable es obligatorio. | CompromisoFormUnitTests.test_sin_responsable_no_se_guarda | Faride Luna | Aprobado |
+| CP-COM-042 | CU-02.3 | RF-019 | Unitaria | Pasó la fecha y no está realizado. | PlazoUnitTests.test_vencido_es_fecha_pasada_sin_realizar | Faride Luna | Aprobado |
 | CP-EVA-050 | CU-03 | RF-015, RF-059 | Unitaria | Marcada, crea la tarea; sin marcar, no. | IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo | Por definir | Aprobado |
 | CP-EVA-051 | CU-03 | RF-062 | Unitaria | Con vecino, nombre y teléfono se completan; sin ambos, error. | IngresoAlTuboTests.test_la_gestion_social_autocompleta_desde_el_vecino | Por definir | Aprobado |
 | CP-INT-010 | CU-03 | RF-015 | Integración | El enlace depende del permiso add_casosocial. | AccesosOctubreTests.test_registrar_atencion_social_esta_en_el_menu_del_profesional_y_del_administrador | Por definir | Aprobado |
@@ -366,6 +370,13 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-MED-032 | CU-06 | RF-028 | Unitaria | Cuántas evidencias hay en cada estado de revisión. | FichaPersonalUnitTests.test_resumen_de_evidencias_por_estado | Por definir | Aprobado |
 | CP-MED-033 | CU-06 | RF-008 | Unitaria | La ficha es personal. | FichaPersonalUnitTests.test_solo_aparecen_las_metas_del_funcionario | Por definir | Aprobado |
 | CP-MED-034 | CU-06 | RF-008 | Unitaria | Antes del primer cálculo no hay formula ni diferencia. | FichaPersonalUnitTests.test_una_meta_sin_calculo_se_marca_como_tal | Por definir | Aprobado |
+| CP-PAN-001 | CU-06 | RF-008 | Unitaria | Metas del período con «Te faltan N», días restantes, barra y torta. | MetasVisiblesTests.test_el_panel_muestra_sus_metas_cuanto_falta_y_los_dias_restantes | Por definir | Aprobado |
+| CP-PAN-004 | CU-06 | RF-008 | Unitaria | Sin período con metas, un mensaje claro con el enlace a «Mi ficha». | MetasVisiblesTests.test_sin_metas_lo_dice_con_el_enlace_a_mi_ficha | Por definir | Aprobado |
+| CP-PAN-005 | CU-06 | RF-008 | Unitaria | Si el ritmo diario necesario supera max_ingresos_diarios, lo dice. | MetasVisiblesTests.test_si_el_ritmo_supera_el_tope_diario_lo_avisa | Por definir | Aprobado |
+| CP-PAN-006 | CU-06 | RF-008 | Unitaria | «Análisis de tu avance» con cifras reales, tortas y tendencia. | MetasVisiblesTests.test_mi_ficha_trae_el_analisis_y_los_graficos | Por definir | Aprobado |
+| CP-PAN-024 | CU-06 | - | Unitaria | Arriba del panel con autor y fecha; al marcarlo leído pasa a «Mi ficha». | MensajesDelDelegadoTests.test_el_destinatario_lo_ve_y_lo_marca_como_leido | Por definir | Aprobado |
+| CP-SEL-007 | CU-06 | RF-008 | Funcional E2E (Selenium) | Metas, días restantes, torta y «Te faltan…». | FlujosCriticosSeleniumTests.test_el_panel_del_profesional_muestra_metas_dias_y_torta | Por definir | Aprobado |
+| CP-SEL-008 | CU-06 | - | Funcional E2E (Selenium) | El Delegado envía un mensaje desde el semáforo; el Profesional lo ve y lo marca leído. | FlujosCriticosSeleniumTests.test_el_delegado_envia_un_mensaje_y_el_profesional_lo_lee | Por definir | Aprobado |
 | CP-ACT-051 | CU-06.1 | RF-022 | Unitaria | Aprobar una actividad deja un indicador nuevo. | ValidacionUnitTests.test_una_aprobacion_recalcula_los_indicadores_de_la_meta | Por definir | Aprobado |
 | CP-MED-022 | CU-06.1 | RF-022 | Unitaria | Cada generación deja un registro. | CumplimientoUnitTests.test_generar_calcula_y_guarda_un_indicador_nuevo | Por definir | Aprobado |
 | CP-SGR-013 | CU-06.1 | RF-027, RF-063 | Unitaria | Una tarea sin ítem también mueve «Pendientes». | ItemPendientesDelTuboTests.test_cambiar_una_tarea_del_tubo_recalcula_el_item | Por definir | Aprobado |
@@ -378,6 +389,17 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-UNI-093 | CU-06.1 | RF-022 | Unitaria | Regla 8: informar no cambia el puntaje hasta que se decide. | RecalculoDelSemaforoTests.test_un_ajuste_informado_no_recalcula | Por definir | Aprobado |
 | CP-UNI-095 | CU-06.1 | RF-020 | Unitaria | Las tareas que no son de un ítem tipo tubo no generan cálculos. | RecalculoDelSemaforoTests.test_una_tarea_sin_item_tubo_no_recalcula | Por definir | Aprobado |
 | CP-MED-028 | CU-06.2 | RF-028 | Unitaria | Con el avance igual al objetivo queda cumplida. | FichaPersonalUnitTests.test_la_meta_alcanzada_se_destaca_como_cumplida | Por definir | Aprobado |
+| CP-PAN-002 | CU-06.2 | RF-008 | Unitaria | «Cumpliste tu meta de 20 atenciones.», sin ritmo ni «Te faltan». | MetasVisiblesTests.test_una_meta_cumplida_lo_dice | Por definir | Aprobado |
+| CP-EVA-071 | CU-07 | RF-020, RF-059 | Unitaria | La tarea queda a cargo del autor, con el plazo y el revisor en el historial. | IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor | Por definir | Aprobado |
+| CP-EVA-072 | CU-07 | RF-059 | Unitaria | Sin marcar no se crea tarea; al rechazar la casilla se ignora. | IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea | Por definir | Aprobado |
+| CP-EVA-073 | CU-07 | RF-059 | Unitaria | La casilla aparece solo sin tarea vinculada y no se crea una segunda. | IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea | Por definir | Aprobado |
+| CP-EVA-074 | CU-07 | RF-059 | Unitaria | Un plazo anterior a hoy da error: no se aprueba ni se crea tarea. | IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba | Por definir | Aprobado |
+| CP-EVA-080 | CU-07 | RF-020, RF-059 | Unitaria | Aprobada sin tarea, el Delegado la ingresa desde su ficha: la tarea es del autor, con plazo que no nace vencido y auditoría. | ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo | Por definir | Aprobado |
+| CP-EVA-081 | CU-07 | RF-059 | Unitaria | El Profesional no la ingresa; una pendiente o de período cerrado tampoco; un plazo anterior a hoy da error. | ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido | Por definir | Aprobado |
+| CP-EVA-089 | CU-07 | RF-009, RF-020 | Unitaria | La lista de tareas vinculables no ofrece cartas ni tareas realizadas; la ya vinculada se conserva. | ConfirmacionHistorialEIngresoTardioTests.test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo | Por definir | Aprobado |
+| CP-REG-001 | CU-07 | RN-003, RN-009 | Unitaria | Al aprobar sube el cumplimiento de la delegación y el mensaje dice cuánto sumó. | PorcentajeAlAprobarTests.test_aprobar_una_actividad_valida_sube_el_porcentaje_de_la_delegacion | Por definir | Aprobado |
+| CP-REG-003 | CU-07 | - | Unitaria | Sin nombre y teléfono se aprueba, el porcentaje no cambia y el mensaje dice por qué. | PorcentajeAlAprobarTests.test_aprobar_sin_telefono_explica_por_que_no_suma | Por definir | Aprobado |
+| CP-REG-004 | CU-07 | RN-003, RN-013 | Unitaria | Gestión interna, gestión previa, ítem sin metas en la delegación y período cerrado. | PorcentajeAlAprobarTests.test_los_motivos_reales_de_no_sumar | Por definir | Aprobado |
 | CP-EVA-069 | CU-07.1 | RF-050, RF-053 | Unitaria | Regresión DEF-10 y DEF-11: el % del Tubo mide solo tareas. | TuboTests.test_las_cartas_no_cambian_el_item_del_tubo_y_el_informe_las_distingue | Por definir | Aprobado |
 | CP-MED-010 | CU-07.1 | RF-022 | Unitaria | RN-003: solo aprobadas con validación aprobada. | AvanceUnitTests.test_cuenta_las_actividades_aprobadas_del_item_en_el_periodo | Por definir | Aprobado |
 | CP-MED-012 | CU-07.1 | RF-022 | Unitaria | RN-003: se mide dentro del período. | AvanceUnitTests.test_no_cuentan_las_actividades_fuera_de_las_fechas_del_periodo | Por definir | Aprobado |
@@ -484,6 +506,7 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-217 | CU-11, CU-11.1, CU-11.2 | RF-013, RF-014 | Integración | Revisión de evidencias con Validacion (RN-009). | RevisionTests.test_solo_administracion_coordinacion_y_verificacion_revisan | Dante Fredes | Aprobado |
 | CP-INT-218 | CU-11, CU-11.1, CU-11.2 | RF-013, RF-014 | Integración | Revisión de evidencias con Validacion (RN-009). | RevisionTests.test_superusuario_sin_funcionario_no_puede_revisar | Dante Fredes | Aprobado |
 | CP-MED-011 | CU-11 | RF-022 | Unitaria | RN-009: la aprobación exige la validación del verificador. | AvanceUnitTests.test_no_cuenta_una_actividad_aprobada_sin_validacion_aprobada | Dante Fredes | Aprobado |
+| CP-SEL-005 | CU-11 | RN-003, RN-009 | Funcional E2E (Selenium) | Al aprobar sube el porcentaje de la delegación en pantalla. | FlujosCriticosSeleniumTests.test_el_delegado_aprueba_y_sube_el_porcentaje | Dante Fredes | Aprobado |
 | CP-TRA-008 | CU-11 | RF-013 | Unitaria | Puede revisar actividades de cualquier delegación. | AlcanceUnitTests.test_un_delegado_revisa_solo_su_delegacion | Dante Fredes | Aprobado |
 | CP-ACT-045 | CU-11.1 | RF-013 | Unitaria | Primera, segunda revisión, y así. | ValidacionUnitTests.test_cada_revision_incrementa_el_numero_de_version | Dante Fredes | Aprobado |
 | CP-ACT-047 | CU-11.1 | RF-013 | Unitaria | Quién, cuándo, qué decidió y por qué. | ValidacionUnitTests.test_la_decision_deja_verificador_fecha_resultado_y_observacion | Dante Fredes | Aprobado |
@@ -498,36 +521,39 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-ACT-050 | CU-11.2 | RF-014 | Unitaria | RN-009: rechazada no suma. | ValidacionUnitTests.test_solo_las_actividades_aprobadas_cuentan_para_la_meta | Dante Fredes | Aprobado |
 | CP-MED-013 | CU-11.2 | RF-022 | Unitaria | RN-009: solo lo aprobado aporta. | AvanceUnitTests.test_no_cuentan_las_pendientes_ni_las_rechazadas | Dante Fredes | Aprobado |
 | CP-TRA-003 | CU-11.2 | RF-014 | Unitaria | Aprobada no se modifica ni siquiera por la coordinación. | AlcanceUnitTests.test_bloqueo_de_una_actividad_aprobada | Dante Fredes | Aprobado |
-| CP-COM-032 | CU-12 | RF-032 | Unitaria | Sin criterios se ven todos los compromisos. | FiltrosAgendaUnitTests.test_sin_filtros_trae_todos | Faride Luna | Aprobado |
-| CP-COM-043 | CU-12 | RF-021 | Unitaria | Los totales coinciden con el detalle. | ResumenColectivoUnitTests.test_la_fila_total_suma_a_todos_los_responsables | Faride Luna | Aprobado |
-| CP-COM-045 | CU-12 | RF-021 | Unitaria | Orden estable por nombre. | ResumenColectivoUnitTests.test_los_responsables_salen_en_orden_alfabetico | Faride Luna | Aprobado |
-| CP-COM-048 | CU-12 | RF-021 | Unitaria | Una fila por responsable con la cantidad en cada estado. | ResumenColectivoUnitTests.test_totaliza_por_responsable_y_estado | Faride Luna | Aprobado |
-| CP-COM-049 | CU-12 | RF-016, RF-018 | Unitaria | Cada registro del tubo es una «tarea» y sus estados van en femenino. | TuboDeTrabajoUnitTests.test_cada_registro_se_llama_tarea | Faride Luna | Aprobado |
-| CP-COM-051 | CU-12 | RF-016 | Unitaria | Paneles, delegados y la delegación llevan al tubo y no crean tareas. | TuboDeTrabajoUnitTests.test_el_boton_esta_solo_en_la_pagina_del_tubo | Faride Luna | Aprobado |
-| CP-COM-052 | CU-12 | RF-016, RF-053 | Unitaria | El título usa el término de la Municipalidad; el menú se llama «Tubo» porque reúne el Tubo de trabajo y el de cartas. | TuboDeTrabajoUnitTests.test_la_pagina_dice_tubo_de_trabajo_y_el_menu_tareas | Faride Luna | Aprobado |
+| CP-COM-034 | CU-12 | RF-032 | Unitaria | Sin criterios se ven todos los compromisos. | FiltrosAgendaUnitTests.test_sin_filtros_trae_todos | Faride Luna | Aprobado |
+| CP-COM-045 | CU-12 | RF-021 | Unitaria | Los totales coinciden con el detalle. | ResumenColectivoUnitTests.test_la_fila_total_suma_a_todos_los_responsables | Faride Luna | Aprobado |
+| CP-COM-047 | CU-12 | RF-021 | Unitaria | Orden estable por nombre. | ResumenColectivoUnitTests.test_los_responsables_salen_en_orden_alfabetico | Faride Luna | Aprobado |
+| CP-COM-050 | CU-12 | RF-021 | Unitaria | Una fila por responsable con la cantidad en cada estado. | ResumenColectivoUnitTests.test_totaliza_por_responsable_y_estado | Faride Luna | Aprobado |
+| CP-COM-051 | CU-12 | RF-016, RF-018 | Unitaria | Cada registro del tubo es una «tarea» y sus estados van en femenino. | TuboDeTrabajoUnitTests.test_cada_registro_se_llama_tarea | Faride Luna | Aprobado |
+| CP-COM-053 | CU-12 | RF-016 | Unitaria | Paneles, delegados y la delegación llevan al tubo y no crean tareas. | TuboDeTrabajoUnitTests.test_el_boton_esta_solo_en_la_pagina_del_tubo | Faride Luna | Aprobado |
+| CP-COM-054 | CU-12 | RF-016, RF-053 | Unitaria | El título usa el término de la Municipalidad; el menú se llama «Tubo» porque reúne el Tubo de trabajo y el de cartas. | TuboDeTrabajoUnitTests.test_la_pagina_dice_tubo_de_trabajo_y_el_menu_tareas | Faride Luna | Aprobado |
 | CP-DEL-017 | CU-12 | RF-016 | Unitaria | La agenda dice quién crea y quién elimina. | CoordinacionDeDelegadosTests.test_la_agenda_explica_quien_crea_compromisos | Faride Luna | Aprobado |
 | CP-EVA-022 | CU-12 | RF-053 | Unitaria | Las cartas se ven solo en su Tubo y las solicitudes en el de seguimiento. | TuboTests.test_el_tubo_de_cartas_separa_las_cartas | Faride Luna | Aprobado |
 | CP-INT-207 | CU-12 | RF-021 | Integración | El panel totaliza lo que se ve en la agenda. | ResumenYActividadRecienteVistasTests.test_la_agenda_muestra_el_resumen_por_responsable | Faride Luna | Aprobado |
-| CP-COM-026 | CU-12.1 | RF-032 | Unitaria | Delegación y estado se combinan. | FiltrosAgendaUnitTests.test_filtra_por_delegacion_y_estado | Faride Luna | Aprobado |
-| CP-COM-027 | CU-12.1 | RF-019, RF-032 | Unitaria | Vencidos no incluye los realizados. | FiltrosAgendaUnitTests.test_filtra_por_plazo | Faride Luna | Aprobado |
-| CP-COM-028 | CU-12.1 | RF-032 | Unitaria | Desde y hasta incluyen sus extremos. | FiltrosAgendaUnitTests.test_filtra_por_rango_de_fechas_comprometidas | Faride Luna | Aprobado |
-| CP-COM-029 | CU-12.1 | RF-032 | Unitaria | La búsqueda de texto recorre los campos visibles. | FiltrosAgendaUnitTests.test_filtra_por_texto_en_folio_descripcion_solicitante_y_delegacion | Faride Luna | Aprobado |
-| CP-COM-031 | CU-12.1 | RF-032 | Unitaria | Un filtro mal formado no rompe la agenda. | FiltrosAgendaUnitTests.test_los_valores_invalidos_se_ignoran | Faride Luna | Aprobado |
-| CP-COM-042 | CU-12.1 | RF-021 | Unitaria | Los totales coinciden con el detalle filtrado. | ResumenColectivoUnitTests.test_el_resumen_respeta_el_filtro_aplicado | Faride Luna | Aprobado |
-| CP-COM-050 | CU-12.1 | RF-016 | Unitaria | Al filtrar por una delegación, la tarea nueva parte en ella. | TuboDeTrabajoUnitTests.test_el_boton_conserva_la_delegacion_filtrada | Faride Luna | Aprobado |
+| CP-COM-028 | CU-12.1 | RF-032 | Unitaria | Delegación y estado se combinan. | FiltrosAgendaUnitTests.test_filtra_por_delegacion_y_estado | Faride Luna | Aprobado |
+| CP-COM-029 | CU-12.1 | RF-019, RF-032 | Unitaria | Vencidos no incluye los realizados. | FiltrosAgendaUnitTests.test_filtra_por_plazo | Faride Luna | Aprobado |
+| CP-COM-030 | CU-12.1 | RF-032 | Unitaria | Desde y hasta incluyen sus extremos. | FiltrosAgendaUnitTests.test_filtra_por_rango_de_fechas_comprometidas | Faride Luna | Aprobado |
+| CP-COM-031 | CU-12.1 | RF-032 | Unitaria | La búsqueda de texto recorre los campos visibles. | FiltrosAgendaUnitTests.test_filtra_por_texto_en_folio_descripcion_solicitante_y_delegacion | Faride Luna | Aprobado |
+| CP-COM-033 | CU-12.1 | RF-032 | Unitaria | Un filtro mal formado no rompe la agenda. | FiltrosAgendaUnitTests.test_los_valores_invalidos_se_ignoran | Faride Luna | Aprobado |
+| CP-COM-044 | CU-12.1 | RF-021 | Unitaria | Los totales coinciden con el detalle filtrado. | ResumenColectivoUnitTests.test_el_resumen_respeta_el_filtro_aplicado | Faride Luna | Aprobado |
+| CP-COM-052 | CU-12.1 | RF-016 | Unitaria | Al filtrar por una delegación, la tarea nueva parte en ella. | TuboDeTrabajoUnitTests.test_el_boton_conserva_la_delegacion_filtrada | Faride Luna | Aprobado |
 | CP-DEL-028 | CU-12.1 | RF-032 | Unitaria | El buscador de la delegación filtra por folio o descripción. | ListasSinBotonesFalsosTests.test_el_buscador_de_la_delegacion_filtra | Faride Luna | Aprobado |
 | CP-EVA-024 | CU-12.1 | RF-032, RF-054 | Unitaria | El filtro «Funcionario» muestra solo sus tareas. | TuboTests.test_filtra_por_funcionario_responsable | Faride Luna | Aprobado |
 | CP-INT-206 | CU-12.1 | RF-021 | Integración | Al filtrar por delegación los totales cambian con el detalle. | ResumenYActividadRecienteVistasTests.test_el_resumen_sigue_el_filtro_de_la_agenda | Faride Luna | Aprobado |
-| CP-COM-033 | CU-12.2 | RF-032 | Unitaria | Nada que mostrar, sin error. | FiltrosAgendaUnitTests.test_una_consulta_sin_coincidencias_devuelve_vacio | Faride Luna | Aprobado |
-| CP-COM-047 | CU-12.2 | RF-021 | Unitaria | Sin datos no hay división por cero. | ResumenColectivoUnitTests.test_sin_compromisos_los_porcentajes_son_cero | Faride Luna | Aprobado |
+| CP-COM-035 | CU-12.2 | RF-032 | Unitaria | Nada que mostrar, sin error. | FiltrosAgendaUnitTests.test_una_consulta_sin_coincidencias_devuelve_vacio | Faride Luna | Aprobado |
+| CP-COM-049 | CU-12.2 | RF-021 | Unitaria | Sin datos no hay división por cero. | ResumenColectivoUnitTests.test_sin_compromisos_los_porcentajes_son_cero | Faride Luna | Aprobado |
 | CP-COM-001 | CU-13 | RF-018 | Unitaria | El estado cambia solo desde la agenda, con historial. | CompromisoFormUnitTests.test_al_editar_se_oculta_el_estado_y_se_exige_la_version | Faride Luna | Aprobado |
-| CP-COM-019 | CU-13 | RF-018 | Unitaria | Se avanza y un realizado solo vuelve a «en proceso». | EstadoUnitTests.test_estados_permitidos_avanzan_y_un_realizado_solo_se_reabre_a_en_proceso | Faride Luna | Aprobado |
-| CP-COM-023 | CU-13 | RF-017 | Unitaria | Lo cerrado no cambia de responsable. | EstadoUnitTests.test_un_compromiso_realizado_no_se_deriva | Faride Luna | Aprobado |
-| CP-COM-024 | CU-13 | RF-018 | Unitaria | Solo los cuatro estados definidos. | EstadoUnitTests.test_un_estado_inexistente_se_rechaza | Faride Luna | Aprobado |
-| CP-COM-025 | CU-13 | RF-018 | Unitaria | Retroceder no está permitido y no deja rastro. | EstadoUnitTests.test_una_transicion_no_permitida_se_rechaza_sin_historial | Faride Luna | Aprobado |
+| CP-COM-016 | CU-13 | RF-017, RF-019 | Unitaria | Con el plazo vencido se corrigen otros datos; un plazo nuevo no puede ser pasado. | CompromisoFormUnitTests.test_una_tarea_vencida_se_modifica_si_no_se_cambia_su_plazo | Faride Luna | Aprobado |
+| CP-COM-021 | CU-13 | RF-018 | Unitaria | Se avanza y un realizado solo vuelve a «en proceso». | EstadoUnitTests.test_estados_permitidos_avanzan_y_un_realizado_solo_se_reabre_a_en_proceso | Faride Luna | Aprobado |
+| CP-COM-025 | CU-13 | RF-017 | Unitaria | Lo cerrado no cambia de responsable. | EstadoUnitTests.test_un_compromiso_realizado_no_se_deriva | Faride Luna | Aprobado |
+| CP-COM-026 | CU-13 | RF-018 | Unitaria | Solo los cuatro estados definidos. | EstadoUnitTests.test_un_estado_inexistente_se_rechaza | Faride Luna | Aprobado |
+| CP-COM-027 | CU-13 | RF-018 | Unitaria | Retroceder no está permitido y no deja rastro. | EstadoUnitTests.test_una_transicion_no_permitida_se_rechaza_sin_historial | Faride Luna | Aprobado |
 | CP-DEL-029 | CU-13 | RF-018 | Unitaria | Modificar está solo en la fila del tubo, para quien puede. | ListasSinBotonesFalsosTests.test_no_hay_botones_modificar_ni_eliminar_sin_destino | Faride Luna | Aprobado |
 | CP-DEL-030 | CU-13 | RF-018 | Unitaria | Quien no es responsable no cambia el estado aunque envíe el formulario. | ModificarEnSuPaginaTests.test_cambiar_el_estado_exige_ser_responsable | Faride Luna | Aprobado |
 | CP-DEL-032 | CU-13 | RF-018 | Unitaria | El responsable y la coordinación ven Modificar y los estados; otro funcionario no. | ModificarEnSuPaginaTests.test_la_fila_del_tubo_ofrece_modificar_solo_a_quien_puede | Faride Luna | Aprobado |
+| CP-EVA-079 | CU-13 | RF-017, RF-034 | Unitaria | La ficha lista cada cambio con su autor y observación; otra delegación responde 404. | ConfirmacionHistorialEIngresoTardioTests.test_la_ficha_de_la_tarea_muestra_su_historial | Faride Luna | Aprobado |
+| CP-EVA-088 | CU-13 | RF-016, RF-018 | Unitaria | El Profesional no mueve el plazo de su tarea; el Delegado lo cambia con motivo y queda en el historial. | ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_no_cambia_el_plazo_y_el_delegado_si | Faride Luna | Aprobado |
 | CP-INT-055 | CU-13, CU-14.2, CU-02.3 | RF-018, RF-019 | Integración | Transiciones controladas, alerta de vencimiento y conservación de incumplimientos. | CompromisoReglasTests.test_cerrar_un_compromiso_ya_realizado_se_rechaza | Faride Luna | Aprobado |
 | CP-INT-056 | CU-13, CU-14.2, CU-02.3 | RF-018, RF-019 | Integración | Transiciones controladas, alerta de vencimiento y conservación de incumplimientos. | CompromisoReglasTests.test_el_cambio_de_estado_desde_la_vista_guarda_la_observacion_y_rechaza_lo_no_permitido | Faride Luna | Aprobado |
 | CP-INT-057 | CU-13, CU-14.2, CU-02.3 | RF-018, RF-019 | Integración | Transiciones controladas, alerta de vencimiento y conservación de incumplimientos. | CompromisoReglasTests.test_estados_permitidos_avanzan_y_un_realizado_solo_se_reabre_a_en_proceso | Faride Luna | Aprobado |
@@ -540,19 +566,25 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-064 | CU-13, CU-14.2, CU-02.3 | RF-018, RF-019 | Integración | Transiciones controladas, alerta de vencimiento y conservación de incumplimientos. | CompromisoReglasTests.test_un_incumplimiento_no_se_elimina_pero_uno_vigente_o_realizado_si | Faride Luna | Aprobado |
 | CP-INT-065 | CU-13, CU-14.2, CU-02.3 | RF-018, RF-019 | Integración | Transiciones controladas, alerta de vencimiento y conservación de incumplimientos. | CompromisoReglasTests.test_una_transicion_no_permitida_se_rechaza_y_no_deja_historial | Faride Luna | Aprobado |
 | CP-INT-066 | CU-13, CU-14.2, CU-02.3 | RF-018, RF-019 | Integración | Transiciones controladas, alerta de vencimiento y conservación de incumplimientos. | CompromisoReglasTests.test_vencido_y_proximo_a_vencer_son_excluyentes | Faride Luna | Aprobado |
+| CP-REG-006 | CU-13 | RF-050 | Unitaria | Con varios ítems «tubo», se elige el del cargo del responsable; el formulario manual lo propone. | PorcentajeAlAprobarTests.test_el_item_del_cargo_del_responsable_y_el_formulario_manual | Faride Luna | Aprobado |
+| CP-REG-008 | CU-13 | RF-050 | Unitaria | Asigna el ítem, recalcula y una segunda ejecución no cambia nada. | AsignarItemTuboTests.test_corrige_las_tareas_antiguas_y_la_segunda_vez_no_hace_nada | Faride Luna | Aprobado |
 | CP-UNI-039 | CU-13 | RF-018, RNF-011 | Unitaria | Cuatro columnas con su cantidad; cada tarea aparece una vez, en la de su estado. | TableroYRecorridoTests.test_el_tubo_agrupa_las_tareas_en_una_columna_por_estado | Faride Luna | Aprobado |
-| CP-COM-018 | CU-13.1 | RF-017 | Unitaria | La derivación queda trazada. | EstadoUnitTests.test_derivar_cambia_el_responsable_y_lo_deja_en_el_historial | Faride Luna | Aprobado |
-| CP-COM-020 | CU-13.1 | RF-018 | Unitaria | La reapertura queda explicada. | EstadoUnitTests.test_reabrir_un_realizado_conserva_la_observacion | Faride Luna | Aprobado |
-| CP-COM-021 | CU-13.1 | RF-018 | Unitaria | La creación deja su primer registro. | EstadoUnitTests.test_registrar_historial_guarda_el_estado_actual_como_nuevo | Faride Luna | Aprobado |
-| CP-COM-022 | CU-13.1 | RF-018 | Unitaria | Estado anterior, nuevo, autor y observación. | EstadoUnitTests.test_set_estado_cambia_y_deja_historial | Faride Luna | Aprobado |
-| CP-COM-015 | CU-13.2 | RF-018 | Unitaria | El cierre se refleja y queda en el historial. | EstadoUnitTests.test_cerrar_deja_el_compromiso_realizado_con_su_resolucion | Faride Luna | Aprobado |
-| CP-COM-016 | CU-13.2 | RF-018 | Unitaria | Sin resolución no se cierra. | EstadoUnitTests.test_cerrar_exige_una_resolucion | Faride Luna | Aprobado |
-| CP-COM-017 | CU-13.2 | RF-018 | Unitaria | El cierre solo se hace una vez. | EstadoUnitTests.test_cerrar_uno_ya_realizado_se_rechaza | Faride Luna | Aprobado |
+| CP-COM-020 | CU-13.1 | RF-017 | Unitaria | La derivación queda trazada. | EstadoUnitTests.test_derivar_cambia_el_responsable_y_lo_deja_en_el_historial | Faride Luna | Aprobado |
+| CP-COM-022 | CU-13.1 | RF-018 | Unitaria | La reapertura queda explicada. | EstadoUnitTests.test_reabrir_un_realizado_conserva_la_observacion | Faride Luna | Aprobado |
+| CP-COM-023 | CU-13.1 | RF-018 | Unitaria | La creación deja su primer registro. | EstadoUnitTests.test_registrar_historial_guarda_el_estado_actual_como_nuevo | Faride Luna | Aprobado |
+| CP-COM-024 | CU-13.1 | RF-018 | Unitaria | Estado anterior, nuevo, autor y observación. | EstadoUnitTests.test_set_estado_cambia_y_deja_historial | Faride Luna | Aprobado |
+| CP-COM-017 | CU-13.2 | RF-018 | Unitaria | El cierre se refleja y queda en el historial. | EstadoUnitTests.test_cerrar_deja_el_compromiso_realizado_con_su_resolucion | Faride Luna | Aprobado |
+| CP-COM-018 | CU-13.2 | RF-018 | Unitaria | Sin resolución no se cierra. | EstadoUnitTests.test_cerrar_exige_una_resolucion | Faride Luna | Aprobado |
+| CP-COM-019 | CU-13.2 | RF-018 | Unitaria | El cierre solo se hace una vez. | EstadoUnitTests.test_cerrar_uno_ya_realizado_se_rechaza | Faride Luna | Aprobado |
 | CP-EVA-026 | CU-13.2 | RF-018 | Unitaria | Realizada, el responsable ya no la cambia; coordinación la reabre. | TuboTests.test_una_tarea_realizada_queda_cerrada_para_su_responsable | Faride Luna | Aprobado |
-| CP-COM-041 | CU-14 | RF-019, RF-021 | Unitaria | El vencido sin realizar se destaca. | ResumenColectivoUnitTests.test_cuenta_los_vencidos_de_cada_responsable | Faride Luna | Aprobado |
-| CP-COM-046 | CU-14 | RF-021 | Unitaria | El pendiente es todo lo que aún no está realizado. | ResumenColectivoUnitTests.test_porcentaje_realizado_y_pendiente | Faride Luna | Aprobado |
-| CP-COM-034 | CU-14.1 | RF-019 | Unitaria | Días que faltan, negativos si ya pasó. | PlazoUnitTests.test_dias_para_vencer | Faride Luna | Aprobado |
-| CP-COM-037 | CU-14.1 | RF-019 | Unitaria | Vencido, próximo a vencer, realizado o estado normal. | PlazoUnitTests.test_situacion_de_plazo_clasifica_cada_compromiso | Faride Luna | Aprobado |
+| CP-EVA-076 | CU-13.2 | RF-018, RF-050 | Unitaria | El Profesional lleva su tarea a En proceso; Realizada no aparece y se rechaza aunque la envíe. | ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_avanza_su_tarea_pero_no_la_marca_realizada | Faride Luna | Aprobado |
+| CP-EVA-077 | CU-13.2 | RF-018, RF-050 | Unitaria | El Delegado confirma Realizada la tarea de otro responsable de su delegación, sin poder cambiarle otro estado. | ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_confirma_la_tarea_del_profesional_de_su_delegacion | Faride Luna | Aprobado |
+| CP-REG-002 | CU-13.2 | RF-050, RF-059 | Unitaria | La tarea nace con el ítem «tubo»; confirmarla Realizada sube el ítem y la delegación. | PorcentajeAlAprobarTests.test_la_tarea_del_tubo_lleva_su_item_y_al_confirmarla_sube_el_porcentaje | Faride Luna | Aprobado |
+| CP-SEL-006 | CU-13.2 | RF-050, RF-059 | Funcional E2E (Selenium) | Confirmar «Realizada» sube el ítem del Tubo. | FlujosCriticosSeleniumTests.test_el_delegado_confirma_la_tarea_y_sube_el_item_del_tubo | Faride Luna | Aprobado |
+| CP-COM-043 | CU-14 | RF-019, RF-021 | Unitaria | El vencido sin realizar se destaca. | ResumenColectivoUnitTests.test_cuenta_los_vencidos_de_cada_responsable | Faride Luna | Aprobado |
+| CP-COM-048 | CU-14 | RF-021 | Unitaria | El pendiente es todo lo que aún no está realizado. | ResumenColectivoUnitTests.test_porcentaje_realizado_y_pendiente | Faride Luna | Aprobado |
+| CP-COM-036 | CU-14.1 | RF-019 | Unitaria | Días que faltan, negativos si ya pasó. | PlazoUnitTests.test_dias_para_vencer | Faride Luna | Aprobado |
+| CP-COM-039 | CU-14.1 | RF-019 | Unitaria | Vencido, próximo a vencer, realizado o estado normal. | PlazoUnitTests.test_situacion_de_plazo_clasifica_cada_compromiso | Faride Luna | Aprobado |
 | CP-EVA-056 | CU-14.1 | RF-021, RF-060 | Unitaria | Totales, % realizado y vencidas por delegación. | DashboardTests.test_estado_de_compromisos_calcula_porcentajes_y_vencidas | Faride Luna | Aprobado |
 | CP-MED-031 | CU-14.1 | RF-019 | Unitaria | Vigentes, por vencer, vencidos y realizados. | FichaPersonalUnitTests.test_resumen_de_compromisos_por_situacion | Faride Luna | Aprobado |
 | CP-ALE-001 | CU-14.2 | RF-037 | Unitaria | Los cuatro datos que pide el requisito. | AlertasConjuntasTests.test_cada_alerta_trae_motivo_responsable_fecha_y_enlace | Faride Luna | Aprobado |
@@ -565,10 +597,10 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-ALE-025 | CU-14.2 | RF-037 | Unitaria | Solo lo que requiere atención. | AlertasDeVencimientoTests.test_no_alertan_los_realizados_ni_los_lejanos | Faride Luna | Aprobado |
 | CP-ALE-027 | CU-14.2 | RF-037 | Unitaria | Hoy y los días de alerta. | AlertasDeVencimientoTests.test_un_compromiso_proximo_a_vencer_genera_una_advertencia | Faride Luna | Aprobado |
 | CP-ALE-028 | CU-14.2 | RF-037 | Unitaria | Dice hace cuántos días venció. | AlertasDeVencimientoTests.test_un_compromiso_vencido_genera_una_alerta_urgente | Faride Luna | Aprobado |
-| CP-COM-035 | CU-14.2 | RF-019, RF-037 | Unitaria | Con 7 días, vence en 7 sí y en 8 no. | PlazoUnitTests.test_los_dias_de_alerta_son_configurables | Faride Luna | Aprobado |
-| CP-COM-036 | CU-14.2 | RF-019, RF-037 | Unitaria | Hoy y los 3 días siguientes, por defecto. | PlazoUnitTests.test_proximo_a_vencer_dentro_de_los_dias_de_alerta | Faride Luna | Aprobado |
-| CP-COM-038 | CU-14.2 | RF-019 | Unitaria | El vencido se conserva con su historial. | PlazoUnitTests.test_un_incumplimiento_no_se_elimina | Faride Luna | Aprobado |
-| CP-COM-039 | CU-14.2 | RF-019 | Unitaria | Solo el incumplimiento queda protegido. | PlazoUnitTests.test_uno_vigente_o_realizado_si_se_elimina | Faride Luna | Aprobado |
+| CP-COM-037 | CU-14.2 | RF-019, RF-037 | Unitaria | Con 7 días, vence en 7 sí y en 8 no. | PlazoUnitTests.test_los_dias_de_alerta_son_configurables | Faride Luna | Aprobado |
+| CP-COM-038 | CU-14.2 | RF-019, RF-037 | Unitaria | Hoy y los 3 días siguientes, por defecto. | PlazoUnitTests.test_proximo_a_vencer_dentro_de_los_dias_de_alerta | Faride Luna | Aprobado |
+| CP-COM-040 | CU-14.2 | RF-019 | Unitaria | El vencido se conserva con su historial. | PlazoUnitTests.test_un_incumplimiento_no_se_elimina | Faride Luna | Aprobado |
+| CP-COM-041 | CU-14.2 | RF-019 | Unitaria | Solo el incumplimiento queda protegido. | PlazoUnitTests.test_uno_vigente_o_realizado_si_se_elimina | Faride Luna | Aprobado |
 | CP-EVA-060 | CU-14.2 | RF-037, RF-052 | Unitaria | Regresión DEF-07: el autor ve qué falta y la lista no dice «En preparación». | MasAntecedentesTests.test_el_autor_ve_la_alerta_y_el_estado_en_su_lista | Faride Luna | Aprobado |
 | CP-ALE-015 | CU-16 | RF-037 | Unitaria | Sin cálculos no se inventa nada. | AlertasDeAvanceTests.test_sin_indicadores_no_hay_alertas_de_avance | Por definir | Aprobado |
 | CP-ALE-016 | CU-16 | RF-037 | Unitaria | 25 % frente a 50 % esperado. | AlertasDeAvanceTests.test_una_delegacion_en_rojo_alerta | Por definir | Aprobado |
@@ -588,6 +620,13 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-MED-024 | CU-16.1 | RF-027 | Unitaria | RN-008 con esperado de 50 %. | CumplimientoUnitTests.test_semaforo_segun_lo_esperado_al_dia | Por definir | Aprobado |
 | CP-ORG-050 | CU-16.1 | RF-027 | Unitaria | RN-008 con esperado de 50 %. | PeriodoPuroUnitTests.test_semaforo_verde_ambar_y_rojo | Por definir | Aprobado |
 | CP-EVA-057 | CU-17 | RF-030, RF-060 | Unitaria | Una actividad aprobada cuenta en su semana en ambas series. | DashboardTests.test_la_tendencia_cuenta_registradas_y_aprobadas_por_semana | Por definir | Aprobado |
+| CP-PAN-003 | CU-17 | RN-007 | Unitaria | El día de término: «termina hoy». | MetasVisiblesTests.test_el_ultimo_dia_dice_que_el_periodo_termina_hoy | Por definir | Aprobado |
+| CP-PAN-009 | CU-17 | - | Unitaria | 12 en 10 días de 30: llegaría a 36 de 20. | ProyeccionTests.test_una_meta_que_se_alcanzaria | Por definir | Aprobado |
+| CP-PAN-010 | CU-17 | - | Unitaria | 5 en 10 días: llegaría a 15 de 20 (75 %) y no alcanzaría. | ProyeccionTests.test_una_meta_que_no_se_alcanzaria | Por definir | Aprobado |
+| CP-PAN-011 | CU-17 | - | Unitaria | El primer día cuenta como 1 día transcurrido: sin avance no alcanzaría; con 1, sí. | ProyeccionTests.test_un_periodo_que_empieza_hoy | Por definir | Aprobado |
+| CP-PAN-013 | CU-17 | - | Unitaria | Los ítems del Tubo se miden en % de tareas: sin proyección ni ritmo. | ProyeccionTests.test_un_item_del_tubo_no_se_proyecta | Por definir | Aprobado |
+| CP-PAN-020 | CU-17 | - | Unitaria | El Delegado envía desde el semáforo a un funcionario de su delegación; el envío queda en la auditoría. | MensajesDelDelegadoTests.test_el_delegado_escribe_a_alguien_de_su_delegacion_y_queda_auditado | Por definir | Aprobado |
+| CP-REG-007 | CU-17 | RN-007 | Unitaria | Si periodo_vigente elige otro período, la pantalla dice a cuál pertenece la actividad aprobada. | PorcentajeAlAprobarTests.test_el_panel_avisa_si_la_actividad_es_de_otro_periodo | Por definir | Aprobado |
 | CP-SGR-019 | CU-17, CU-20.2 | RF-031, RF-033 | Unitaria | La hoja SALON: cada cargo con sus ítems y su total ponderado, según el perfil. | MatrizPorCargosTests.test_area_de_cada_cargo | Por definir | Aprobado |
 | CP-SGR-020 | CU-17, CU-20.2 | RF-031, RF-033 | Unitaria | La hoja SALON: cada cargo con sus ítems y su total ponderado, según el perfil. | MatrizPorCargosTests.test_exporta_a_excel_y_queda_en_la_auditoria | Por definir | Aprobado |
 | CP-SGR-021 | CU-17, CU-20.2 | RF-031, RF-033 | Unitaria | La hoja SALON: cada cargo con sus ítems y su total ponderado, según el perfil. | MatrizPorCargosTests.test_la_coordinacion_ve_a_todos_y_el_funcionario_solo_su_fila | Por definir | Aprobado |
@@ -639,8 +678,8 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-118 | CU-20, CU-20.1, CU-20.2, CU-29 | RF-032, RF-033 | Integración | Filtros de actividades y compromisos, informes en pantalla, para imprimir y en CSV. | FiltrosYInformesTests.test_los_valores_invalidos_se_ignoran_en_vez_de_fallar | Por definir | Aprobado |
 | CP-INT-119 | CU-20, CU-20.1, CU-20.2, CU-29 | RF-032, RF-033 | Integración | Filtros de actividades y compromisos, informes en pantalla, para imprimir y en CSV. | FiltrosYInformesTests.test_un_tipo_de_informe_desconocido_cae_en_actividades | Por definir | Aprobado |
 | CP-TRA-028 | CU-20 | RF-033 | Unitaria | Abre bien en Excel con tildes. | InformesUnitTests.test_el_csv_tiene_bom_separador_punto_y_coma_y_nombre_de_archivo | Por definir | Aprobado |
-| CP-COM-030 | CU-20.1 | RF-033 | Unitaria | Columnas y valores listos para exportar. | FiltrosAgendaUnitTests.test_las_filas_del_informe_incluyen_responsable_y_situacion_del_plazo | Por definir | Aprobado |
-| CP-COM-044 | CU-20.1 | RF-021, RF-033 | Unitaria | Columnas y filas listas para exportar. | ResumenColectivoUnitTests.test_las_filas_del_informe_terminan_con_el_total | Por definir | Aprobado |
+| CP-COM-032 | CU-20.1 | RF-033 | Unitaria | Columnas y valores listos para exportar. | FiltrosAgendaUnitTests.test_las_filas_del_informe_incluyen_responsable_y_situacion_del_plazo | Por definir | Aprobado |
+| CP-COM-046 | CU-20.1 | RF-021, RF-033 | Unitaria | Columnas y filas listas para exportar. | ResumenColectivoUnitTests.test_las_filas_del_informe_terminan_con_el_total | Por definir | Aprobado |
 | CP-INT-205 | CU-20.1 | RF-021, RF-033 | Integración | El informe repite el resumen de la agenda. | ResumenYActividadRecienteVistasTests.test_el_informe_de_resumen_trae_el_total | Por definir | Aprobado |
 | CP-MED-005 | CU-20.1 | RF-030, RF-033 | Unitaria | Fecha legible y promedio con dos decimales. | ActividadRecienteUnitTests.test_las_filas_del_informe_traen_los_datos_formateados | Por definir | Aprobado |
 | CP-TRA-029 | CU-20.1 | RF-033 | Unitaria | Columnas y valores listos para exportar. | InformesUnitTests.test_las_filas_de_actividades_traen_los_datos_del_informe | Por definir | Aprobado |
@@ -649,6 +688,9 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-EVA-054 | CU-20.2 | RF-060 | Unitaria | El delegado no ve otras delegaciones en el dashboard. | DashboardTests.test_el_delegado_ve_solo_su_delegacion | Por definir | Aprobado |
 | CP-INT-204 | CU-20.2 | RF-030, RF-033 | Integración | Un funcionario ve solo su delegación. | ResumenYActividadRecienteVistasTests.test_el_informe_de_actividad_reciente_respeta_el_ambito | Por definir | Aprobado |
 | CP-TRA-006 | CU-20.2 | RF-032 | Unitaria | Un funcionario del Centro no ve lo de Rural. | AlcanceUnitTests.test_quien_tiene_delegacion_solo_ve_la_suya | Por definir | Aprobado |
+| CP-EVA-085 | CU-21 | RF-030, RNF-017 | Unitaria | Un texto que empieza con =, +, - o @ sale con apóstrofo; números y textos normales no cambian. | ExportacionSeguraTests.test_el_csv_neutraliza_los_textos_que_parecen_formula | Por definir | Aprobado |
+| CP-EVA-086 | CU-21 | RF-030, RNF-017 | Unitaria | En el Excel la celda queda como texto, con el mismo valor visible. | ExportacionSeguraTests.test_el_excel_guarda_como_texto_lo_que_parece_formula | Por definir | Aprobado |
+| CP-EVA-087 | CU-21 | RF-030 | Unitaria | Un nombre de organización con forma de fórmula sale como texto en el CSV. | ExportacionSeguraTests.test_la_exportacion_de_organizaciones_neutraliza_formulas | Por definir | Aprobado |
 | CP-ACT-002 | CU-23.1 | RF-034 | Unitaria | La versión crece con cada edición. | ActividadEstadoUnitTests.test_cada_guardado_sube_la_version_en_uno | Por definir | Aprobado |
 | CP-ACT-004 | CU-23.1 | RF-034 | Unitaria | Gana el primero que guarda; el otro debe recargar. | ActividadEstadoUnitTests.test_dos_ediciones_simultaneas_la_segunda_se_rechaza | Por definir | Aprobado |
 | CP-ACT-005 | CU-23.1 | RF-034 | Unitaria | El campo oculto version detecta datos viejos. | ActividadEstadoUnitTests.test_el_formulario_rechaza_una_version_desactualizada | Por definir | Aprobado |
@@ -685,6 +727,10 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-EVA-013 | CU-26 | RF-061 | Unitaria | Los fallos previos a un ingreso correcto no se acumulan. | BloqueoDeIngresoTests.test_un_ingreso_correcto_reinicia_el_contador | César Aranda | Aprobado |
 | CP-EVA-047 | CU-26 | RF-002 | Unitaria | Coordinación administra; delegado y profesional según su función. | MembresiasHitosYCatalogosTests.test_los_perfiles_reciben_los_permisos_de_las_tablas_nuevas | César Aranda | Aprobado |
 | CP-EVA-068 | CU-26 | RF-061, RNF-004 | Unitaria | Regresión DEF-09: dos procesos ven el mismo contador. | CacheCompartidaTests.test_en_el_servidor_la_cache_es_compartida_por_los_procesos | César Aranda | Aprobado |
+| CP-EVA-075 | CU-26 | RF-002, RF-059 | Unitaria | Al registrar ingresan al Tubo todos los perfiles; al revisar, Administrador, Coordinador y Delegado, no el Profesional. | IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil | César Aranda | Aprobado |
+| CP-EVA-082 | CU-26 | RF-002, RF-018 | Unitaria | Confirman tareas Administrador, Coordinador y Delegado; el Profesional no. | ConfirmacionHistorialEIngresoTardioTests.test_puede_confirmar_tarea_segun_el_perfil | César Aranda | Aprobado |
+| CP-EVA-083 | CU-26 | RF-061, RNF-004 | Unitaria | Con la IP que envía Nginx, quien falla desde otra IP no bloquea al dueño de la cuenta. | BloqueoDeIngresoTests.test_detras_del_proxy_el_bloqueo_usa_la_ip_real | César Aranda | Aprobado |
+| CP-EVA-084 | CU-26 | RNF-004 | Unitaria | Sin LOGIN_IP_HEADER, cambiar la cabecera X-Real-IP no evita el bloqueo. | BloqueoDeIngresoTests.test_sin_configurar_no_se_confia_en_la_cabecera | César Aranda | Aprobado |
 | CP-INT-173 | CU-26 | RF-002 | Integración | Las filas antiguas son opcionales. | MigracionPerfilesOperativosTests.test_migra_aunque_los_roles_obsoletos_no_existan | César Aranda | Aprobado |
 | CP-INT-174 | CU-26 | RF-002 | Integración | Verificador pasa a Delegado y consulta a Profesional. | MigracionPerfilesOperativosTests.test_traslada_roles_y_asigna_permisos_sin_perder_usuarios | César Aranda | Aprobado |
 | CP-INT-189 | CU-26, CU-30 | RF-001, RF-002, RF-036 | Integración | Métodos de Delegacion, Cargo, Funcionario y Auditoria con la base de datos. | OrganizacionAccesoTests.test_delegacion_asigna_funcionario_y_cambia_estado | César Aranda | Aprobado |
@@ -716,17 +762,18 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-ORG-025 | CU-26 | RF-002 | Unitaria | Dos funcionarios no comparten identificador. | FuncionarioUnitTests.test_el_identificador_institucional_es_unico | César Aranda | Aprobado |
 | CP-ORG-026 | CU-26 | RF-002 | Unitaria | No se reasigna a un cargo retirado. | FuncionarioUnitTests.test_reasignar_a_un_cargo_no_vigente_se_rechaza | César Aranda | Aprobado |
 | CP-ORG-027 | CU-26 | RF-002 | Unitaria | Un funcionario puede pasar a un cargo vigente. | FuncionarioUnitTests.test_reasignar_cargo_vigente | César Aranda | Aprobado |
+| CP-PAN-023 | CU-26 | - | Unitaria | El Coordinador escribe a un funcionario de cualquier delegación. | MensajesDelDelegadoTests.test_la_coordinacion_escribe_a_cualquier_delegacion | César Aranda | Aprobado |
 | CP-SEG-001 | CU-26 | RF-002 | Unitaria | La ruta /admin/ no existe. | AccesoPorPerfilTests.test_django_admin_no_esta_publicado | César Aranda | Aprobado |
 | CP-SEG-005 | CU-26 | RF-002, RF-029 | Unitaria | Usuarios, perfiles y los diecisiete mantenedores. | AccesoPorPerfilTests.test_el_panel_administrador_muestra_gestion_de_usuarios_y_todos_los_mantenedores | César Aranda | Aprobado |
 | CP-SEG-007 | CU-26 | RF-002 | Unitaria | Solo lectura para el administrador. | AccesoPorPerfilTests.test_la_pagina_de_perfiles_lista_permisos_y_usuarios | César Aranda | Aprobado |
-| CP-SEG-012 | CU-26 | RF-002 | Unitaria | Un usuario queda en un solo perfil. | GestionDeUsuariosTests.test_cambiar_el_perfil_reemplaza_el_grupo_anterior | César Aranda | Aprobado |
-| CP-SEG-013 | CU-26 | RF-002 | Unitaria | El perfil elegido queda como grupo de la cuenta. | GestionDeUsuariosTests.test_crear_usuario_con_perfil_elegido | César Aranda | Aprobado |
-| CP-SEG-016 | CU-26 | RF-002 | Unitaria | Sin perfil, un funcionario queda como Funcionario. | GestionDeUsuariosTests.test_sin_perfil_elegido_se_deduce_de_los_roles | César Aranda | Aprobado |
-| CP-SEG-018 | CU-26 | RF-002 | Unitaria | Un Coordinador sin rol coordinador ve todas las delegaciones. | PerfilesTests.test_el_perfil_coordinador_aporta_el_alcance_de_su_rol | César Aranda | Aprobado |
-| CP-SEG-019 | CU-26 | RF-002 | Unitaria | El Delegado revisa, pero su alcance sigue siendo su delegación. | PerfilesTests.test_el_perfil_delegado_no_da_alcance_global | César Aranda | Aprobado |
-| CP-SEG-021 | CU-26 | RF-002 | Unitaria | Administrador, coordinador, delegado o verificador, y los demás. | PerfilesTests.test_el_perfil_se_deduce_de_los_roles | César Aranda | Aprobado |
-| CP-SEG-022 | CU-26 | RF-002 | Unitaria | Cada perfil tiene más permisos que el siguiente. | PerfilesTests.test_las_migraciones_crean_los_cuatro_perfiles_con_permisos_diferenciados | César Aranda | Aprobado |
-| CP-SEG-024 | CU-26 | RF-002 | Unitaria | Aunque la cuenta siga activa, su ficha inactiva corta los permisos. | PerfilesTests.test_un_funcionario_desactivado_pierde_los_permisos_de_su_perfil | César Aranda | Aprobado |
+| CP-SEG-013 | CU-26 | RF-002 | Unitaria | Un usuario queda en un solo perfil. | GestionDeUsuariosTests.test_cambiar_el_perfil_reemplaza_el_grupo_anterior | César Aranda | Aprobado |
+| CP-SEG-014 | CU-26 | RF-002 | Unitaria | El perfil elegido queda como grupo de la cuenta. | GestionDeUsuariosTests.test_crear_usuario_con_perfil_elegido | César Aranda | Aprobado |
+| CP-SEG-017 | CU-26 | RF-002 | Unitaria | Sin perfil, un funcionario queda como Funcionario. | GestionDeUsuariosTests.test_sin_perfil_elegido_se_deduce_de_los_roles | César Aranda | Aprobado |
+| CP-SEG-019 | CU-26 | RF-002 | Unitaria | Un Coordinador sin rol coordinador ve todas las delegaciones. | PerfilesTests.test_el_perfil_coordinador_aporta_el_alcance_de_su_rol | César Aranda | Aprobado |
+| CP-SEG-020 | CU-26 | RF-002 | Unitaria | El Delegado revisa, pero su alcance sigue siendo su delegación. | PerfilesTests.test_el_perfil_delegado_no_da_alcance_global | César Aranda | Aprobado |
+| CP-SEG-022 | CU-26 | RF-002 | Unitaria | Administrador, coordinador, delegado o verificador, y los demás. | PerfilesTests.test_el_perfil_se_deduce_de_los_roles | César Aranda | Aprobado |
+| CP-SEG-023 | CU-26 | RF-002 | Unitaria | Cada perfil tiene más permisos que el siguiente. | PerfilesTests.test_las_migraciones_crean_los_cuatro_perfiles_con_permisos_diferenciados | César Aranda | Aprobado |
+| CP-SEG-025 | CU-26 | RF-002 | Unitaria | Aunque la cuenta siga activa, su ficha inactiva corta los permisos. | PerfilesTests.test_un_funcionario_desactivado_pierde_los_permisos_de_su_perfil | César Aranda | Aprobado |
 | CP-TRA-022 | CU-26 | RF-002 | Unitaria | Quien tiene el rol entra. | DecoradorRolUnitTests.test_con_el_rol_correcto_ejecuta_la_vista | César Aranda | Aprobado |
 | CP-TRA-032 | CU-26 | RF-001 | Unitaria | La consulta se arma sin error. | MantenedoresUnitTests.test_cada_mantenedor_apunta_a_un_modelo_y_un_formulario_coherentes | César Aranda | Aprobado |
 | CP-TRA-034 | CU-26 | RF-002 | Unitaria | Sin cuenta activa no inicia sesión. | MantenedoresUnitTests.test_desactivar_un_funcionario_desactiva_tambien_su_cuenta | César Aranda | Aprobado |
@@ -753,10 +800,10 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-ALE-013 | CU-26.1 | RF-037 | Unitaria | Un verificador sin delegación no las ve. | AlertasDeAvanceTests.test_el_delegado_solo_recibe_alertas_de_su_delegacion | César Aranda | Aprobado |
 | CP-ALE-014 | CU-26.1 | RF-037 | Unitaria | Rural no ve el rojo del Centro. | AlertasDeAvanceTests.test_quien_tiene_delegacion_ve_solo_la_suya | César Aranda | Aprobado |
 | CP-ALE-026 | CU-26.1 | RF-037 | Unitaria | Un funcionario del Centro no se entera de los de Rural. | AlertasDeVencimientoTests.test_solo_alertan_los_compromisos_del_ambito_del_usuario | César Aranda | Aprobado |
-| CP-COM-008 | CU-26.1 | RF-017 | Unitaria | Sin delegación, no hay opciones globales de tarea. | CompromisoFormUnitTests.test_profesional_sin_delegacion_no_puede_asignar_tareas_fuera_de_ambito | César Aranda | Aprobado |
-| CP-COM-009 | CU-26.1 | RF-002 | Unitaria | Las tareas solo pueden usar organizaciones propias. | CompromisoFormUnitTests.test_profesional_solo_puede_vincular_organizaciones_de_su_delegacion | César Aranda | Aprobado |
-| CP-COM-010 | CU-26.1 | RF-017 | Unitaria | Un funcionario no asigna a otros ni en otra delegación. | CompromisoFormUnitTests.test_quien_tiene_delegacion_solo_se_asigna_a_si_mismo_en_la_suya | César Aranda | Aprobado |
-| CP-COM-054 | CU-26.1 | RF-016 | Unitaria | Una cuenta sin rol vigente no agrega tareas. | TuboDeTrabajoUnitTests.test_usuario_sin_perfil_no_puede_agregar_tareas | César Aranda | Aprobado |
+| CP-COM-009 | CU-26.1 | RF-017 | Unitaria | Sin delegación, no hay opciones globales de tarea. | CompromisoFormUnitTests.test_profesional_sin_delegacion_no_puede_asignar_tareas_fuera_de_ambito | César Aranda | Aprobado |
+| CP-COM-010 | CU-26.1 | RF-002 | Unitaria | Las tareas solo pueden usar organizaciones propias. | CompromisoFormUnitTests.test_profesional_solo_puede_vincular_organizaciones_de_su_delegacion | César Aranda | Aprobado |
+| CP-COM-011 | CU-26.1 | RF-017 | Unitaria | Un funcionario no asigna a otros ni en otra delegación. | CompromisoFormUnitTests.test_quien_tiene_delegacion_solo_se_asigna_a_si_mismo_en_la_suya | César Aranda | Aprobado |
+| CP-COM-056 | CU-26.1 | RF-016 | Unitaria | Una cuenta sin rol vigente no agrega tareas. | TuboDeTrabajoUnitTests.test_usuario_sin_perfil_no_puede_agregar_tareas | César Aranda | Aprobado |
 | CP-CUS-001 | CU-26.1 | RF-002, RF-036 | Unitaria | 200 para los actores del cuadro y 404 o redirección para el resto. | ActoresDeLosCasosDeUsoTests.test_cada_pantalla_responde_solo_a_los_actores_de_su_caso | César Aranda | Aprobado |
 | CP-CUS-002 | CU-26.1 | RF-002 | Unitaria | La tabla de la prueba no se desalinea de datos_v2.py. | ActoresDeLosCasosDeUsoTests.test_las_pantallas_comprobadas_son_casos_de_detalle_con_esa_pantalla | César Aranda | Aprobado |
 | CP-DEL-001 | CU-26.1 | RF-029 | Unitaria | La delegación ajena no existe para él (404). | AmbitoDelDelegadoTests.test_el_delegado_no_abre_otra_delegacion | César Aranda | Aprobado |
@@ -796,17 +843,20 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-086 | CU-26.1 | RF-012, RNF-005 | Integración | El archivo de otra delegación no se entrega. | EvidenciaArchivoTests.test_un_funcionario_de_otra_delegacion_no_accede_y_queda_auditado | César Aranda | Aprobado |
 | CP-INT-210 | CU-26.1 | RF-021 | Integración | El resumen no incluye otras delegaciones. | ResumenYActividadRecienteVistasTests.test_quien_tiene_delegacion_solo_ve_su_resumen | César Aranda | Aprobado |
 | CP-ORG-019 | CU-26.1 | RF-002 | Unitaria | Evita que el administrador se bloquee a sí mismo. | FuncionarioFormUnitTests.test_el_actor_no_puede_desactivar_su_propia_cuenta | César Aranda | Aprobado |
+| CP-PAN-021 | CU-26.1 | - | Unitaria | El Delegado no escribe a otra delegación: 403 y auditoría. | MensajesDelDelegadoTests.test_a_otra_delegacion_no_puede | César Aranda | Aprobado |
+| CP-PAN-022 | CU-26.1 | - | Unitaria | El Profesional no envía mensajes: 403. | MensajesDelDelegadoTests.test_un_profesional_no_puede_enviar | César Aranda | Aprobado |
 | CP-SEG-002 | CU-26.1 | RF-002 | Unitaria | Permisos intermedios. | AccesoPorPerfilTests.test_el_coordinador_no_gestiona_usuarios_ni_perfiles | César Aranda | Aprobado |
 | CP-SEG-003 | CU-26.1 | RF-002, RNF-004 | Unitaria | Sin mantenedores, perfiles ni auditoría. | AccesoPorPerfilTests.test_el_funcionario_no_entra_a_operaciones_criticas | César Aranda | Aprobado |
 | CP-SEG-006 | CU-26.1 | RF-002, RF-029 | Unitaria | Seis mantenedores; sin usuarios ni auditoría. | AccesoPorPerfilTests.test_el_panel_coordinador_muestra_solo_los_mantenedores_autorizados | César Aranda | Aprobado |
-| CP-SEG-014 | CU-26.1 | RF-002, RF-013 | Unitaria | El perfil Delegado necesita capacidad de revisión. | GestionDeUsuariosTests.test_el_perfil_delegado_exige_el_rol_delegado | César Aranda | Aprobado |
-| CP-SEG-015 | CU-26.1 | RF-002, RF-013 | Unitaria | Un delegado con perfil Funcionario no podría revisar: se rechaza. | GestionDeUsuariosTests.test_el_rol_delegado_exige_un_perfil_que_revise | César Aranda | Aprobado |
-| CP-SEG-017 | CU-26.1 | RF-002 | Unitaria | El rol administrador exige el perfil Administrador. | GestionDeUsuariosTests.test_un_perfil_menor_que_el_rol_se_rechaza | César Aranda | Aprobado |
-| CP-SEG-020 | CU-26.1 | RF-002, RF-013 | Unitaria | Sin el permiso del perfil, el rol no basta. | PerfilesTests.test_el_perfil_funcionario_no_revisa_aunque_tenga_rol_revisor | César Aranda | Aprobado |
-| CP-SEG-023 | CU-26.1 | RF-002 | Unitaria | La migración 0019 da delete_actividad al Coordinador; Delegado y Funcionario no lo tienen. | PerfilesTests.test_solo_coordinador_y_administrador_tienen_permiso_de_eliminar_actividades | César Aranda | Aprobado |
-| CP-SEG-025 | CU-26.1 | RF-002 | Unitaria | Coordinación ve todos y delegado ve su ámbito. | PermisosMantenedoresTests.test_coordinador_y_delegado_entran_a_sus_mantenedores | César Aranda | Aprobado |
-| CP-SEG-026 | CU-26.1 | RF-002 | Unitaria | Un Profesional sin asignación ve cero ámbitos. | PermisosMantenedoresTests.test_perfil_local_sin_delegacion_no_recibe_alcance_global | César Aranda | Aprobado |
-| CP-SEG-027 | CU-26.1 | RF-002 | Unitaria | Otros accesos responden 404 y quedan auditados. | PermisosMantenedoresTests.test_profesional_solo_ve_organizaciones_y_denegaciones_quedan_auditadas | César Aranda | Aprobado |
+| CP-SEG-015 | CU-26.1 | RF-002, RF-013 | Unitaria | El perfil Delegado necesita capacidad de revisión. | GestionDeUsuariosTests.test_el_perfil_delegado_exige_el_rol_delegado | César Aranda | Aprobado |
+| CP-SEG-016 | CU-26.1 | RF-002, RF-013 | Unitaria | Un delegado con perfil Funcionario no podría revisar: se rechaza. | GestionDeUsuariosTests.test_el_rol_delegado_exige_un_perfil_que_revise | César Aranda | Aprobado |
+| CP-SEG-018 | CU-26.1 | RF-002 | Unitaria | El rol administrador exige el perfil Administrador. | GestionDeUsuariosTests.test_un_perfil_menor_que_el_rol_se_rechaza | César Aranda | Aprobado |
+| CP-SEG-021 | CU-26.1 | RF-002, RF-013 | Unitaria | Sin el permiso del perfil, el rol no basta. | PerfilesTests.test_el_perfil_funcionario_no_revisa_aunque_tenga_rol_revisor | César Aranda | Aprobado |
+| CP-SEG-024 | CU-26.1 | RF-002 | Unitaria | La migración 0019 da delete_actividad al Coordinador; Delegado y Funcionario no lo tienen. | PerfilesTests.test_solo_coordinador_y_administrador_tienen_permiso_de_eliminar_actividades | César Aranda | Aprobado |
+| CP-SEG-026 | CU-26.1 | RF-002 | Unitaria | Coordinación ve todos y delegado ve su ámbito. | PermisosMantenedoresTests.test_coordinador_y_delegado_entran_a_sus_mantenedores | César Aranda | Aprobado |
+| CP-SEG-027 | CU-26.1 | RF-002 | Unitaria | Un Profesional sin asignación ve cero ámbitos. | PermisosMantenedoresTests.test_perfil_local_sin_delegacion_no_recibe_alcance_global | César Aranda | Aprobado |
+| CP-SEG-028 | CU-26.1 | RF-002 | Unitaria | Otros accesos responden 404 y quedan auditados. | PermisosMantenedoresTests.test_profesional_solo_ve_organizaciones_y_denegaciones_quedan_auditadas | César Aranda | Aprobado |
+| CP-SEL-003 | CU-26.1 | RF-002, RNF-005 | Funcional E2E (Selenium) | Sin opciones de administración; por URL se le niega. | FlujosCriticosSeleniumTests.test_el_profesional_no_ve_ni_entra_a_administracion | César Aranda | Aprobado |
 | CP-TRA-007 | CU-26.1 | RF-002 | Unitaria | Otro funcionario recibe el mensaje de solo autor. | AlcanceUnitTests.test_solo_el_autor_o_la_coordinacion_modifican | César Aranda | Aprobado |
 | CP-TRA-010 | CU-26.1 | RF-002 | Unitaria | Una cuenta sin ficha no consulta registros. | AlcanceUnitTests.test_un_usuario_sin_funcionario_no_ve_nada | César Aranda | Aprobado |
 | CP-TRA-023 | CU-26.1 | RF-002 | Unitaria | El texto que ve el usuario. | DecoradorRolUnitTests.test_el_mensaje_de_permiso_es_el_definido | César Aranda | Aprobado |
@@ -870,6 +920,7 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-DEL-006 | CU-29.1 | RF-029, RF-032 | Unitaria | Medición, semáforo y resumen solo muestran su delegación. | AmbitoDelDelegadoTests.test_las_metricas_del_delegado_son_solo_de_su_delegacion | Por definir | Aprobado |
 | CP-EVA-065 | CU-29.1 | RF-032 | Unitaria | Delegado y profesional no ven registros de Rural. | MatrizDeAccesosTests.test_las_paginas_permitidas_no_muestran_datos_de_otra_delegacion | Por definir | Aprobado |
 | CP-EVA-066 | CU-29.1 | RF-002 | Unitaria | Paneles, listas e informes llegan vacíos a una cuenta sin perfil ni ficha. | MatrizDeAccesosTests.test_un_usuario_sin_perfil_no_ve_datos_en_las_paginas_generales | Por definir | Aprobado |
+| CP-EVA-078 | CU-29.1 | RF-018 | Unitaria | Una tarea de otra delegación no se confirma: responde 404. | ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_no_confirma_tareas_de_otra_delegacion | Por definir | Aprobado |
 | CP-TRA-002 | CU-29.1 | RF-032 | Unitaria | Alcance global. | AlcanceUnitTests.test_administracion_y_coordinacion_ven_todas_las_actividades | Por definir | Aprobado |
 | CP-TRA-005 | CU-29.1 | RF-032 | Unitaria | Alcance global en la agenda. | AlcanceUnitTests.test_los_compromisos_de_administracion_incluyen_todas_las_delegaciones | Por definir | Aprobado |
 | CP-TRA-009 | CU-29.1 | RF-032 | Unitaria | Sin delegación, solo sus propias actividades. | AlcanceUnitTests.test_un_funcionario_sin_delegacion_solo_ve_lo_que_registro | Por definir | Aprobado |
@@ -889,9 +940,17 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-TRA-017 | CU-30.1 | RNF-008 | Unitaria | Update y delete de un queryset se rechazan. | AuditoriaUnitTests.test_tampoco_se_modifica_ni_elimina_en_bloque | Por definir | Aprobado |
 | CP-TRA-018 | CU-30.1 | RNF-008 | Unitaria | Ni individualmente. | AuditoriaUnitTests.test_un_evento_no_se_elimina | Por definir | Aprobado |
 | CP-TRA-020 | CU-30.1 | RNF-008 | Unitaria | La auditoría no se reescribe. | AuditoriaUnitTests.test_un_evento_registrado_no_se_puede_guardar_de_nuevo | Por definir | Aprobado |
+| CP-PAN-014 | CU-31 | RF-037 | Unitaria | Jueves sin registros de hoy: advertencia «Hoy aún no registras actividades». | AlertasDelFuncionarioTests.test_hoy_aun_no_registras_en_dia_habil | Por definir | Aprobado |
+| CP-PAN-015 | CU-31 | RF-037 | Unitaria | No aparece el sábado ni si ya registró hoy. | AlertasDelFuncionarioTests.test_no_aparece_en_fin_de_semana_ni_si_ya_registro | Por definir | Aprobado |
+| CP-PAN-016 | CU-31 | RF-037 | Unitaria | Si nunca registró, solo queda la alerta existente «Sin registros». | AlertasDelFuncionarioTests.test_no_se_repite_con_la_alerta_sin_registros | Por definir | Aprobado |
+| CP-PAN-017 | CU-31 | RF-037 | Unitaria | «No alcanzarías tu meta de ...» con el mensaje explícito y el enlace a «Mi ficha». | AlertasDelFuncionarioTests.test_peligro_si_la_proyeccion_no_alcanza | Por definir | Aprobado |
+| CP-PAN-019 | CU-31 | RF-037 | Unitaria | Las alertas sobre uno mismo son del Profesional; las del Delegado no cambian. | AlertasDelFuncionarioTests.test_el_delegado_no_recibe_las_alertas_del_profesional | Por definir | Aprobado |
+| CP-PAN-026 | CU-31 | RF-037, RN-008 | Unitaria | Regresión DEF-18: «Avance bajo el umbral» con coma decimal, como el resto de la interfaz. | AlertasDelFuncionarioTests.test_avance_bajo_usa_coma_decimal | Por definir | Aprobado |
 | CP-UNI-018 | CU-32 | RF-002 | Unitaria | Mismos textos, mismos name e id, y botón para mostrar la contraseña. | IngresoTests.test_el_ingreso_conserva_textos_y_nombres_de_campos | Por definir | Aprobado |
 | CP-UNI-019 | CU-32 | RF-002 | Unitaria | Con la nueva pantalla se llega igual al panel. | IngresoTests.test_el_ingreso_correcto_sigue_llegando_al_panel | Por definir | Aprobado |
 | CP-UNI-020 | CU-39 | RF-002 | Unitaria | El aviso general aparece arriba de los campos. | IngresoTests.test_el_ingreso_muestra_el_error_general_de_credenciales | Por definir | Aprobado |
+| CP-PAN-018 | CU-47 | RF-037 | Unitaria | «Hoy llevas X de Y»; al tope, advertencia; también en el formulario. | AlertasDelFuncionarioTests.test_el_tope_diario_muestra_x_de_y_y_cambia_al_llegar_al_maximo | Por definir | Aprobado |
+| CP-SEL-009 | CU-47 | RN-015 | Funcional E2E (Selenium) | Con el tope alcanzado aparece el aviso y el ingreso se rechaza. | FlujosCriticosSeleniumTests.test_al_superar_el_tope_diario_avisa_y_rechaza | Por definir | Aprobado |
 | CP-INT-009 | CU-64 | RF-025 | Integración | El enlace depende del permiso add_ajuste. | AccesosOctubreTests.test_informar_ajuste_esta_en_el_menu_del_delegado_y_del_administrador | Por definir | Aprobado |
 | CP-INT-075 | CU-65 | RF-002, RF-025 | Integración | Sin botones; la decisión le responde 404 y queda auditada. | DecidirAjusteTests.test_el_delegado_ve_los_ajustes_de_su_delegacion_pero_no_los_decide | Por definir | Aprobado |
 | CP-INT-076 | CU-65 | RF-002 | Integración | El Profesional no tiene view_ajuste. | DecidirAjusteTests.test_el_profesional_no_ve_la_lista_de_ajustes | Por definir | Aprobado |
@@ -924,18 +983,31 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-LOGIN-007 | HU-26 | RF-002, RNF-004 | Unitaria | Login con usuario inactivo | ValidarCredencialesTests.test_login_con_usuario_inactivo | Por definir | Aprobado |
 | CP-LOGIN-008 | HU-26 | RF-002, RNF-004 | Unitaria | Login con formato inválido: solo espacios, texto de inyección y usuario de 151 caracteres | ValidarCredencialesTests.test_login_con_formato_invalido | Por definir | Aprobado |
 | CP-SEG-004 | HU-26 | RF-002, RF-028 | Unitaria | Cada perfil ve su propio panel. | AccesoPorPerfilTests.test_el_login_lleva_al_panel_de_cada_perfil | Por definir | Aprobado |
-| CP-SEG-008 | HU-26 | RNF-004 | Unitaria | La cookie no tiene fecha de expiración: el navegador la borra al cerrarse. | CierreDeSesionTests.test_la_cookie_de_sesion_no_sobrevive_al_cierre_del_navegador | Por definir | Aprobado |
-| CP-SEG-009 | HU-26 | RNF-004 | Unitaria | Plazo de inactividad de 30 minutos por defecto (SESSION_INACTIVIDAD_MINUTOS). | CierreDeSesionTests.test_la_sesion_vence_a_los_30_minutos_sin_actividad | Por definir | Aprobado |
-| CP-SEG-010 | HU-26 | RNF-004 | Unitaria | Pasado el plazo sin actividad, el panel lleva al login. | CierreDeSesionTests.test_una_sesion_inactiva_vuelve_a_pedir_el_inicio_de_sesion | Por definir | Aprobado |
-| CP-SEG-011 | HU-26 | RNF-004 | Unitaria | Quien está trabajando no pierde la sesión: cada página renueva los 30 minutos. | CierreDeSesionTests.test_usar_el_sistema_renueva_el_plazo | Por definir | Aprobado |
-| CP-SEG-028 | HU-26 | RF-002 | Unitaria | El mensaje trae el enlace con el token y cuánto dura. | RecuperarContrasenaTests.test_el_correo_lleva_el_enlace_y_la_vigencia | Por definir | Aprobado |
-| CP-SEG-029 | HU-26 | RF-002, RNF-004 | Unitaria | Tras usarlo, el token deja de ser válido. | RecuperarContrasenaTests.test_el_enlace_no_sirve_dos_veces | Por definir | Aprobado |
-| CP-SEG-030 | HU-26 | RF-002, RNF-004 | Unitaria | Pasado PASSWORD_RESET_TIMEOUT el enlace ya no sirve. | RecuperarContrasenaTests.test_el_enlace_vence | Por definir | Aprobado |
-| CP-SEG-031 | HU-26 | RF-002 | Unitaria | El enlace está en la pantalla de ingreso. | RecuperarContrasenaTests.test_el_login_ofrece_recuperar_la_contrasena | Por definir | Aprobado |
-| CP-SEG-032 | HU-26 | RF-002, RNF-004 | Unitaria | Solicitud, correo, enlace, cambio y acceso. | RecuperarContrasenaTests.test_flujo_completo_de_recuperacion | Por definir | Aprobado |
-| CP-SEG-033 | HU-26 | RF-002, RNF-004 | Unitaria | La respuesta es la misma exista o no la cuenta. | RecuperarContrasenaTests.test_un_correo_desconocido_no_envia_nada_ni_lo_revela | Por definir | Aprobado |
-| CP-SEG-034 | HU-26 | RF-002, RNF-004 | Unitaria | Un token inventado no permite cambiar la contraseña. | RecuperarContrasenaTests.test_un_token_alterado_se_rechaza | Por definir | Aprobado |
-| CP-SEG-035 | HU-26 | RF-002, RNF-004 | Unitaria | Desactivar la cuenta también corta la recuperación. | RecuperarContrasenaTests.test_una_cuenta_inactiva_no_recibe_enlace | Por definir | Aprobado |
+| CP-SEG-009 | HU-26 | RNF-004 | Unitaria | La cookie no tiene fecha de expiración: el navegador la borra al cerrarse. | CierreDeSesionTests.test_la_cookie_de_sesion_no_sobrevive_al_cierre_del_navegador | Por definir | Aprobado |
+| CP-SEG-010 | HU-26 | RNF-004 | Unitaria | Plazo de inactividad de 30 minutos por defecto (SESSION_INACTIVIDAD_MINUTOS). | CierreDeSesionTests.test_la_sesion_vence_a_los_30_minutos_sin_actividad | Por definir | Aprobado |
+| CP-SEG-011 | HU-26 | RNF-004 | Unitaria | Pasado el plazo sin actividad, el panel lleva al login. | CierreDeSesionTests.test_una_sesion_inactiva_vuelve_a_pedir_el_inicio_de_sesion | Por definir | Aprobado |
+| CP-SEG-012 | HU-26 | RNF-004 | Unitaria | Quien está trabajando no pierde la sesión: cada página renueva los 30 minutos. | CierreDeSesionTests.test_usar_el_sistema_renueva_el_plazo | Por definir | Aprobado |
+| CP-SEG-029 | HU-26 | RF-002 | Unitaria | El mensaje trae el enlace con el token y cuánto dura. | RecuperarContrasenaTests.test_el_correo_lleva_el_enlace_y_la_vigencia | Por definir | Aprobado |
+| CP-SEG-030 | HU-26 | RF-002, RNF-004 | Unitaria | Tras usarlo, el token deja de ser válido. | RecuperarContrasenaTests.test_el_enlace_no_sirve_dos_veces | Por definir | Aprobado |
+| CP-SEG-031 | HU-26 | RF-002, RNF-004 | Unitaria | Pasado PASSWORD_RESET_TIMEOUT el enlace ya no sirve. | RecuperarContrasenaTests.test_el_enlace_vence | Por definir | Aprobado |
+| CP-SEG-032 | HU-26 | RF-002 | Unitaria | El enlace está en la pantalla de ingreso. | RecuperarContrasenaTests.test_el_login_ofrece_recuperar_la_contrasena | Por definir | Aprobado |
+| CP-SEG-033 | HU-26 | RF-002, RNF-004 | Unitaria | Solicitud, correo, enlace, cambio y acceso. | RecuperarContrasenaTests.test_flujo_completo_de_recuperacion | Por definir | Aprobado |
+| CP-SEG-034 | HU-26 | RF-002, RNF-004 | Unitaria | La respuesta es la misma exista o no la cuenta. | RecuperarContrasenaTests.test_un_correo_desconocido_no_envia_nada_ni_lo_revela | Por definir | Aprobado |
+| CP-SEG-035 | HU-26 | RF-002, RNF-004 | Unitaria | Un token inventado no permite cambiar la contraseña. | RecuperarContrasenaTests.test_un_token_alterado_se_rechaza | Por definir | Aprobado |
+| CP-SEG-036 | HU-26 | RF-002, RNF-004 | Unitaria | Desactivar la cuenta también corta la recuperación. | RecuperarContrasenaTests.test_una_cuenta_inactiva_no_recibe_enlace | Por definir | Aprobado |
+| CP-SEL-001 | HU-26 | RF-002, RNF-004 | Funcional E2E (Selenium) | Con usuario y clave válidos entra a su panel. | FlujosCriticosSeleniumTests.test_inicio_de_sesion_correcto | Por definir | Aprobado |
+| CP-SEL-002 | HU-26 | RF-002, RNF-004 | Funcional E2E (Selenium) | Con una clave errónea no entra y ve el mensaje de error. | FlujosCriticosSeleniumTests.test_inicio_de_sesion_incorrecto_muestra_el_error | Por definir | Aprobado |
+| CP-CAR-001 | - | RNF-002 | Rendimiento | Por delegación: 1 Delegado y N Profesionales con metas, actividades y tareas. | CargarVolumenTests.test_crea_funcionarios_metas_actividades_y_tareas | Por definir | Aprobado |
+| CP-CAR-002 | - | RN-015 | Rendimiento | Ningún funcionario supera el máximo de ingresos de un día. | CargarVolumenTests.test_respeta_el_tope_diario_y_la_fecha_del_periodo | Por definir | Aprobado |
+| CP-CAR-003 | - | RNF-004 | Rendimiento | Contraseña aleatoria, no impresa; no toca cuentas que ya existían. | CargarVolumenTests.test_las_cuentas_nuevas_no_tienen_clave_conocida_ni_se_imprime | Por definir | Aprobado |
+| CP-CAR-004 | - | RNF-004 | Rendimiento | Con DEBUG=False exige --confirmar-servidor y no crea nada. | CargarVolumenTests.test_se_niega_con_debug_false_sin_confirmar | Por definir | Aprobado |
+| CP-CAR-005 | - | RNF-002 | Rendimiento | Una segunda carga se rechaza; --borrar elimina solo lo marcado. | CargarVolumenTests.test_no_se_repite_y_borrar_deja_la_base_como_estaba | Por definir | Aprobado |
+| CP-CAR-006 | - | RNF-002 | Rendimiento | Más funcionarios, actividades y tareas no suman consultas por fila. | ConsultasYTiempoTests.test_las_consultas_no_crecen_con_los_datos | Por definir | Aprobado |
+| CP-CAR-007 | - | RNF-002 | Rendimiento | Cada página responde en menos de TIEMPO_MAXIMO con volumen. | ConsultasYTiempoTests.test_las_paginas_responden_bajo_el_umbral_con_volumen | Por definir | Aprobado |
+| CP-CAR-008 | - | RNF-002 | Rendimiento | 50 por página; «Siguiente» lleva los filtros y no repite filas. | ListadoPaginadoTests.test_el_listado_se_pagina_y_conserva_los_filtros | Por definir | Aprobado |
+| CP-CAR-009 | - | RNF-002 | Rendimiento | Una página inexistente o no numérica no da error. | ListadoPaginadoTests.test_una_pagina_fuera_de_rango_muestra_la_ultima | Por definir | Aprobado |
+| CP-CAR-010 | - | RNF-002 | Rendimiento | Con más actividades, la página trae las mismas 50 filas. | ListadoPaginadoTests.test_la_pagina_no_crece_con_el_volumen | Por definir | Aprobado |
+| CP-EVA-090 | - | - | Unitaria | El profesional ingresa pero no confirma realizada | IngresoAlTuboTests.test_el_profesional_ingresa_pero_no_confirma_realizada | Por definir | Aprobado |
 | CP-INT-052 | - | - | Integración | La url de comentario resuelve a su vista | ComentarioAccesoTests.test_la_url_de_comentario_resuelve_a_su_vista | Por definir | Aprobado |
 | CP-INT-053 | - | - | Integración | La validacion de comentario no devuelve el texto del historial | ComentarioAccesoTests.test_la_validacion_de_comentario_no_devuelve_el_texto_del_historial | Por definir | Aprobado |
 | CP-INT-054 | - | - | Integración | Usuario sin funcionario recibe 404 y se audita | ComentarioAccesoTests.test_usuario_sin_funcionario_recibe_404_y_se_audita | Por definir | Aprobado |
@@ -947,10 +1019,15 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-220 | - | - | Integración | Convive con datos ya migrados sin duplicarlos | SeedDemoTests.test_convive_con_datos_ya_migrados_sin_duplicarlos | Por definir | Aprobado |
 | CP-INT-221 | - | - | Integración | Cuentas demo y delegados inactivos | SeedDemoTests.test_cuentas_demo_y_delegados_inactivos | Por definir | Aprobado |
 | CP-INT-222 | - | - | Integración | La demo se ve en la aplicacion | SeedDemoTests.test_la_demo_se_ve_en_la_aplicacion | Por definir | Aprobado |
-| CP-INT-223 | - | - | Integración | Por defecto se ve el trimestre actual con la meta de la demostracion | SeedDemoTests.test_por_defecto_se_ve_el_trimestre_actual_con_la_meta_de_la_demostracion | Por definir | Aprobado |
-| CP-INT-224 | - | - | Integración | Repetir la carga no duplica nada | SeedDemoTests.test_repetir_la_carga_no_duplica_nada | Por definir | Aprobado |
+| CP-INT-223 | - | - | Integración | La evidencia de demostracion tiene su archivo | SeedDemoTests.test_la_evidencia_de_demostracion_tiene_su_archivo | Por definir | Aprobado |
+| CP-INT-224 | - | - | Integración | Por defecto se ve el trimestre actual con la meta de la demostracion | SeedDemoTests.test_por_defecto_se_ve_el_trimestre_actual_con_la_meta_de_la_demostracion | Por definir | Aprobado |
+| CP-INT-225 | - | - | Integración | Repetir la carga no duplica nada | SeedDemoTests.test_repetir_la_carga_no_duplica_nada | Por definir | Aprobado |
 | CP-ORG-068 | - | - | Unitaria | El respaldo rechaza archivos mayores al limite | ValidacionRespaldoAjusteTests.test_el_respaldo_rechaza_archivos_mayores_al_limite | Por definir | Aprobado |
 | CP-ORG-069 | - | - | Unitaria | El respaldo rechaza extensiones no permitidas | ValidacionRespaldoAjusteTests.test_el_respaldo_rechaza_extensiones_no_permitidas | Por definir | Aprobado |
+| CP-PAN-007 | - | RF-060 | Unitaria | Los porcentajes de la torta suman exactamente 100 % y el trazo cabe en la circunferencia. | TortaTests.test_los_segmentos_suman_100 | Por definir | Aprobado |
+| CP-PAN-008 | - | RF-060 | Unitaria | Sin datos la torta queda vacía y la plantilla lo dice en texto. | TortaTests.test_sin_datos_no_dibuja_segmentos | Por definir | Aprobado |
+| CP-PAN-012 | - | - | Unitaria | 2 Destacar meta cumplida. Una meta cumplida se alcanza y no pide ritmo. | ProyeccionTests.test_una_meta_ya_cumplida | Por definir | Aprobado |
+| CP-PAN-025 | - | RNF-017 | Unitaria | Un <script> se muestra como texto; más de 500 caracteres se rechaza. | MensajesDelDelegadoTests.test_el_texto_sale_escapado_y_tiene_largo_maximo | Por definir | Aprobado |
 | CP-PLAN-001 | - | - | Unitaria | Cobertura distingue prueba propia subcasos y sin prueba | ArmadoDelPlanTests.test_cobertura_distingue_prueba_propia_subcasos_y_sin_prueba | Por definir | Aprobado |
 | CP-PLAN-002 | - | - | Unitaria | Cobertura por rf cuenta unitarias e integracion | ArmadoDelPlanTests.test_cobertura_por_rf_cuenta_unitarias_e_integracion | Por definir | Aprobado |
 | CP-PLAN-003 | - | - | Unitaria | El catalogo tiene los casos de uso y los 38 requisitos | ArmadoDelPlanTests.test_el_catalogo_tiene_los_casos_de_uso_y_los_38_requisitos | Por definir | Aprobado |
@@ -967,6 +1044,7 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-PLAN-014 | - | - | Unitaria | El responsable sale de la familia del primer caso de uso | ResponsablesTests.test_el_responsable_sale_de_la_familia_del_primer_caso_de_uso | Por definir | Aprobado |
 | CP-PLAN-015 | - | - | Unitaria | Las fichas de login ya no dicen a completar | ResponsablesTests.test_las_fichas_de_login_ya_no_dicen_a_completar | Por definir | Aprobado |
 | CP-PLAN-016 | - | - | Unitaria | Sin asignacion queda por definir | ResponsablesTests.test_sin_asignacion_queda_por_definir | Por definir | Aprobado |
+| CP-SEG-008 | - | - | Unitaria | Media url no se publica ni con debug | ArchivosNoPublicadosTests.test_media_url_no_se_publica_ni_con_debug | Por definir | Aprobado |
 | CP-UNI-001 | - | - | Unitaria | El menu marca la seccion activa sin cambiar sus enlaces | EncabezadoPieYAccesibilidadTests.test_el_menu_marca_la_seccion_activa_sin_cambiar_sus_enlaces | Por definir | Aprobado |
 | CP-UNI-002 | - | - | Unitaria | El pie respeta la sesion y no inventa enlaces | EncabezadoPieYAccesibilidadTests.test_el_pie_respeta_la_sesion_y_no_inventa_enlaces | Por definir | Aprobado |
 | CP-UNI-003 | - | - | Unitaria | El selector de tema tiene tres opciones con nombre | EncabezadoPieYAccesibilidadTests.test_el_selector_de_tema_tiene_tres_opciones_con_nombre | Por definir | Aprobado |
@@ -1015,7 +1093,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_usuario_y_contrasena_validos`. |
 
 ### CP-LOGIN-002
@@ -1034,7 +1112,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_contrasena_incorrecta`. |
 
 ### CP-LOGIN-003
@@ -1053,7 +1131,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_usuario_inexistente`. |
 
 ### CP-LOGIN-004
@@ -1072,7 +1150,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_usuario_vacio`. |
 
 ### CP-LOGIN-005
@@ -1091,7 +1169,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_contrasena_vacia`. |
 
 ### CP-LOGIN-006
@@ -1110,7 +1188,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_usuario_y_contrasena_vacios`. |
 
 ### CP-LOGIN-007
@@ -1129,7 +1207,7 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_usuario_inactivo`. |
 
 ### CP-LOGIN-008
@@ -1148,5 +1226,5 @@ Siguen el formato del plan de pruebas del curso. La unidad probada es el formula
 | Resultado obtenido | Coincide con lo esperado. |
 | Estado | ☒ Aprobado ☐ Reprobado ☐ No ejecutado |
 | Responsable | Por definir |
-| Fecha ejecución | 25-11-2026 |
+| Fecha ejecución | 08-12-2026 |
 | Observaciones | Prueba `ValidarCredencialesTests.test_login_con_formato_invalido`. |

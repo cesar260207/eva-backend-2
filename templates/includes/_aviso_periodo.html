@@ -1,0 +1,2 @@
+{% comment %}PARTE 0.2 e: si la última actividad aprobada del ámbito es de otro período que el que se muestra, lo dice en texto y enlaza ese período.{% endcomment %}
+{% if aviso_periodo %}<div class="alert alert-info mt-3 mb-3" role="status" id="aviso-periodo">{{ aviso_periodo.texto }}{% if aviso_periodo.periodo %} <a class="alert-link" href="{{ url_aviso_periodo|default:request.path }}?periodo={{ aviso_periodo.periodo.pk }}">Ver el período «{{ aviso_periodo.periodo.nombre }}»</a>.{% else %} Ese período aún no tiene indicadores calculados.{% endif %}</div>{% endif %}

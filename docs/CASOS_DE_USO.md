@@ -50,6 +50,19 @@ Los casos que se repiten en varias gestiones (registrar en auditoría, buscar y 
 - [pendientes_software.md](casos_uso/cuadros/pendientes_software.md): diferencias entre los casos y el software, y su estado.
 - [plan_de_pruebas_corrida.md](casos_uso/cuadros/plan_de_pruebas_corrida.md): corrida del plan de pruebas de la que salen los conteos de los cuadros.
 
+## Cambios de diciembre 2026 (presentación ante la comisión)
+
+Estos cambios ajustan casos existentes sin cambiar sus códigos:
+
+- **CU-01 Registrar actividad (G02):** al registrar su propia actividad, cualquier perfil, también el Profesional, marca «Ingresar al Tubo» con su plazo. La tarea queda a su cargo y con el ítem tipo «tubo» del período (`tubo.item_tubo_para`). Al aprobarla, como ya está vinculada, la casilla no aparece.
+- **CU-07 Aprobar actividad (G04):** Administrador, Coordinador y Delegado siguen ingresando la actividad al Tubo al aprobarla o después, desde su ficha (`permisos.puede_ingresar_al_revisar`). El mensaje de la aprobación dice qué sumó («Suma 1 a la meta ... (ahora 5 de 20)») o por qué no suma («Aprobada, pero no suma a ninguna meta porque ...»), y la ficha de la actividad muestra el mismo texto.
+- **CU-13.2 Reflejar cierre de compromiso (G05):** confirmar «Realizada» sigue reservado a Delegado, Coordinador y Administrador (`permisos.PERFILES_CONFIRMAN_TAREAS`, separado de quién ingresa al Tubo). Como la tarea tiene su ítem «tubo», confirmarla sube el cumplimiento del ítem y el de la delegación.
+- **CU-17 Ver semáforo (G17):** si el período que se muestra no es el de la última actividad aprobada, la pantalla lo dice: «Estás viendo el período X; tu actividad ... pertenece al período Y».
+- **Comando `asignar_item_tubo`:** asigna el ítem «tubo» a las tareas antiguas sin ítem de períodos abiertos y recalcula los indicadores. Es idempotente.
+- **CU-06 Consultar ficha personal (G17):** el panel del Profesional muestra «Mis metas de este período» con su avance, cuánto falta, los días restantes, el ritmo necesario y la proyección RN-PRY (propuesta, por validar), más dos tortas y la tendencia semanal. «Mi ficha» agrega «Análisis de tu avance» y los mensajes leídos.
+- **CU-31 Consultar alertas (G17):** el Profesional recibe alertas sobre sí mismo: «Hoy aún no registras actividades», «No alcanzarías tu meta de ...» y «Hoy llevas X de Y ingresos permitidos». Las del Delegado sobre su equipo no cambian.
+- **Mensaje del Delegado (G17, desde el semáforo):** el Delegado (a su delegación), el Coordinador y el Administrador envían un mensaje; el funcionario lo ve arriba de su panel y lo marca como leído. Actores: Delegado, Coordinador, Administrador (envían) y Profesional (recibe). Extensión: otra delegación o perfil Profesional, 403 y auditoría.
+
 ## Cómo se mantienen
 
 Los cuadros, las fuentes y los diagramas se generan desde `casos_uso/fuente/datos_v2.py`. El procedimiento está en [casos_uso/LEEME.md](casos_uso/LEEME.md). Un código existente no se cambia: la presentación y el informe los citan.
