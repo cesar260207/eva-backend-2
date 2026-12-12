@@ -8,7 +8,8 @@
 import copy
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import models, transaction
+from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.forms.models import model_to_dict
 from rest_framework import permissions, serializers, status, viewsets
@@ -77,6 +78,37 @@ class ValidacionDelModeloMixin:
 
     def update(self, instance, validated_data):
         return self.create(validated_data)
+
+
+class OpcionesSegunPerfilMixin:
+    """Limita los registros relacionados que el cliente puede elegir, igual que las listas desplegables de la web.
+
+    Cada serializer define `opciones(funcionario, ve_todo)`: un diccionario campo → queryset permitido. Al modificar,
+    se acepta además el valor que el registro ya tiene. Un id fuera de las opciones responde 400 «no existe», el mismo
+    mensaje que un id inexistente: así un Profesional no mueve registros a otra delegación ni averigua datos ajenos.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        if request is None or not request.user.is_authenticated:
+            return
+        funcionario = funcionario_de(request.user)
+        for campo, queryset in self.opciones(funcionario, puede_ver_todo(request.user)).items():
+            if campo not in self.fields or self.fields[campo].read_only:
+                continue
+            actual = getattr(self.instance, f'{campo}_id', None) if isinstance(self.instance, models.Model) else None
+            self.fields[campo].queryset = queryset | queryset.model.objects.filter(pk=actual) if actual else queryset
+
+    def opciones(self, funcionario, ve_todo):
+        return {}
+
+    @staticmethod
+    def de_su_delegacion(funcionario, campo='delegacion_id'):
+        """Filtro de la delegación del funcionario; sin delegación, ninguna."""
+        if funcionario and funcionario.delegacion_id:
+            return Q(**{campo: funcionario.delegacion_id})
+        return Q(pk__in=[])
 
 
 class AlcancePorDelegacionMixin:

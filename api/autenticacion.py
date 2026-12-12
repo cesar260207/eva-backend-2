@@ -15,7 +15,6 @@ from django.conf import settings
 from django.core.cache import cache
 from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import exceptions
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -26,6 +25,7 @@ from delegaciones_app.models import Auditoria, Funcionario
 from delegaciones_app.permisos import perfil_de
 
 from .jwt import AutenticacionJWT
+from .limites import LimitePorAlcance
 
 
 class RenovacionSeguraSerializer(TokenRefreshSerializer):
@@ -81,7 +81,7 @@ class TokenConBloqueoSerializer(TokenObtainPairSerializer):
 )
 class ObtenerToken(TokenObtainPairView):
     serializer_class = TokenConBloqueoSerializer
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [LimitePorAlcance]
     throttle_scope = 'token'
 
 
@@ -89,17 +89,17 @@ class ObtenerToken(TokenObtainPairView):
                                        description='Recibe el refresh token y entrega un access nuevo y un refresh nuevo.'))
 class RenovarToken(TokenRefreshView):
     serializer_class = RenovacionSeguraSerializer
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [LimitePorAlcance]
     throttle_scope = 'token'
 
 
 @extend_schema_view(post=extend_schema(tags=['Autenticación'], summary='Verificar un token'))
 class VerificarToken(TokenVerifyView):
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [LimitePorAlcance]
     throttle_scope = 'token'
 
 
 @extend_schema_view(post=extend_schema(tags=['Autenticación'], summary='Cerrar sesión (revocar el refresh token)'))
 class RevocarToken(TokenBlacklistView):
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [LimitePorAlcance]
     throttle_scope = 'token'

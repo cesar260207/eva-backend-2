@@ -12,6 +12,7 @@ Endpoints:
 """
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import permissions, serializers
@@ -20,7 +21,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from delegaciones_app.forms import PlazoTareaForm
-from delegaciones_app.models import Auditoria, Compromiso, Organizacion, Vecino
+from delegaciones_app.models import Auditoria, Compromiso, Delegacion, Funcionario, Organizacion, Vecino
 from delegaciones_app.permisos import PERFIL_DELEGADO, funcionario_de, perfil_de, puede_confirmar_tarea, puede_crear_tarea, puede_ver_todo
 from delegaciones_app.tubo import AVISO_SIN_ITEM, item_tubo_para
 from delegaciones_app.views import (
@@ -28,7 +29,7 @@ from delegaciones_app.views import (
     _puede_cambiar_plazo,
 )
 
-from .base import AlcancePorDelegacionMixin, RecursoBase, ValidacionDelModeloMixin
+from .base import AlcancePorDelegacionMixin, OpcionesSegunPerfilMixin, RecursoBase, ValidacionDelModeloMixin
 
 TAG = 'Tubo de trabajo'
 
@@ -118,7 +119,7 @@ class OrganizacionViewSet(AlcancePorDelegacionMixin, RecursoBase):
 
 
 # ---------------------------------------------------------------- Transacción: Tareas del tubo de trabajo
-class TareaSerializer(ValidacionDelModeloMixin, serializers.ModelSerializer):
+class TareaSerializer(OpcionesSegunPerfilMixin, ValidacionDelModeloMixin, serializers.ModelSerializer):
     responsable = serializers.CharField(source='funcionario_responsable.nombre', read_only=True)
     vecino_nombre = serializers.CharField(source='vecino.nombre_completo', read_only=True, default=None)
     organizacion_nombre = serializers.CharField(source='organizacion.nombre', read_only=True, default=None)
@@ -141,6 +142,23 @@ class TareaSerializer(ValidacionDelModeloMixin, serializers.ModelSerializer):
     def get_historial(self, tarea) -> list[dict]:
         return [{'fecha': h.fecha, 'autor': str(h.autor), 'estado_anterior': h.estado_anterior, 'estado_nuevo': h.estado_nuevo,
                  'observacion': h.observacion} for h in tarea.historial.all()] if tarea.pk else []
+
+    def opciones(self, funcionario, ve_todo):
+        # Las mismas listas que CompromisoForm en la web: Delegado y Profesional eligen solo su delegación, se asignan
+        # la tarea a sí mismos y vinculan vecinos y organizaciones de su delegación. La coordinación elige entre todos.
+        if ve_todo:
+            return {
+                'delegacion': Delegacion.objects.filter(estado=True),
+                'funcionario_responsable': Funcionario.objects.filter(estado=True),
+                'vecino': Vecino.objects.filter(activo=True),
+                'organizacion': Organizacion.objects.filter(activa=True),
+            }
+        return {
+            'delegacion': Delegacion.objects.filter(Q(estado=True) & self.de_su_delegacion(funcionario, 'pk')),
+            'funcionario_responsable': Funcionario.objects.filter(pk=funcionario.pk if funcionario else None),
+            'vecino': Vecino.objects.filter(Q(activo=True) & self.de_su_delegacion(funcionario, 'territorio__delegacion_id')),
+            'organizacion': Organizacion.objects.filter(Q(activa=True) & self.de_su_delegacion(funcionario)),
+        }
 
     def validate(self, attrs):
         attrs.pop('observacion_estado', None)
