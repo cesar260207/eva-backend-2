@@ -73,11 +73,16 @@ class CargarVolumenTests(BaseVolumen):
     def test_respeta_el_tope_diario_y_la_fecha_del_periodo(self):
         """CP-CAR-002 Sin CU (carga de datos, RN-015). Ningún funcionario supera el máximo de ingresos de un día."""
         self.cargar(funcionarios=1, actividades=40)
-        from django.db.models import Count
-        from django.db.models.functions import TruncDate
-        por_dia = (Actividad.objects.annotate(dia=TruncDate('fecha')).values('funcionario_autor', 'dia').annotate(total=Count('pk')))
-        self.assertLessEqual(max(fila['total'] for fila in por_dia), 7)
-        self.assertFalse(Actividad.objects.filter(fecha__date__gt=HOY).exists())
+        # El día se calcula en Python, en hora de Chile: TruncDate y __date exigen en MySQL las tablas de zonas
+        # horarias, y sin ellas devuelven NULL (todas las actividades caían en un solo «día»). El código de la
+        # aplicación ya evita esas funciones por el mismo motivo (auditoria.py, informes.py, models.py).
+        from collections import Counter
+        from datetime import datetime, time as hora, timedelta
+        from django.utils import timezone
+        por_dia = Counter((autor, timezone.localtime(fecha).date()) for autor, fecha in Actividad.objects.values_list('funcionario_autor', 'fecha'))
+        self.assertLessEqual(max(por_dia.values()), 7)
+        manana = timezone.make_aware(datetime.combine(HOY + timedelta(days=1), hora.min))
+        self.assertFalse(Actividad.objects.filter(fecha__gte=manana).exists())
 
     def test_las_cuentas_nuevas_no_tienen_clave_conocida_ni_se_imprime(self):
         """CP-CAR-003 Sin CU (seguridad de la carga, RNF-004). Contraseña aleatoria, no impresa; no toca cuentas que ya existían."""
@@ -110,6 +115,27 @@ class CargarVolumenTests(BaseVolumen):
         self.assertEqual(ItemMedible.objects.count(), items_antes)
         self.assertFalse(Actividad.objects.exists())
         self.assertTrue(Funcionario.objects.filter(pk=self.coordinador.funcionario.pk).exists())
+
+    def test_se_puede_cargar_de_nuevo_aunque_una_cuenta_tenga_auditoria(self):
+        """CP-CAR-011 Sin CU (carga de datos, RNF-002, RNF-008). Si una cuenta de carga quedó con auditoría, --borrar la desactiva y la renombra; la carga vuelve a funcionar y el evento sigue en la auditoría.
+
+        Regresión de DEF-26: la cuenta quedaba desactivada con el prefijo «carga.» y el comando repetía «Bórralos antes
+        con --borrar» aunque ya se hubieran borrado."""
+        from django.contrib.auth.models import User
+        from delegaciones_app.models import Auditoria
+        self.cargar()
+        usuario = User.objects.get(username='carga.pro.centro.1')
+        evento = Auditoria.registrar_evento(usuario, 'acceso_denegado', 'Prueba', 'carga')
+        call_command('cargar_volumen', borrar=True, confirmar_servidor=True, stdout=StringIO())
+        retirada = Funcionario.objects.get(pk=usuario.funcionario.pk)
+        self.assertFalse(retirada.estado)
+        self.assertFalse(retirada.usuario.is_active)
+        self.assertFalse(retirada.usuario.username.startswith('carga.'))
+        self.assertTrue(retirada.usuario.username.endswith('carga.pro.centro.1'))
+        self.assertEqual(Auditoria.objects.get(pk=evento.pk).funcionario_id, retirada.pk)
+        salida = self.cargar()
+        self.assertIn('Carga lista', salida)
+        self.assertTrue(User.objects.filter(username='carga.pro.centro.1', is_active=True).exists())
 
 
 class ConsultasYTiempoTests(BaseVolumen):

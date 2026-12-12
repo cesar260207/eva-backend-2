@@ -228,6 +228,28 @@ class ExportacionSeguraTests(TestCase):
         self.assertEqual((hoja['A4'].value, hoja['A4'].data_type), ('=1+1', 's'))
         self.assertEqual((hoja['B4'].value, hoja['A5'].value), (5, 'Normal'))
 
+    def test_el_excel_de_miles_de_filas_se_genera_rapido(self):
+        """CP-EVA-091 CU-21 Exportar informe (RF-030, RNF-002). 8.000 filas se exportan en pocos segundos y la última fórmula también queda como texto.
+
+        Regresión de DEF-25: consultar hoja.max_row por cada fila hacía la exportación cuadrática (23.000 filas tardaban
+        más de 100 s y superaban el tiempo límite de Gunicorn). El umbral es amplio a propósito: el código corregido
+        tarda alrededor de un segundo y el anterior, más de 10 s con esta cantidad."""
+        import time
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from .informes import respuesta_excel
+        columnas = ['Código', 'Delegación', 'Funcionario', 'Fecha', 'Estado', 'Lugar', 'Acción', 'N°']
+        filas = [[f'EVD-{numero}', 'Centro', 'Profesional', '01-12-2026', 'aprobada', 'Sector 4', 'Orientación', numero] for numero in range(8000)]
+        filas.append(['=1+1', 'Rural', 'Profesional', '01-12-2026', 'pendiente', 'Sector 1', 'Visita', 0])
+        inicio = time.perf_counter()
+        respuesta = respuesta_excel('volumen.xlsx', columnas, filas)
+        self.assertLess(time.perf_counter() - inicio, 5)
+        hoja = load_workbook(BytesIO(respuesta.content)).active
+        ultima = hoja.max_row
+        self.assertEqual(ultima, 3 + len(filas))
+        self.assertEqual((hoja.cell(ultima, 1).value, hoja.cell(ultima, 1).data_type), ('=1+1', 's'))
+        self.assertEqual(hoja['A4'].value, 'EVD-0')
+
     def test_la_exportacion_de_organizaciones_neutraliza_formulas(self):
         """CP-EVA-087 CU-21 Exportar informe (RF-030). Un nombre de organización con forma de fórmula sale como texto en el CSV."""
         usuario = crear_funcionario('admin-export', 'administrador')

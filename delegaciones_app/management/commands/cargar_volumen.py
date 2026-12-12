@@ -14,7 +14,8 @@ el cierre semanal evaluados como si se hubiera registrado el mismo día de su fe
 ese día, igual que pruebas_base.fijar_hoy). Las tareas se validan con full_clean y se insertan en bloque. Al final
 recalcula los indicadores con Indicador.recalcular, el mecanismo de siempre.
 
-Todo lo creado queda marcado para poder borrarlo con --borrar: usuarios «carga.*», cargos e ítems «(carga)».
+Todo lo creado queda marcado para poder borrarlo con --borrar: usuarios «carga.*», cargos e ítems «(carga)». Las cuentas
+con auditoría no se eliminan (RNF-008): se desactivan y se renombran «retirada.<id>.<usuario>», para poder volver a cargar.
 
 Seguridad:
 - Se niega a ejecutarse si DEBUG es False, salvo con --confirmar-servidor.
@@ -50,6 +51,8 @@ from delegaciones_app.permisos import asignar_perfil
 from delegaciones_app.tubo import item_tubo_para
 
 PREFIJO = 'carga.'
+# Prefijo de las cuentas de carga que no se pueden eliminar porque tienen auditoría (RNF-008).
+RETIRADA = 'retirada.'
 MARCA = '(carga)'
 CARGO_PROFESIONAL = f'Profesional territorial {MARCA}'
 CARGO_DELEGADO = f'Delegado territorial {MARCA}'
@@ -266,9 +269,18 @@ class Command(BaseCommand):
         FuncionarioRol.objects.filter(funcionario__in=borrables).delete()
         borrables.delete()
         User.objects.filter(pk__in=usuarios).delete()
-        desactivadas = Funcionario.objects.filter(pk__in=con_auditoria)
-        conteos['cuentas_desactivadas'] = desactivadas.update(estado=False)
-        User.objects.filter(funcionario__in=desactivadas).update(is_active=False)
+        # Además se renombran (retirada.<id>.<usuario>): así dejan de tener el prefijo de la carga y el comando puede
+        # volver a ejecutarse. La auditoría sigue apuntando al mismo funcionario, porque se relaciona por id.
+        desactivadas = list(Funcionario.objects.filter(pk__in=con_auditoria).select_related('usuario'))
+        for funcionario in desactivadas:
+            usuario = funcionario.usuario
+            usuario.username = f'{RETIRADA}{funcionario.pk}.{usuario.username}'[:150]
+            usuario.is_active = False
+            usuario.save(update_fields=['username', 'is_active'])
+            funcionario.identificador_institucional = f'{RETIRADA}{funcionario.pk}.{funcionario.identificador_institucional}'[:255]
+            funcionario.estado = False
+            funcionario.save(update_fields=['identificador_institucional', 'estado'])
+        conteos['cuentas_desactivadas'] = len(desactivadas)
         Cargo.objects.filter(nombre__in=(CARGO_PROFESIONAL, CARGO_DELEGADO), funcionarios__isnull=True).delete()
         if default_storage.exists(ARCHIVO_EVIDENCIA) and not Evidencia.objects.filter(archivo_vinculo=ARCHIVO_EVIDENCIA).exists():
             default_storage.delete(ARCHIVO_EVIDENCIA)
