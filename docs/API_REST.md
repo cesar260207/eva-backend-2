@@ -6,7 +6,7 @@ modelos, reglas, permisos por perfil y auditoría.
 
 - Código: carpeta `api/` (un archivo por integrante) y la configuración al final de `gestion_laserena/settings.py`.
 - Pruebas: `python manage.py test api` (50 pruebas).
-- Swagger: `http://<IP>/api/docs/` · Esquema OpenAPI: `http://<IP>/api/schema/` · ReDoc: `http://<IP>/api/redoc/`.
+- Swagger: `https://sgr.moe.technology/api/docs/` · Esquema OpenAPI: `https://sgr.moe.technology/api/schema/` · ReDoc: `https://sgr.moe.technology/api/redoc/`.
 
 ## 1. División del trabajo
 
@@ -55,7 +55,8 @@ cómo lo usa su parte.
 
 ### Desde Swagger
 
-1. Abrir `http://<IP>/api/docs/`.
+1. Abrir `https://sgr.moe.technology/api/docs/`. Si no hay sesión iniciada, la página lleva primero al inicio de sesión
+   de la web: Swagger no se muestra a visitantes anónimos.
 2. Ir a `POST /api/token/`, botón **Try it out**, escribir usuario y contraseña y **Execute**. La respuesta trae
    `access` y `refresh`.
 3. Copiar el valor de `access` (sin comillas), botón **Authorize** (arriba a la derecha), pegarlo y **Authorize**.
@@ -65,11 +66,11 @@ cómo lo usa su parte.
 ### Desde la terminal (curl)
 
 ```bash
-curl -X POST http://<IP>/api/token/ -H "Content-Type: application/json" -d '{"username": "<usuario>", "password": "<clave>"}'
+curl -X POST https://sgr.moe.technology/api/token/ -H "Content-Type: application/json" -d '{"username": "<usuario>", "password": "<clave>"}'
 ```
 
 ```bash
-curl http://<IP>/api/v1/actividades/ -H "Authorization: Bearer <access>"
+curl https://sgr.moe.technology/api/v1/actividades/ -H "Authorization: Bearer <access>"
 ```
 
 ### Parámetros de los listados
@@ -159,11 +160,12 @@ pauta. Estas son sus recomendaciones y dónde quedaron:
 | Solo JSON (sin la interfaz navegable de DRF en producción) | `DEFAULT_RENDERER_CLASSES` |
 | Auditar altas, cambios, eliminaciones y emisión de tokens | `RecursoBase._auditar`, `Auditoria.registrar_evento` |
 | Servir Swagger desde el propio servidor, sin CDN externo | `drf-spectacular-sidecar` |
-| Usar HTTPS en producción: con HTTP el token viaja sin cifrar | `https://sgr.moe.technology` (Cloudflare con certificado de origen en Nginx). La app Android usa solo esa dirección |
+| Usar HTTPS en producción: con HTTP el token viaja sin cifrar | `https://sgr.moe.technology`: Cloudflare en modo Full (strict) con certificado de origen en Nginx, «Always Use HTTPS», puerto 80 cerrado en el grupo de seguridad y cookies `Secure` (sección 7) |
 | Un token robado deja de servir al cambiar la contraseña o desactivar la cuenta | `CHECK_REVOKE_TOKEN`, `CHECK_USER_IS_ACTIVE`, `api/jwt.py` (`AutenticacionJWT`) |
 | La renovación del token revisa de nuevo la cuenta (eliminada, inactiva, contraseña cambiada) | `RenovacionSeguraSerializer` |
 | Las reglas de negocio de la web valen igual en la API (confirmar «Realizada», plazo con motivo, ítem del Tubo) | `TareaSerializer.validate`, acciones `confirmar` y `plazo` |
-| Ocultar Swagger en producción si no se necesita | `API_DOCS_PUBLICAS=False` en el `.env` |
+| Swagger, ReDoc y el esquema solo con sesión iniciada (un anónimo no ve las rutas); `API_DOCS=False` los oculta | `api/urls.py` |
+| Un perfil local no lista funcionarios de otras delegaciones | `FuncionarioViewSet.get_queryset` |
 
 ## 7. Despliegue en AWS EC2
 
@@ -207,6 +209,17 @@ Comprobar desde el mismo servidor (debe responder 401, porque falta el token):
 ```bash
 curl -i http://127.0.0.1/api/v1/catalogo/
 ```
+
+### Solo HTTPS
+
+1. Cloudflare, **SSL/TLS → Overview**: modo **Full (strict)**. Así Cloudflare se conecta al servidor por el puerto 443
+   con el certificado de origen.
+2. Cloudflare, **SSL/TLS → Edge Certificates**: activar **Always Use HTTPS** (quien entre por `http://` es
+   redirigido a `https://`).
+3. AWS, grupo de seguridad de la instancia: borrar la regla de entrada del puerto 80. Quedan el 443 y el 22. Así nadie
+   entra por HTTP directo a la IP.
+4. `.env`: `COOKIES_SEGURAS=True` y `CSRF_TRUSTED_ORIGINS=https://sgr.moe.technology`. Con Nginx enviando
+   `X-Forwarded-Proto $scheme`, también `PROXY_HTTPS=True` y `SECURE_HSTS_SECONDS=31536000`.
 
 ### IP real de los clientes (Nginx detrás de Cloudflare)
 

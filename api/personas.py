@@ -12,6 +12,7 @@ Endpoints:
 """
 from django.contrib.auth.models import Group
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import serializers, status
@@ -20,7 +21,7 @@ from rest_framework.response import Response
 
 from delegaciones_app.forms import FuncionarioForm
 from delegaciones_app.models import Auditoria, Ausencia, Funcionario, Periodo
-from delegaciones_app.permisos import PERFILES, funcionario_de
+from delegaciones_app.permisos import PERFILES, funcionario_de, puede_ver_todo
 
 from .base import AlcancePorDelegacionMixin, RecursoBase, ValidacionDelModeloMixin
 
@@ -96,7 +97,9 @@ class FuncionarioPublicoSerializer(FuncionarioSerializer):
 
 
 @extend_schema_view(
-    list=extend_schema(tags=[TAG], summary='Listar funcionarios', description='El Administrador ve la cuenta completa; los demás, solo nombre, cargo y delegación.'),
+    list=extend_schema(tags=[TAG], summary='Listar funcionarios',
+                       description='Administración y coordinación ven a todos; Delegado y Profesional, solo a los funcionarios activos de su delegación. '
+                                   'El Administrador ve la cuenta completa; los demás, solo nombre, cargo y delegación.'),
     retrieve=extend_schema(tags=[TAG], summary='Ver un funcionario'),
     create=extend_schema(tags=[TAG], summary='Crear un funcionario con su cuenta',
                          description='Crea la cuenta con una contraseña temporal que se muestra una sola vez y que debe cambiarse en el primer ingreso.',
@@ -114,6 +117,20 @@ class FuncionarioViewSet(RecursoBase):
     entidad = 'Funcionario'
     search_fields = ['nombre', 'identificador_institucional', 'cargo__nombre', 'delegacion__nombre']
     ordering_fields = ['nombre']
+
+    def get_queryset(self):
+        # Igual que el filtro «Funcionario» del Tubo en la web: Delegado y Profesional ven a los funcionarios activos
+        # de su delegación (y a sí mismos); administración y coordinación ven a todos.
+        queryset = super().get_queryset()
+        if not self.request.user.is_authenticated or puede_ver_todo(self.request.user):
+            return queryset
+        propio = funcionario_de(self.request.user)
+        if propio is None:
+            return queryset.none()
+        visibles = Q(pk=propio.pk)
+        if propio.delegacion_id:
+            visibles |= Q(delegacion_id=propio.delegacion_id, estado=True)
+        return queryset.filter(visibles)
 
     @staticmethod
     def _estado(funcionario):
