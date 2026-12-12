@@ -439,6 +439,105 @@ class SeguridadAppMovilTests(BaseAPI):
             self.assertEqual(self.como(self.profesional).get('/api/v1/yo/').status_code, 200)
 
 
+class AlcanceDelPerfilLocalTests(BaseAPI):
+    """Un Profesional no mueve registros a otra delegación ni vincula datos ajenos (las listas de la web, en la API)."""
+
+    def setUp(self):
+        super().setUp()
+        self.territorio_rural = Territorio.objects.create(nombre='Sector Rural', delegacion=self.rural)
+        self.vecino_rural = Vecino.objects.create(rut=rut(22222222), nombres='Beatriz', apellidos='Secreta', territorio=self.territorio_rural)
+        self.org_rural = Organizacion.objects.create(nombre='Club Rural', delegacion=self.rural)
+        self.otro = crear_funcionario('otro-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+
+    def _datos(self, **cambios):
+        datos = {'solicitante': 'Vecina', 'origen': 'externo', 'territorio': 'Centro', 'descripcion': 'Poda',
+                 'fecha_comprometida': str(timezone.localdate() + timedelta(days=10))}
+        datos.update(cambios)
+        return datos
+
+    def test_profesional_no_mueve_su_tarea_a_otra_delegacion(self):
+        tarea = self.nuevo_compromiso()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/tareas/{tarea.pk}/', {'delegacion': self.rural.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        tarea.refresh_from_db()
+        self.assertEqual(tarea.delegacion, self.centro)
+
+    def test_profesional_no_cambia_el_responsable_de_la_tarea(self):
+        tarea = self.nuevo_compromiso()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/tareas/{tarea.pk}/', {'funcionario_responsable': self.otro.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        tarea.refresh_from_db()
+        self.assertEqual(tarea.funcionario_responsable, self.autor)
+
+    def test_profesional_reenvia_los_valores_actuales_sin_error(self):
+        tarea = self.nuevo_compromiso()
+        datos = {'delegacion': self.centro.pk, 'funcionario_responsable': self.autor.pk, 'descripcion': 'Poda corregida'}
+        self.assertEqual(self.como(self.profesional).patch(f'/api/v1/tareas/{tarea.pk}/', datos, format='json').status_code, 200)
+
+    def test_profesional_no_vincula_un_vecino_de_otra_delegacion_ni_ve_su_nombre(self):
+        api = self.como(self.profesional)
+        creada = api.post('/api/v1/tareas/', self._datos(vecino=self.vecino_rural.pk), format='json')
+        self.assertEqual(creada.status_code, 400, creada.content)
+        self.assertNotIn('Secreta', creada.content.decode())
+        tarea = self.nuevo_compromiso()
+        editada = api.patch(f'/api/v1/tareas/{tarea.pk}/', {'vecino': self.vecino_rural.pk}, format='json')
+        self.assertEqual(editada.status_code, 400, editada.content)
+        self.assertNotIn('Secreta', editada.content.decode())
+        # El mismo mensaje que un id que no existe: no revela si el vecino existe en otra delegación.
+        inexistente = api.patch(f'/api/v1/tareas/{tarea.pk}/', {'vecino': 999999}, format='json')
+        self.assertEqual(editada.json()['errores']['vecino'][0].replace(str(self.vecino_rural.pk), 'ID'), inexistente.json()['errores']['vecino'][0].replace('999999', 'ID'))
+
+    def test_profesional_no_vincula_una_organizacion_de_otra_delegacion(self):
+        respuesta = self.como(self.profesional).post('/api/v1/tareas/', self._datos(organizacion=self.org_rural.pk), format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
+    def test_profesional_no_mueve_su_actividad_a_otra_delegacion(self):
+        actividad = self.nueva_actividad()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/actividades/{actividad.pk}/', {'delegacion': self.rural.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        actividad.refresh_from_db()
+        self.assertEqual(actividad.delegacion, self.centro)
+
+    def test_profesional_no_usa_un_item_de_otro_cargo(self):
+        otro_cargo = type(self.cargo).objects.create(nombre='Otro cargo')
+        otro_cargo_item = ItemMedible.objects.create(cargo=otro_cargo, periodo=self.periodo, nombre='Ítem ajeno', ponderacion=0)
+        actividad = self.nueva_actividad()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/actividades/{actividad.pk}/', {'item': otro_cargo_item.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
+    def test_coordinacion_si_reasigna_la_tarea_a_otra_delegacion(self):
+        tarea = self.nuevo_compromiso()
+        delegado_rural = crear_funcionario('delegado-rural-api', 'delegado', cargo=self.cargo, delegacion=self.rural).funcionario
+        datos = {'delegacion': self.rural.pk, 'funcionario_responsable': delegado_rural.pk}
+        respuesta = self.como(self.coordinador).patch(f'/api/v1/tareas/{tarea.pk}/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+
+
+class LimiteDeSolicitudesTests(BaseAPI):
+    """El límite de /api/token/ (10 por minuto) no se salta inventando la cabecera X-Forwarded-For."""
+
+    def _intento(self, **cabeceras):
+        return APIClient().post('/api/token/', {'username': 'nadie', 'password': 'x'}, format='json', **cabeceras)
+
+    def test_x_forwarded_for_inventado_no_salta_el_limite(self):
+        for numero in range(10):
+            self.assertNotEqual(self._intento(HTTP_X_FORWARDED_FOR=f'10.0.0.{numero}').status_code, 429)
+        self.assertEqual(self._intento(HTTP_X_FORWARDED_FOR='10.0.0.250').status_code, 429)
+
+    @override_settings(LOGIN_IP_HEADER='HTTP_X_REAL_IP')
+    def test_con_proxy_cuenta_por_la_ip_que_entrega_nginx(self):
+        for _ in range(10):
+            self._intento(HTTP_X_REAL_IP='203.0.113.9')
+        self.assertEqual(self._intento(HTTP_X_REAL_IP='203.0.113.9').status_code, 429)
+        self.assertNotEqual(self._intento(HTTP_X_REAL_IP='198.51.100.20').status_code, 429)   # otro cliente sigue entrando
+
+    @override_settings(LOGIN_IP_HEADER='HTTP_X_FORWARDED_FOR')
+    def test_con_x_forwarded_for_vale_la_ip_que_agrega_nginx(self):
+        for numero in range(10):
+            self._intento(HTTP_X_FORWARDED_FOR=f'10.0.0.{numero}, 203.0.113.9')
+        self.assertEqual(self._intento(HTTP_X_FORWARDED_FOR='10.9.9.9, 203.0.113.9').status_code, 429)
+
+
 # ===================================================================================== Integrante 3
 class Integrante3TerritorioTests(BaseAPI):
 

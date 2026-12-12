@@ -268,7 +268,8 @@ REST_FRAMEWORK = {
     'SEARCH_PARAM': 'buscar',
     'ORDERING_PARAM': 'orden',
     # Límite de peticiones: frena la fuerza bruta contra /api/token/ y el abuso de la API.
-    'DEFAULT_THROTTLE_CLASSES': ('rest_framework.throttling.AnonRateThrottle', 'rest_framework.throttling.UserRateThrottle'),
+    # Cuentan por la IP de cuentas._ip (LOGIN_IP_HEADER o REMOTE_ADDR), no por X-Forwarded-For, que el cliente puede inventar.
+    'DEFAULT_THROTTLE_CLASSES': ('api.limites.LimiteAnonimo', 'api.limites.LimiteUsuario'),
     'DEFAULT_THROTTLE_RATES': {
         'anon': env('API_LIMITE_ANONIMO', default='30/min'),
         'user': env('API_LIMITE_USUARIO', default='300/min'),

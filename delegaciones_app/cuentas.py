@@ -96,8 +96,9 @@ def _ip(request):
         return ''
     cabecera = getattr(settings, 'LOGIN_IP_HEADER', '')
     if cabecera and request.META.get(cabecera):
-        # X-Real-IP trae una sola IP; si fuera una lista (X-Forwarded-For), la primera es la del cliente.
-        return request.META[cabecera].split(',')[0].strip()[:45]
+        # X-Real-IP trae una sola IP. Si fuera una lista (X-Forwarded-For), se toma la última: la agrega nuestro Nginx.
+        # Las primeras las puede escribir el cliente, así que no sirven para contar intentos ni solicitudes.
+        return request.META[cabecera].split(',')[-1].strip()[:45]
     return request.META.get('REMOTE_ADDR', '')
 
 

@@ -147,7 +147,8 @@ pauta. Estas son sus recomendaciones y dónde quedaron:
 | No poner datos personales dentro del token (solo id y perfil) | `TokenConBloqueoSerializer.get_token` |
 | Reutilizar el bloqueo por intentos fallidos de la web en `/api/token/` | `TokenConBloqueoSerializer.validate` |
 | Negar el token a cuentas con contraseña temporal | `TokenConBloqueoSerializer.validate` |
-| Limitar las solicitudes (10/min a los tokens, 30/min anónimas, 300/min por usuario) | `DEFAULT_THROTTLE_RATES` |
+| Limitar las solicitudes (10/min a los tokens, 30/min anónimas, 300/min por usuario), contadas por la IP real y no por X-Forwarded-For, que el cliente puede inventar | `DEFAULT_THROTTLE_RATES`, `api/limites.py`, `LOGIN_IP_HEADER` |
+| Un perfil local elige solo registros de su delegación (delegación, responsable, vecino, organización, ítem de su cargo), igual que las listas de la web | `OpcionesSegunPerfilMixin` en `api/base.py` |
 | Autenticar solo con JWT (sin sesión), así la API no depende de cookies ni CSRF | `DEFAULT_AUTHENTICATION_CLASSES` |
 | Exigir autenticación por omisión y permisos por perfil en cada recurso | `DEFAULT_PERMISSION_CLASSES`, `PermisosDelPerfil` |
 | Evitar BOLA (acceso a objetos ajenos): filtrar cada consulta por delegación | `AlcancePorDelegacionMixin`, `_actividades_autorizadas`, `_compromisos_autorizados` |
@@ -206,6 +207,20 @@ Comprobar desde el mismo servidor (debe responder 401, porque falta el token):
 ```bash
 curl -i http://127.0.0.1/api/v1/catalogo/
 ```
+
+### IP real de los clientes (Nginx detrás de Cloudflare)
+
+Los límites de solicitudes y el bloqueo por intentos cuentan por IP. Detrás de Cloudflare, Nginx ve la IP de
+Cloudflare y no la del cliente, y la cabecera X-Forwarded-For la puede inventar cualquiera. Por eso:
+
+1. Nginx toma la IP real de `CF-Connecting-IP`, pero solo cuando la solicitud viene de una IP de Cloudflare
+   (`set_real_ip_from` con las IP publicadas en cloudflare.com/ips y `real_ip_header CF-Connecting-IP`).
+2. Nginx la entrega a Gunicorn en `X-Real-IP` (`proxy_set_header X-Real-IP $remote_addr;`), sobrescribiendo lo que
+   mande el cliente.
+3. El `.env` dice `LOGIN_IP_HEADER=HTTP_X_REAL_IP`.
+
+Sin el paso 3, Django cuenta por `REMOTE_ADDR`, que detrás de Nginx es la misma para todos: los límites serían
+compartidos por todos los usuarios.
 
 Notas:
 
