@@ -9,15 +9,16 @@ Endpoints:
     /api/v1/items/           GET, POST         /api/v1/items/{id}/          GET, PUT, PATCH, DELETE
     /api/v1/actividades/     GET, POST         /api/v1/actividades/{id}/    GET, PUT, PATCH, DELETE
 """
+from django.db.models import Q
 from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
-from delegaciones_app.models import Actividad, Catalogo, ItemMedible
+from delegaciones_app.models import Actividad, Catalogo, Delegacion, ItemMedible, Organizacion
 from delegaciones_app.permisos import funcionario_de, puede_ver_todo
 from delegaciones_app.views import MENSAJE_SOLO_AUTOR, _actividades_autorizadas, _bloqueo_actividad
 
-from .base import RecursoBase, ValidacionDelModeloMixin
+from .base import OpcionesSegunPerfilMixin, RecursoBase, ValidacionDelModeloMixin
 
 TAG = 'Actividades'
 
@@ -87,7 +88,7 @@ class ItemMedibleViewSet(RecursoBase):
 
 
 # ---------------------------------------------------------------- Transacción: Registro de actividades
-class ActividadSerializer(ValidacionDelModeloMixin, serializers.ModelSerializer):
+class ActividadSerializer(OpcionesSegunPerfilMixin, ValidacionDelModeloMixin, serializers.ModelSerializer):
     autor = serializers.CharField(source='funcionario_autor.nombre', read_only=True)
     delegacion_nombre = serializers.CharField(source='delegacion.nombre', read_only=True)
     item_nombre = serializers.CharField(source='item.nombre', read_only=True)
@@ -102,6 +103,21 @@ class ActividadSerializer(ValidacionDelModeloMixin, serializers.ModelSerializer)
                   'organizacion', 'tipo_accion', 'estado', 'cuenta_puntaje', 'motivo_sin_puntaje', 'creada', 'actualizada']
         read_only_fields = ['codigo_verificador', 'estado', 'cuenta_puntaje', 'motivo_sin_puntaje', 'creada', 'actualizada']
         extra_kwargs = {'delegacion': {'required': False}}
+
+    def opciones(self, funcionario, ve_todo):
+        # Las mismas listas que ActividadForm en la web: el perfil local registra en su delegación, con ítems de su
+        # cargo en períodos abiertos y organizaciones de su delegación.
+        if ve_todo:
+            return {
+                'delegacion': Delegacion.objects.filter(estado=True),
+                'item': ItemMedible.objects.filter(periodo__estado='abierto'),
+                'organizacion': Organizacion.objects.filter(activa=True),
+            }
+        return {
+            'delegacion': Delegacion.objects.filter(Q(estado=True) & self.de_su_delegacion(funcionario, 'pk')),
+            'item': ItemMedible.objects.filter(periodo__estado='abierto', cargo_id=getattr(funcionario, 'cargo_id', None)),
+            'organizacion': Organizacion.objects.filter(Q(activa=True) & self.de_su_delegacion(funcionario)),
+        }
 
     def validate_catalogo(self, catalogo):
         if catalogo and not catalogo.activo:

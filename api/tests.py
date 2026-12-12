@@ -106,11 +106,24 @@ class AutenticacionJWTTests(BaseAPI):
         self.assertEqual(respuesta.status_code, 404)
         self.assertIn('detalle', respuesta.json())
 
-    def test_swagger_y_esquema_disponibles(self):
+    def test_swagger_y_esquema_disponibles_con_sesion(self):
+        self.cliente.force_login(self.profesional)              # sesión de la web
         self.assertEqual(self.cliente.get('/api/docs/').status_code, 200)
         esquema = self.cliente.get('/api/schema/')
         self.assertEqual(esquema.status_code, 200)
         self.assertIn(b'bearer', esquema.content.lower())
+
+    def test_swagger_y_esquema_ocultos_sin_sesion(self):
+        docs = self.cliente.get('/api/docs/')
+        self.assertEqual(docs.status_code, 302)                 # lleva a iniciar sesión en la web
+        self.assertIn('/api/docs/', docs['Location'])
+        self.assertEqual(self.cliente.get('/api/redoc/').status_code, 302)
+        esquema = self.cliente.get('/api/schema/')
+        self.assertIn(esquema.status_code, (401, 403))
+        self.assertNotIn(b'/api/v1/', esquema.content)
+
+    def test_esquema_con_token_jwt(self):
+        self.assertEqual(self.como(self.profesional).get('/api/schema/').status_code, 200)
 
 
 # ===================================================================================== Integrante 1
@@ -432,11 +445,142 @@ class SeguridadAppMovilTests(BaseAPI):
             importlib.reload(gestion_laserena.urls)
             clear_url_caches()
         self.addCleanup(recargar)
-        with override_settings(API_DOCS_PUBLICAS=False):
+        with override_settings(API_DOCS=False):
             recargar()
+            self.cliente.force_login(self.admin)
             self.assertEqual(self.cliente.get('/api/docs/').status_code, 404)
             self.assertEqual(self.cliente.get('/api/schema/').status_code, 404)
             self.assertEqual(self.como(self.profesional).get('/api/v1/yo/').status_code, 200)
+
+
+class AlcanceDelPerfilLocalTests(BaseAPI):
+    """Un Profesional no mueve registros a otra delegación ni vincula datos ajenos (las listas de la web, en la API)."""
+
+    def setUp(self):
+        super().setUp()
+        self.territorio_rural = Territorio.objects.create(nombre='Sector Rural', delegacion=self.rural)
+        self.vecino_rural = Vecino.objects.create(rut=rut(22222222), nombres='Beatriz', apellidos='Secreta', territorio=self.territorio_rural)
+        self.org_rural = Organizacion.objects.create(nombre='Club Rural', delegacion=self.rural)
+        self.otro = crear_funcionario('otro-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+
+    def _datos(self, **cambios):
+        datos = {'solicitante': 'Vecina', 'origen': 'externo', 'territorio': 'Centro', 'descripcion': 'Poda',
+                 'fecha_comprometida': str(timezone.localdate() + timedelta(days=10))}
+        datos.update(cambios)
+        return datos
+
+    def test_profesional_no_mueve_su_tarea_a_otra_delegacion(self):
+        tarea = self.nuevo_compromiso()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/tareas/{tarea.pk}/', {'delegacion': self.rural.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        tarea.refresh_from_db()
+        self.assertEqual(tarea.delegacion, self.centro)
+
+    def test_profesional_no_cambia_el_responsable_de_la_tarea(self):
+        tarea = self.nuevo_compromiso()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/tareas/{tarea.pk}/', {'funcionario_responsable': self.otro.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        tarea.refresh_from_db()
+        self.assertEqual(tarea.funcionario_responsable, self.autor)
+
+    def test_profesional_reenvia_los_valores_actuales_sin_error(self):
+        tarea = self.nuevo_compromiso()
+        datos = {'delegacion': self.centro.pk, 'funcionario_responsable': self.autor.pk, 'descripcion': 'Poda corregida'}
+        self.assertEqual(self.como(self.profesional).patch(f'/api/v1/tareas/{tarea.pk}/', datos, format='json').status_code, 200)
+
+    def test_profesional_no_vincula_un_vecino_de_otra_delegacion_ni_ve_su_nombre(self):
+        api = self.como(self.profesional)
+        creada = api.post('/api/v1/tareas/', self._datos(vecino=self.vecino_rural.pk), format='json')
+        self.assertEqual(creada.status_code, 400, creada.content)
+        self.assertNotIn('Secreta', creada.content.decode())
+        tarea = self.nuevo_compromiso()
+        editada = api.patch(f'/api/v1/tareas/{tarea.pk}/', {'vecino': self.vecino_rural.pk}, format='json')
+        self.assertEqual(editada.status_code, 400, editada.content)
+        self.assertNotIn('Secreta', editada.content.decode())
+        # El mismo mensaje que un id que no existe: no revela si el vecino existe en otra delegación.
+        inexistente = api.patch(f'/api/v1/tareas/{tarea.pk}/', {'vecino': 999999}, format='json')
+        self.assertEqual(editada.json()['errores']['vecino'][0].replace(str(self.vecino_rural.pk), 'ID'), inexistente.json()['errores']['vecino'][0].replace('999999', 'ID'))
+
+    def test_profesional_no_vincula_una_organizacion_de_otra_delegacion(self):
+        respuesta = self.como(self.profesional).post('/api/v1/tareas/', self._datos(organizacion=self.org_rural.pk), format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
+    def test_profesional_no_mueve_su_actividad_a_otra_delegacion(self):
+        actividad = self.nueva_actividad()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/actividades/{actividad.pk}/', {'delegacion': self.rural.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        actividad.refresh_from_db()
+        self.assertEqual(actividad.delegacion, self.centro)
+
+    def test_profesional_no_usa_un_item_de_otro_cargo(self):
+        otro_cargo = type(self.cargo).objects.create(nombre='Otro cargo')
+        otro_cargo_item = ItemMedible.objects.create(cargo=otro_cargo, periodo=self.periodo, nombre='Ítem ajeno', ponderacion=0)
+        actividad = self.nueva_actividad()
+        respuesta = self.como(self.profesional).patch(f'/api/v1/actividades/{actividad.pk}/', {'item': otro_cargo_item.pk}, format='json')
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
+    def test_coordinacion_si_reasigna_la_tarea_a_otra_delegacion(self):
+        tarea = self.nuevo_compromiso()
+        delegado_rural = crear_funcionario('delegado-rural-api', 'delegado', cargo=self.cargo, delegacion=self.rural).funcionario
+        datos = {'delegacion': self.rural.pk, 'funcionario_responsable': delegado_rural.pk}
+        respuesta = self.como(self.coordinador).patch(f'/api/v1/tareas/{tarea.pk}/', datos, format='json')
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+
+
+class LimiteDeSolicitudesTests(BaseAPI):
+    """El límite de /api/token/ (10 por minuto) no se salta inventando la cabecera X-Forwarded-For."""
+
+    def _intento(self, **cabeceras):
+        return APIClient().post('/api/token/', {'username': 'nadie', 'password': 'x'}, format='json', **cabeceras)
+
+    def test_x_forwarded_for_inventado_no_salta_el_limite(self):
+        for numero in range(10):
+            self.assertNotEqual(self._intento(HTTP_X_FORWARDED_FOR=f'10.0.0.{numero}').status_code, 429)
+        self.assertEqual(self._intento(HTTP_X_FORWARDED_FOR='10.0.0.250').status_code, 429)
+
+    @override_settings(LOGIN_IP_HEADER='HTTP_X_REAL_IP')
+    def test_con_proxy_cuenta_por_la_ip_que_entrega_nginx(self):
+        for _ in range(10):
+            self._intento(HTTP_X_REAL_IP='203.0.113.9')
+        self.assertEqual(self._intento(HTTP_X_REAL_IP='203.0.113.9').status_code, 429)
+        self.assertNotEqual(self._intento(HTTP_X_REAL_IP='198.51.100.20').status_code, 429)   # otro cliente sigue entrando
+
+    @override_settings(LOGIN_IP_HEADER='HTTP_X_FORWARDED_FOR')
+    def test_con_x_forwarded_for_vale_la_ip_que_agrega_nginx(self):
+        for numero in range(10):
+            self._intento(HTTP_X_FORWARDED_FOR=f'10.0.0.{numero}, 203.0.113.9')
+        self.assertEqual(self._intento(HTTP_X_FORWARDED_FOR='10.9.9.9, 203.0.113.9').status_code, 429)
+
+
+class FuncionariosPorDelegacionTests(BaseAPI):
+    """Un perfil local ve solo a los funcionarios activos de su delegación, como en el filtro del Tubo de la web."""
+
+    def setUp(self):
+        super().setUp()
+        self.de_rural = crear_funcionario('rural-api', 'funcionario', cargo=self.cargo, delegacion=self.rural).funcionario
+        self.inactivo = crear_funcionario('inactivo-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+        Funcionario.objects.filter(pk=self.inactivo.pk).update(estado=False)
+
+    def _ids(self, usuario):
+        respuesta = self.como(usuario).get('/api/v1/funcionarios/')
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        datos = respuesta.json()
+        return {f['id'] for f in (datos['results'] if isinstance(datos, dict) else datos)}
+
+    def test_profesional_ve_solo_su_delegacion(self):
+        ids = self._ids(self.profesional)
+        self.assertIn(self.autor.pk, ids)
+        self.assertIn(self.verificador.pk, ids)                 # su delegado
+        self.assertNotIn(self.de_rural.pk, ids)
+        self.assertNotIn(self.inactivo.pk, ids)
+        self.assertEqual(self.como(self.profesional).get(f'/api/v1/funcionarios/{self.de_rural.pk}/').status_code, 404)
+
+    def test_delegado_ve_solo_su_delegacion(self):
+        self.assertNotIn(self.de_rural.pk, self._ids(self.delegado))
+
+    def test_coordinacion_ve_a_todos(self):
+        ids = self._ids(self.coordinador)
+        self.assertTrue({self.de_rural.pk, self.inactivo.pk, self.autor.pk} <= ids)
 
 
 # ===================================================================================== Integrante 3

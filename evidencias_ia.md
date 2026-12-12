@@ -213,7 +213,7 @@ Herramienta usada: **Claude Code** (asistente de IA dentro de VS Code), trabajan
 
 - Propuso la división en cuatro partes (dos mantenedores y una transacción de la Evaluación 3 por integrante) y la implementó en la carpeta `api/`, un archivo por integrante.
 - Configuró Django REST Framework, SimpleJWT (con lista negra) y drf-spectacular con Swagger servido localmente.
-- Revisó la API contra el OWASP API Security Top 10 y propuso las medidas de la sección 6 de `docs/API_REST.md`: tokens cortos con rotación, bloqueo por intentos, límites de solicitudes, serializers por perfil, alcance por delegación, errores sin trazas, auditoría y HTTPS como pendiente.
+- Revisó la API contra el OWASP API Security Top 10 y propuso las medidas de la sección 6 de `docs/API_REST.md`: tokens cortos con rotación, bloqueo por intentos, límites de solicitudes, serializers por perfil, alcance por delegación, errores sin trazas, auditoría y HTTPS como pendiente (después aplicado con Cloudflare y `sgr.moe.technology`).
 - Escribió 50 pruebas (`api/tests.py`) y la guía `docs/API_REST.md` con el despliegue en EC2 y la demostración.
 
 **Errores que encontró la IA al revisar:** al instalar DRF, su traducción al español cambiaba mensajes de toda la web («Este campo es obligatorio.» pasaba a «Este campo es requerido.»), lo detectó una prueba existente y se corrigió con `LOCALE_PATHS`; Swagger cargaba sus archivos desde un CDN externo y se cambió a `drf-spectacular-sidecar`.
