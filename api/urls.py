@@ -1,12 +1,16 @@
 """Rutas de la API RESTful (versión 1), de los tokens JWT y de la documentación Swagger/OpenAPI."""
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.routers import DefaultRouter
 
 from .actividades import ActividadViewSet, CatalogoViewSet, ItemMedibleViewSet
 from .autenticacion import ObtenerToken, RenovarToken, RevocarToken, VerificarToken
 from .cuenta import MiCuenta
+from .jwt import AutenticacionJWT
 from .personas import AusenciaViewSet, FuncionarioViewSet, PeriodoViewSet
 from .territorio import DelegacionViewSet, HitoViewSet, TerritorioViewSet
 from .tubo import OrganizacionViewSet, TareaViewSet, VecinoViewSet
@@ -39,11 +43,12 @@ urlpatterns = [
     path('v1/', include(router.urls)),
 ]
 
-# La documentación interactiva describe todos los endpoints. En producción se puede ocultar con API_DOCS_PUBLICAS=False
-# en el .env (responde 404): la app móvil no la necesita y así se reduce la información expuesta.
-if settings.API_DOCS_PUBLICAS:
+# La documentación (Swagger, ReDoc y el esquema OpenAPI) exige una sesión: la página pide iniciar sesión en la web
+# (o un token JWT, para el esquema). Un visitante anónimo no ve las rutas. API_DOCS=False la oculta del todo (404).
+if settings.API_DOCS:
+    acceso = {'authentication_classes': [SessionAuthentication, AutenticacionJWT], 'permission_classes': [IsAuthenticated]}
     urlpatterns += [
-        path('schema/', SpectacularAPIView.as_view(), name='api_schema'),
-        path('docs/', SpectacularSwaggerView.as_view(url_name='api_schema'), name='api_docs'),
-        path('redoc/', SpectacularRedocView.as_view(url_name='api_schema'), name='api_redoc'),
+        path('schema/', SpectacularAPIView.as_view(**acceso), name='api_schema'),
+        path('docs/', login_required(SpectacularSwaggerView.as_view(url_name='api_schema', **acceso)), name='api_docs'),
+        path('redoc/', login_required(SpectacularRedocView.as_view(url_name='api_schema', **acceso)), name='api_redoc'),
     ]

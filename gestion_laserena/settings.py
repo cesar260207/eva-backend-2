@@ -82,6 +82,12 @@ X_FRAME_OPTIONS = 'DENY'
 # Con HTTPS (producción) se activan desde el .env: cookies solo por HTTPS, redirección y HSTS.
 SESSION_COOKIE_SECURE = env.bool('COOKIES_SEGURAS', default=False)
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+# Detrás de Nginx y Cloudflare, Gunicorn recibe HTTP aunque el navegador use HTTPS. PROXY_HTTPS=True hace que Django
+# crea en la cabecera X-Forwarded-Proto que escribe Nginx (proxy_set_header X-Forwarded-Proto $scheme): así sabe que la
+# conexión es segura, envía HSTS y SECURE_SSL_REDIRECT no entra en un ciclo de redirecciones. Activarlo solo si Nginx
+# sobrescribe esa cabecera; si no, el cliente podría inventarla.
+if env.bool('PROXY_HTTPS', default=False):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=False)
 SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=0)
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
@@ -295,8 +301,9 @@ SIMPLE_JWT = {
     'CHECK_USER_IS_ACTIVE': True,
 }
 
-# Swagger y el esquema OpenAPI en /api/docs/, /api/redoc/ y /api/schema/ (False los oculta; ver api/urls.py).
-API_DOCS_PUBLICAS = env.bool('API_DOCS_PUBLICAS', default=True)
+# Swagger y el esquema OpenAPI en /api/docs/, /api/redoc/ y /api/schema/, solo con sesión iniciada. False los oculta
+# del todo (responden 404); ver api/urls.py.
+API_DOCS = env.bool('API_DOCS', default=True)
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API SGR · Municipalidad de La Serena',

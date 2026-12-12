@@ -106,11 +106,24 @@ class AutenticacionJWTTests(BaseAPI):
         self.assertEqual(respuesta.status_code, 404)
         self.assertIn('detalle', respuesta.json())
 
-    def test_swagger_y_esquema_disponibles(self):
+    def test_swagger_y_esquema_disponibles_con_sesion(self):
+        self.cliente.force_login(self.profesional)              # sesión de la web
         self.assertEqual(self.cliente.get('/api/docs/').status_code, 200)
         esquema = self.cliente.get('/api/schema/')
         self.assertEqual(esquema.status_code, 200)
         self.assertIn(b'bearer', esquema.content.lower())
+
+    def test_swagger_y_esquema_ocultos_sin_sesion(self):
+        docs = self.cliente.get('/api/docs/')
+        self.assertEqual(docs.status_code, 302)                 # lleva a iniciar sesión en la web
+        self.assertIn('/api/docs/', docs['Location'])
+        self.assertEqual(self.cliente.get('/api/redoc/').status_code, 302)
+        esquema = self.cliente.get('/api/schema/')
+        self.assertIn(esquema.status_code, (401, 403))
+        self.assertNotIn(b'/api/v1/', esquema.content)
+
+    def test_esquema_con_token_jwt(self):
+        self.assertEqual(self.como(self.profesional).get('/api/schema/').status_code, 200)
 
 
 # ===================================================================================== Integrante 1
@@ -432,8 +445,9 @@ class SeguridadAppMovilTests(BaseAPI):
             importlib.reload(gestion_laserena.urls)
             clear_url_caches()
         self.addCleanup(recargar)
-        with override_settings(API_DOCS_PUBLICAS=False):
+        with override_settings(API_DOCS=False):
             recargar()
+            self.cliente.force_login(self.admin)
             self.assertEqual(self.cliente.get('/api/docs/').status_code, 404)
             self.assertEqual(self.cliente.get('/api/schema/').status_code, 404)
             self.assertEqual(self.como(self.profesional).get('/api/v1/yo/').status_code, 200)
@@ -536,6 +550,37 @@ class LimiteDeSolicitudesTests(BaseAPI):
         for numero in range(10):
             self._intento(HTTP_X_FORWARDED_FOR=f'10.0.0.{numero}, 203.0.113.9')
         self.assertEqual(self._intento(HTTP_X_FORWARDED_FOR='10.9.9.9, 203.0.113.9').status_code, 429)
+
+
+class FuncionariosPorDelegacionTests(BaseAPI):
+    """Un perfil local ve solo a los funcionarios activos de su delegación, como en el filtro del Tubo de la web."""
+
+    def setUp(self):
+        super().setUp()
+        self.de_rural = crear_funcionario('rural-api', 'funcionario', cargo=self.cargo, delegacion=self.rural).funcionario
+        self.inactivo = crear_funcionario('inactivo-api', 'funcionario', cargo=self.cargo, delegacion=self.centro).funcionario
+        Funcionario.objects.filter(pk=self.inactivo.pk).update(estado=False)
+
+    def _ids(self, usuario):
+        respuesta = self.como(usuario).get('/api/v1/funcionarios/')
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        datos = respuesta.json()
+        return {f['id'] for f in (datos['results'] if isinstance(datos, dict) else datos)}
+
+    def test_profesional_ve_solo_su_delegacion(self):
+        ids = self._ids(self.profesional)
+        self.assertIn(self.autor.pk, ids)
+        self.assertIn(self.verificador.pk, ids)                 # su delegado
+        self.assertNotIn(self.de_rural.pk, ids)
+        self.assertNotIn(self.inactivo.pk, ids)
+        self.assertEqual(self.como(self.profesional).get(f'/api/v1/funcionarios/{self.de_rural.pk}/').status_code, 404)
+
+    def test_delegado_ve_solo_su_delegacion(self):
+        self.assertNotIn(self.de_rural.pk, self._ids(self.delegado))
+
+    def test_coordinacion_ve_a_todos(self):
+        ids = self._ids(self.coordinador)
+        self.assertTrue({self.de_rural.pk, self.inactivo.pk, self.autor.pk} <= ids)
 
 
 # ===================================================================================== Integrante 3
