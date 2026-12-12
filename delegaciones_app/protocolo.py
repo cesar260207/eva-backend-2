@@ -676,6 +676,46 @@ DEFECTOS = [
         'esperado': 'La lista viene vacía («---------»).', 'obtenido': 'La lista viene vacía («---------»): no se reproduce.',
         'reejecucion': [DET + 'TareaVinculadaVaciaTests.test_el_formulario_nuevo_no_elige_una_tarea'],
     },
+    {
+        'pr': 'PR «Exportación a Excel en tiempo lineal y arreglos de la carga de volumen» (rama fix/exportacion-excel-y-carga) en eva-backend-2',
+        'codigo': 'DEF-25', 'caso': 'CP-45', 'fecha': '12-12-2026', 'severidad': 'Alta', 'etiqueta': 'mayor', 'parte': 'B',
+        'detectado': 'Prueba de volumen del 12-12-2026 (30 delegaciones, 23.475 actividades, MySQL y Gunicorn)',
+        'descripcion': 'Exportar un informe a Excel tardaba más de 100 s con 23.000 filas y superaba el tiempo límite de Gunicorn (30 s), que responde 502.',
+        'causa': 'respuesta_excel consultaba hoja.max_row después de agregar cada fila, para dejar como texto lo que parece fórmula. '
+                 'openpyxl calcula max_row recorriendo todas las celdas, así que el tiempo crecía con el cuadrado de las filas.',
+        'impacto': 'Desde unas 5.000 filas la exportación a Excel del informe de actividades falla en el servidor; el CSV no estaba afectado.',
+        'correccion': 'Las filas se agregan primero y las celdas con fórmula se pasan a texto en una sola pasada al final. '
+                      'Informe de 23.475 actividades: 108 s → 3,3 s; la protección contra fórmulas (CP-EVA-086) se mantiene.',
+        'pasos': 'Cargar volumen y descargar Gestión → Informes → Exportar a Excel con todas las actividades.',
+        'esperado': 'El archivo se descarga en pocos segundos.', 'obtenido': '108 s en el equipo de prueba; en el servidor, error 502 a los 30 s.',
+        'reejecucion': ['delegaciones_app.test_evaluacion3.ExportacionSeguraTests.test_el_excel_de_miles_de_filas_se_genera_rapido',
+                        'delegaciones_app.test_evaluacion3.ExportacionSeguraTests.test_el_excel_guarda_como_texto_lo_que_parece_formula'],
+    },
+    {
+        'pr': 'PR «Exportación a Excel en tiempo lineal y arreglos de la carga de volumen» (rama fix/exportacion-excel-y-carga) en eva-backend-2',
+        'codigo': 'DEF-26', 'caso': 'CP-44', 'fecha': '12-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'B',
+        'detectado': 'Prueba de volumen del 12-12-2026 (segunda carga después de --borrar)',
+        'descripcion': 'Después de cargar_volumen --borrar, el comando no se podía volver a ejecutar si alguna cuenta de carga tenía eventos en la auditoría.',
+        'causa': 'Las cuentas con auditoría se desactivan en vez de eliminarse (RNF-008), pero conservaban el prefijo «carga.» y el comando revisa ese prefijo antes de cargar.',
+        'impacto': 'El comando repetía «Bórralos antes con --borrar» aunque ya se hubieran borrado; solo afecta la herramienta de pruebas de carga.',
+        'correccion': 'Al borrar, las cuentas con auditoría se desactivan y se renombran «retirada.<id>.<usuario>»; la auditoría sigue apuntando al mismo funcionario.',
+        'pasos': 'cargar_volumen; entrar con una cuenta de carga a una página que audite (por ejemplo, un acceso denegado); cargar_volumen --borrar; cargar_volumen.',
+        'esperado': 'La segunda carga se ejecuta.', 'obtenido': '«Ya hay datos de carga en esta base. Bórralos antes con: python manage.py cargar_volumen --borrar».',
+        'reejecucion': [CAR + 'CargarVolumenTests.test_se_puede_cargar_de_nuevo_aunque_una_cuenta_tenga_auditoria'],
+    },
+    {
+        'pr': 'PR «Exportación a Excel en tiempo lineal y arreglos de la carga de volumen» (rama fix/exportacion-excel-y-carga) en eva-backend-2',
+        'codigo': 'DEF-27', 'caso': 'CP-44', 'fecha': '12-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'B',
+        'detectado': 'Suite completa ejecutada sobre MySQL (MariaDB 10.11) el 12-12-2026',
+        'descripcion': 'La prueba CP-CAR-002 fallaba en MySQL: contaba 56 actividades en un solo día y el máximo es 7.',
+        'causa': 'La prueba agrupaba por día con TruncDate, que en MySQL necesita las tablas de zonas horarias; sin ellas devuelve NULL y todas las actividades caen en el mismo grupo. '
+                 'El código de la aplicación ya evita TruncDate y __date por este motivo; solo la prueba los usaba.',
+        'impacto': 'Ninguno en la aplicación: era un falso negativo de la prueba en MySQL (en SQLite pasaba).',
+        'correccion': 'La prueba calcula el día en Python, en hora de Chile, y compara con un instante en vez de __date.',
+        'pasos': 'Ejecutar python manage.py test delegaciones_app.test_carga con DB_ENGINE=mysql en un servidor sin tablas de zonas horarias.',
+        'esperado': 'La prueba pasa en SQLite y en MySQL.', 'obtenido': 'AssertionError: 56 not less than or equal to 7 (solo en MySQL).',
+        'reejecucion': [CAR + 'CargarVolumenTests.test_respeta_el_tope_diario_y_la_fecha_del_periodo'],
+    },
 ]
 
 # Pruebas existentes actualizadas porque la guía de la Evaluación 3 cambió el requisito (no son defectos).

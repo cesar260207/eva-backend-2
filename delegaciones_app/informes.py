@@ -234,8 +234,11 @@ def respuesta_excel(nombre_archivo, columnas, filas):
         celda.font = Font(bold=True)
     for fila in filas:
         hoja.append(list(fila))
-        # openpyxl guarda como fórmula todo texto que empieza con «=»: se fuerza a texto, sin alterar lo que se ve.
-        for celda in hoja[hoja.max_row]:
+    # openpyxl guarda como fórmula todo texto que empieza con «=»: se fuerza a texto, sin alterar lo que se ve.
+    # Una sola pasada al final: consultar hoja.max_row dentro del ciclo recorre todas las celdas en cada fila
+    # (tiempo cuadrático) y un informe de miles de filas superaba el tiempo límite de Gunicorn.
+    for fila_excel in hoja.iter_rows(min_row=4):
+        for celda in fila_excel:
             if celda.data_type == 'f':
                 celda.data_type = 's'
     hoja.freeze_panes = 'A4'
