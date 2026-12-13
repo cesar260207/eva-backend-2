@@ -4,6 +4,7 @@ import re
 from datetime import date
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm
 from django.template import Context, Template
 from django.test import TestCase
@@ -441,14 +442,22 @@ class EncabezadoPieYAccesibilidadTests(TestCase):
         self.assertIn('<meta name="color-scheme" content="light dark">', cabeza)
 
     def test_el_selector_de_tema_tiene_tres_opciones_con_nombre(self):
-        """RNF-012 Accesibilidad. Claro, Oscuro y Automático en la barra superior y en el panel, con aria-pressed y nombre accesible."""
+        """RNF-012 Accesibilidad. Claro, Oscuro y Automático en el panel de accesibilidad, con aria-pressed y nombre accesible.
+        El tema se elige solo ahí: la barra superior no repite un botón de tema junto al de Accesibilidad."""
         respuesta = self.client.get(reverse('inicio'))
-        self.assertContains(respuesta, 'aria-label="Tema: automático" data-tema-boton')
-        self.assertContains(respuesta, 'aria-label="Tema"')
+        self.assertNotContains(respuesta, 'data-tema-boton')
         self.assertContains(respuesta, 'role="group" aria-labelledby="titulo-tema"')
         for tema, texto in (('claro', 'Claro'), ('oscuro', 'Oscuro'), ('auto', 'Automático')):
-            self.assertContains(respuesta, f'data-tema="{tema}" aria-pressed="false"', count=2)
-            self.assertContains(respuesta, f'{texto}</button>', count=2)
+            self.assertContains(respuesta, f'data-tema="{tema}" aria-pressed="false"', count=1)
+            self.assertContains(respuesta, f'{texto}</button>', count=1)
+
+    def test_el_alto_contraste_respeta_el_tema_oscuro(self):
+        """RNF-012 Accesibilidad. El alto contraste ya no fuerza el tema claro: con el tema oscuro hay alto contraste oscuro."""
+        tema_js = (settings.BASE_DIR / 'static' / 'js' / 'tema.js').read_text(encoding='utf-8')
+        self.assertNotIn("classList.contains('a11y-contrast')", tema_js)
+        css = (settings.BASE_DIR / 'static' / 'css' / 'sgr.css').read_text(encoding='utf-8')
+        self.assertIn('html.a11y-contrast[data-bs-theme="dark"] {', css)
+        self.assertIn('--paper: #000000;', css)
 
     def test_el_tema_no_cambia_la_etiqueta_html_ni_usa_scripts_en_linea(self):
         """RNF-013 Compatibilidad. data-bs-theme lo pone JavaScript: el servidor no escribe atributos nuevos en <html>."""
