@@ -740,10 +740,10 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-INT-193 | CU-26, CU-30 | RF-001, RF-002, RF-036 | Integración | Métodos de Delegacion, Cargo, Funcionario y Auditoria con la base de datos. | OrganizacionAccesoTests.test_registrar_evento_a_nombre_del_usuario_maestro | César Aranda | Aprobado |
 | CP-INT-194 | CU-26, CU-30 | RF-001, RF-002, RF-036 | Integración | Métodos de Delegacion, Cargo, Funcionario y Auditoria con la base de datos. | OrganizacionAccesoTests.test_rol_no_se_repite_para_el_mismo_funcionario | César Aranda | Aprobado |
 | CP-INT-195 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_cuenta_inactiva_no_tiene_roles | César Aranda | Aprobado |
-| CP-INT-196 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_decorador_deja_pasar_al_rol_permitido_y_redirige_a_los_demas | César Aranda | Aprobado |
+| CP-INT-196 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_decorador_deja_pasar_al_rol_permitido_y_responde_403_a_los_demas | César Aranda | Aprobado |
 | CP-INT-197 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_funcionario_con_varios_roles | César Aranda | Aprobado |
 | CP-INT-198 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_funcionario_inactivo_no_aporta_roles | César Aranda | Aprobado |
-| CP-INT-199 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_mixin_deja_pasar_al_rol_permitido_y_redirige_a_los_demas | César Aranda | Aprobado |
+| CP-INT-199 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_mixin_deja_pasar_al_rol_permitido_y_responde_403_a_los_demas | César Aranda | Aprobado |
 | CP-INT-200 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_superusuario_y_usuario_maestro_cuentan_como_administrador | César Aranda | Aprobado |
 | CP-INT-201 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_tiene_rol_segun_los_roles_del_funcionario | César Aranda | Aprobado |
 | CP-INT-202 | CU-26, CU-26.1 | RF-002 | Integración | tiene_rol y control de acceso por rol. | PermisosTests.test_usuario_sin_funcionario_ni_sesion_no_tiene_roles | César Aranda | Aprobado |
@@ -862,7 +862,7 @@ Una fila por prueba. La columna CU lista los casos de uso que verifica y RF los 
 | CP-TRA-023 | CU-26.1 | RF-002 | Unitaria | El texto que ve el usuario. | DecoradorRolUnitTests.test_el_mensaje_de_permiso_es_el_definido | César Aranda | Aprobado |
 | CP-TRA-024 | CU-26.1 | RF-036 | Unitaria | El intento nombra lo que se quiso ver. | DecoradorRolUnitTests.test_registrar_acceso_denegado_guarda_entidad_e_identificador | César Aranda | Aprobado |
 | CP-TRA-025 | CU-26.1 | RF-036 | Unitaria | Sin identidad no hay a quién atribuir el intento. | DecoradorRolUnitTests.test_registrar_acceso_denegado_ignora_al_anonimo | César Aranda | Aprobado |
-| CP-TRA-026 | CU-26.1 | RF-036 | Unitaria | Un rol insuficiente queda en la auditoría. | DecoradorRolUnitTests.test_sin_el_rol_redirige_y_registra_el_intento | César Aranda | Aprobado |
+| CP-TRA-026 | CU-26.1 | RF-036 | Unitaria | Un rol insuficiente recibe 403 (DEF-17) y queda en la auditoría. | DecoradorRolUnitTests.test_sin_el_rol_responde_403_y_registra_el_intento | César Aranda | Aprobado |
 | CP-TRA-027 | CU-26.1 | RF-002 | Unitaria | El anónimo va al login y no deja auditoría. | DecoradorRolUnitTests.test_sin_sesion_redirige_al_login | César Aranda | Aprobado |
 | CP-TRA-037 | CU-26.1 | RF-002 | Unitaria | Evita el bloqueo de quien administra. | MantenedoresUnitTests.test_nadie_desactiva_su_propia_cuenta | César Aranda | Aprobado |
 | CP-TRA-038 | CU-26.1 | RF-002 | Unitaria | El perfil Coordinador no administra cuentas ni roles. | MantenedoresUnitTests.test_roles_y_funcionarios_son_solo_de_administracion | César Aranda | Aprobado |

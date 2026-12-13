@@ -5,8 +5,8 @@
     <div>
         <div class="page-kicker">Error 403</div>
         <h1 class="page-title mb-2">Acceso denegado</h1>
-        <p class="page-intro mb-0">No tienes permiso para realizar esta acción. El intento quedó registrado en la auditoría.</p>
+        <p class="page-intro mb-0">{{ mensaje|default:'No tienes permiso para acceder a esta sección.' }} El intento quedó registrado en la auditoría.</p>
     </div>
 </div>
-<a class="btn btn-sgr" href="{% url 'inicio' %}">Volver al inicio</a>
+{% if user.is_authenticated %}<a class="btn btn-sgr" href="{% url 'panel' %}">Volver a Mi panel</a>{% else %}<a class="btn btn-sgr" href="{% url 'inicio' %}">Volver al inicio</a>{% endif %}
 {% endblock %}

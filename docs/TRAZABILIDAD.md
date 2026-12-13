@@ -1,6 +1,6 @@
 # Matriz de trazabilidad (Evaluación 3)
 
-Generada con `python manage.py protocolo_pruebas` el 08-12-2026. Relaciona cada requerimiento de la guía con su pantalla, su regla de negocio, sus casos de prueba y su estado de implementación.
+Generada con `python manage.py protocolo_pruebas` el 13-12-2026. Relaciona cada requerimiento de la guía con su pantalla, su regla de negocio, sus casos de prueba y su estado de implementación.
 
 | Requerimiento | Descripción | RF | Pantalla o ruta | Regla de negocio | Casos de prueba | Estado de implementación | Estado de pruebas |
 |---|---|---|---|---|---|---|---|

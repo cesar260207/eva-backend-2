@@ -460,7 +460,7 @@ class TuboDeTrabajoUnitTests(CompromisoBase):
     def test_usuario_sin_perfil_no_puede_agregar_tareas(self):
         """CU-26.1 Denegar acceso por rol (RF-016). Una cuenta sin rol vigente no agrega tareas."""
         self.client.force_login(User.objects.create_user('sin-perfil-url', password='clave-segura'))
-        self.assertRedirects(self.client.get(reverse('compromiso_nuevo')), reverse('inicio'))
+        self.assertContains(self.client.get(reverse('compromiso_nuevo')), 'No tienes permiso', status_code=403)
         self.assertFalse(Compromiso.objects.exists())
 
     def test_el_boton_esta_solo_en_la_pagina_del_tubo(self):

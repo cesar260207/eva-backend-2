@@ -556,19 +556,21 @@ DEFECTOS = [
                         CAR + 'ListadoPaginadoTests.test_la_pagina_no_crece_con_el_volumen'],
     },
     {
-        'pr': 'PR 4 «Pruebas automatizadas con Selenium» (rama test/selenium-e2e) en proyecto-de-titulo-en-local (abierto: sin corrección)',
+        'pr': 'PR «DEF-17: acceso denegado responde 403» (rama fix/def-17-acceso-403) en proyecto-de-titulo-en-local',
         'codigo': 'DEF-17', 'caso': 'CP-37', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'C',
         'detectado': 'CP-SEL-003 (Selenium)',
         'descripcion': 'Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403.',
         'causa': 'Los decoradores y mixins de permisos (rol_requerido, PermisoRequeridoMixin) redirigen con un mensaje; es una decisión anterior de interfaz.',
         'impacto': 'No expone datos (el intento se audita), pero no cumple la expectativa de la guía (403).',
-        'correccion': 'Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección.',
-        'justificacion': 'Es menor porque el acceso queda igualmente bloqueado: la vista no se ejecuta ni muestra datos, el usuario vuelve al inicio con '
-                         '«No tienes permiso…», el intento queda en la auditoría (acceso denegado) y el menú no ofrece el enlace. CP-SEL-003 y la matriz '
-                         'de accesos (test_matriz_accesos.py) lo verifican. Solo difiere el código HTTP (302 en vez de 403).',
+        'correccion': 'Corregido el 13-12-2026. permisos._denegar responde 403 con templates/403.html: el aviso «No tienes permiso para acceder a '
+                      'esta sección.», la barra de navegación y el enlace «Volver a Mi panel», sin datos de la página negada; el intento sigue '
+                      'en la auditoría. Lo usan permiso_requerido, PermisoRequeridoMixin, rol_requerido, RolRequeridoMixin y compromiso_nuevo. '
+                      'Sin sesión se sigue yendo al inicio de sesión, y un registro de otra delegación sigue respondiendo 404.',
         'pasos': 'Ingresar como Profesional y escribir /administracion/auditoria/.', 'esperado': 'Código 403 con la página de acceso denegado.',
         'obtenido': 'Redirección (302) al inicio con «No tienes permiso…».',
-        'reejecucion': [],
+        'reejecucion': [SEG + 'AccesoPorPerfilTests.test_el_profesional_recibe_403_al_entrar_por_url_a_la_auditoria',
+                        MAT + 'test_cada_perfil_entra_solo_a_lo_establecido',
+                        SEL + 'test_el_profesional_no_ve_ni_entra_a_administracion'],
     },
     {
         'pr': 'PR 4 «Pruebas automatizadas con Selenium» (rama test/selenium-e2e) en proyecto-de-titulo-en-local',

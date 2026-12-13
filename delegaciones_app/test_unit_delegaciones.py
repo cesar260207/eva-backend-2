@@ -247,7 +247,7 @@ class CoordinacionDeDelegadosTests(EscenarioBase, TestCase):
     def test_el_delegado_no_entra_a_la_coordinacion(self):
         """CU-26.1 Separar coordinador y delegado (RF-002). La gestión de delegados es de la coordinación."""
         self.client.force_login(crear_funcionario('delegado-centro2', 'delegado', cargo=self.cargo, delegacion=self.centro))
-        self.assertRedirects(self.client.get(reverse('delegados')), reverse('inicio'))
+        self.assertContains(self.client.get(reverse('delegados')), 'No tienes permiso', status_code=403)
 
     def test_asignar_delegado_valida_el_formulario(self):
         """CU-26 Asignar delegado (RF-001, RF-017). Solo delegados activos, delegaciones activas y sin repetir la asignación."""

@@ -1,16 +1,16 @@
 # Protocolo y plan de pruebas del SGR (Evaluaciones 3 y 4)
 
-Generado con `python manage.py protocolo_pruebas` el 08-12-2026. No se edita a mano: los datos de los casos, defectos y responsables están en `delegaciones_app/protocolo.py` y los resultados salen de ejecutar las pruebas automáticas.
+Generado con `python manage.py protocolo_pruebas` el 13-12-2026. No se edita a mano: los datos de los casos, defectos y responsables están en `delegaciones_app/protocolo.py` y los resultados salen de ejecutar las pruebas automáticas.
 
 ## 1. Entorno de ejecución
 
 | Campo | Valor |
 |---|---|
-| Fecha | 08-12-2026 |
+| Fecha | 13-12-2026 |
 | Python | 3.13.14 |
 | Django | 5.2.20 |
 | Base de datos de pruebas | sqlite3 (base temporal creada por el runner de Django) |
-| Suite completa | 909 pruebas, 0 con falla |
+| Suite completa | 910 pruebas, 0 con falla |
 
 ## Plan de pruebas (Evaluación 4)
 
@@ -87,7 +87,7 @@ Fuera del alcance:
 | Bloqueados | 0 |
 | No ejecutados (manuales pendientes) | 2 |
 | Defectos registrados | 24 |
-| Defectos corregidos | 22 |
+| Defectos corregidos | 23 |
 | Casos reejecutados tras corrección | 16 |
 | Pruebas automáticas que respaldan casos | 147 |
 | Requerimientos de la guía cubiertos | 13 |
@@ -112,7 +112,7 @@ Fuera del alcance:
 
 ## Informe de resultados (Evaluación 4)
 
-Suite completa: 909 pruebas, 0 con falla. Resultados por navegador de Selenium: [resultados/selenium/resumen.md](resultados/selenium/resumen.md). Mediciones de carga: [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
+Suite completa: 910 pruebas, 0 con falla. Resultados por navegador de Selenium: [resultados/selenium/resumen.md](resultados/selenium/resumen.md). Mediciones de carga: [PRUEBAS_DE_CARGA.md](PRUEBAS_DE_CARGA.md).
 
 | Caso | Nombre | Tipo | Estado | Resultado obtenido |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | DEF-14 | mayor | CP-40 | Al confirmar «Realizada» una tarea ingresada al Tubo desde una actividad, el porcentaje de la delegación no subía. | Corregido y verificado |
 | DEF-15 | mayor | CP-45 | Paneles, semáforo, dashboard y tablero hacían una consulta por funcionario (N+1): el semáforo del Coordinador llegaba a 737 consultas. | Corregido y verificado |
 | DEF-16 | mayor | CP-47 | El listado de actividades no tiene paginación: con el volumen de prueba la página del Delegado pesa 575 KB y crece con cada actividad. | Corregido y verificado |
-| DEF-17 | menor | CP-37 | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Abierto |
+| DEF-17 | menor | CP-37 | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Corregido y verificado |
 | DEF-18 | menor | CP-41 | La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz. | Corregido y verificado |
 | DEF-19 | mayor | CP-36 | En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban. | Corregido y verificado |
 | DEF-20 | menor | CP-41 | El ritmo necesario decía «1 por semana (1 por día)» cuando faltaban 2 actividades en 24 días. | Corregido y verificado |
@@ -218,7 +218,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_autenticacion.ValidarCredencialesTests.test_login_con_usuario_y_contrasena_validos; test_unit_autenticacion.ValidarCredencialesTests.test_login_con_contrasena_incorrecta; test_unit_seguridad.AccesoPorPerfilTests.test_el_login_lleva_al_panel_de_cada_perfil |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -241,7 +241,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.ContrasenaTemporalTests.test_crear_sin_contrasena_genera_una_temporal_y_la_muestra_una_vez; test_evaluacion3.ContrasenaTemporalTests.test_una_contrasena_escrita_al_crear_tambien_es_temporal; test_evaluacion3.ContrasenaTemporalTests.test_la_contrasena_temporal_es_aleatoria_y_robusta; test_evaluacion3.ContrasenaTemporalTests.test_restablecer_desde_la_edicion_genera_otra_temporal |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -264,7 +264,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.ContrasenaTemporalTests.test_el_primer_ingreso_obliga_a_cambiar_la_contrasena; test_evaluacion3.ContrasenaTemporalTests.test_cambiar_la_contrasena_libera_la_cuenta_y_queda_auditado; test_evaluacion3.ContrasenaTemporalTests.test_la_nueva_contrasena_debe_cumplir_las_reglas; test_evaluacion3.ContrasenaTemporalTests.test_con_contrasena_temporal_se_puede_cerrar_la_sesion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -287,7 +287,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_seguridad.RecuperarContrasenaTests.test_flujo_completo_de_recuperacion; test_unit_seguridad.RecuperarContrasenaTests.test_el_enlace_no_sirve_dos_veces; test_unit_seguridad.RecuperarContrasenaTests.test_el_enlace_vence; test_unit_seguridad.RecuperarContrasenaTests.test_un_correo_desconocido_no_envia_nada_ni_lo_revela; test_evaluacion3.ContrasenaTemporalTests.test_recuperar_por_correo_quita_la_marca_temporal |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -333,7 +333,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 6 de 6 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.BloqueoDeIngresoTests.test_tras_los_intentos_fallidos_se_bloquea_aunque_la_clave_sea_correcta; test_evaluacion3.BloqueoDeIngresoTests.test_el_bloqueo_no_afecta_a_otra_cuenta; test_evaluacion3.BloqueoDeIngresoTests.test_un_ingreso_correcto_reinicia_el_contador; test_evaluacion3.CacheCompartidaTests.test_en_el_servidor_la_cache_es_compartida_por_los_procesos; test_evaluacion3.BloqueoDeIngresoTests.test_detras_del_proxy_el_bloqueo_usa_la_ip_real; test_evaluacion3.BloqueoDeIngresoTests.test_sin_configurar_no_se_confia_en_la_cabecera |
 | Defecto asociado | DEF-09, DEF-12 |
 | Corrección | settings.py: caché en archivos compartida por todos los procesos del servidor (CACHE_DIR, por defecto .cache/).; cuentas.py y settings.py: con LOGIN_IP_HEADER (por ejemplo HTTP_X_REAL_IP, que Nginx sobrescribe) el bloqueo usa la IP real; sin configurar no se confía en la cabecera. |
@@ -356,7 +356,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.ContrasenaTemporalTests.test_la_contrasena_se_guarda_como_hash; test_unit_seguridad.CierreDeSesionTests.test_la_sesion_vence_a_los_30_minutos_sin_actividad; test_integracion.AccesoAutenticadoTests.test_vistas_internas_exigen_inicio_de_sesion; test_unit_seguridad.AccesoPorPerfilTests.test_django_admin_no_esta_publicado |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -379,7 +379,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 7 de 7 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_seguridad.AccesoPorPerfilTests.test_el_funcionario_no_entra_a_operaciones_criticas; test_integracion.EvidenciaArchivoTests.test_el_autor_abre_el_archivo_en_el_navegador; test_integracion.EvidenciaArchivoTests.test_sin_sesion_se_pide_iniciar_sesion; test_integracion.EvidenciaTamanoTests.test_subir_evidencia_rechaza_un_archivo_demasiado_pesado; test_evaluacion3.ExportacionSeguraTests.test_el_csv_neutraliza_los_textos_que_parecen_formula; test_evaluacion3.ExportacionSeguraTests.test_el_excel_guarda_como_texto_lo_que_parece_formula; test_evaluacion3.ExportacionSeguraTests.test_la_exportacion_de_organizaciones_neutraliza_formulas |
 | Defecto asociado | DEF-13 |
 | Corrección | informes.py: texto_seguro antepone un apóstrofo en el CSV (también en la exportación de organizaciones) y el Excel guarda esas celdas como texto. |
@@ -402,7 +402,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MasAntecedentesTests.test_solicitar_antecedentes_exige_indicar_que_falta; test_evaluacion3.MasAntecedentesTests.test_la_solicitud_deja_la_actividad_en_espera_y_sin_puntaje; test_evaluacion3.MasAntecedentesTests.test_el_boton_de_antecedentes_aparece_para_el_revisor |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -425,7 +425,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MasAntecedentesTests.test_completar_los_antecedentes_vuelve_a_revision_y_al_aprobar_suma; test_evaluacion3.MasAntecedentesTests.test_corregir_la_actividad_la_devuelve_a_revision; test_evaluacion3.MasAntecedentesTests.test_el_autor_ve_la_alerta_y_el_estado_en_su_lista |
 | Defecto asociado | DEF-07 |
 | Corrección | actividades.html muestra «Completar antecedentes solicitados» y alertas.py agrega la alerta con el detalle pedido por el verificador. |
@@ -448,7 +448,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_integracion.ActividadVistasTests.test_actividad_aprobada_no_se_edita_ni_se_elimina; test_integracion.ActividadVistasTests.test_actividad_aprobada_no_admite_nuevas_evidencias; test_unit_actividades.ActividadEstadoUnitTests.test_una_actividad_aprobada_no_cambia_de_estado |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -471,7 +471,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_el_tope_por_defecto_es_120; test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_la_felicitacion_no_supera_el_tope; test_integracion.MedicionTests.test_rn005_tope_por_defecto_120_y_ponderado |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -494,7 +494,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.PuntajeDeActividadTests.test_una_actividad_aprobada_sin_contacto_no_suma_al_avance; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_sin_nombre_o_telefono_del_usuario_no_puntua; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_la_gestion_previa_conserva_el_historial_sin_puntaje; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_la_actividad_de_una_tarea_interna_es_otra_gestion; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_una_actividad_suelta_marcada_como_interna_es_otra_gestion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -517,7 +517,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.PuntajeDeActividadTests.test_el_octavo_ingreso_del_dia_se_rechaza; test_unit_reglas_nuevas.PuntajeDeActividadTests.test_el_limite_diario_es_por_autor_y_por_dia |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -540,7 +540,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.ReglasNuevasTests.test_el_lunes_permite_la_semana_anterior; test_unit_reglas_nuevas.ReglasNuevasTests.test_desde_martes_la_semana_anterior_se_cierra; test_unit_actividades.ActividadFormUnitTests.test_no_se_ingresa_una_actividad_de_una_semana_cerrada; test_unit_actividades.ActividadFormUnitTests.test_corregir_una_actividad_rechazada_antigua_la_devuelve_a_pendiente |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -563,7 +563,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_solo_cuentan_los_ajustes_aplicados; test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_cada_felicitacion_aplicada_suma_10; test_unit_reglas_nuevas.CumplimientoConAjustesTests.test_se_aplican_como_maximo_tres_felicitaciones |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -586,7 +586,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_unit_reglas_nuevas.EsperadoConAusenciasTests.test_las_ausencias_se_descuentan_de_los_dias_computables; test_unit_reglas_nuevas.RecalculoDelSemaforoTests.test_registrar_y_borrar_una_ausencia_recalcula |
 | Defecto asociado | DEF-21 |
 | Corrección | Se mantiene el ajuste por ausencias. El encabezado explica que el esperado baja con las ausencias; cada fila, la delegación y la alerta «Avance bajo el umbral» muestran la diferencia frente a su propio esperado («−X puntos frente a 74,73 %») y, si la persona tiene ausencias, «(descuenta N días de ausencia)». La alerta usa el esperado de la fila del semáforo. |
@@ -609,7 +609,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_la_meta_de_un_funcionario_no_se_duplica |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -632,7 +632,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_busca_por_codigo_rut_o_nombre; test_evaluacion3.TuboTests.test_la_busqueda_al_escribir_devuelve_solo_los_resultados |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -655,7 +655,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_el_tubo_de_cartas_separa_las_cartas; test_evaluacion3.TuboTests.test_registrar_una_carta_genera_su_folio; test_evaluacion3.TuboTests.test_las_cartas_no_cambian_el_item_del_tubo_y_el_informe_las_distingue |
 | Defecto asociado | DEF-02, DEF-06, DEF-10, DEF-11 |
 | Corrección | CompromisoForm: «tipo» opcional con valor por defecto «solicitud» y sin cambio posible al editar (clean_tipo).; Se completaron los datos de la prueba con estado «ingresado».; models.py (Indicador.calcular_avance): el ítem tipo tubo cuenta solo las tareas del Tubo de trabajo.; informes.py: columnas «Tubo» (Trabajo o Cartas) y «RUT», al final para no mover las columnas existentes. |
@@ -678,7 +678,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 10 de 10 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_toda_la_delegacion_consulta_pero_solo_el_responsable_modifica; test_evaluacion3.TuboTests.test_una_tarea_realizada_queda_cerrada_para_su_responsable; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_avanza_su_tarea_pero_no_la_marca_realizada; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_confirma_la_tarea_del_profesional_de_su_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_delegado_no_confirma_tareas_de_otra_delegacion; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_la_ficha_de_la_tarea_muestra_su_historial; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_puede_confirmar_tarea_segun_el_perfil; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_profesional_no_cambia_el_plazo_y_el_delegado_si; test_unit_delegaciones.ModificarEnSuPaginaTests.test_cambiar_el_estado_exige_ser_responsable; test_unit_delegaciones.ModificarEnSuPaginaTests.test_modificar_una_tarea_de_otra_delegacion_responde_404 |
 | Defecto asociado | DEF-04, DEF-05 |
 | Corrección | La página conserva «Tubo de trabajo»; las pestañas distinguen «Tubo de trabajo (seguimiento)» y «Tubo de cartas». El nombre del menú se decidió después con el equipo: «Tubo» (ver cambios de requisito).; agenda.html: el parámetro tubo solo se agrega en el Tubo de cartas. |
@@ -701,7 +701,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_filtra_por_funcionario_responsable; test_evaluacion3.TuboTests.test_el_rut_del_solicitante_se_valida_y_se_normaliza |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -724,7 +724,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 12 de 12 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.IngresoAlTuboTests.test_el_profesional_ve_la_casilla_e_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboTests.test_el_delegado_y_el_administrador_ingresan_al_registrar; test_evaluacion3.IngresoAlTuboTests.test_una_actividad_sin_marcar_no_ingresa_al_tubo; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_con_la_casilla_crea_la_tarea_del_autor; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_aprobar_sin_la_casilla_o_rechazar_con_ella_no_crea_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_con_tarea_vinculada_no_hay_casilla_ni_segunda_tarea; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_un_plazo_anterior_a_hoy_no_aprueba; test_evaluacion3.IngresoAlTuboAlAprobarTests.test_puede_ingresar_al_tubo_segun_el_perfil; test_evaluacion3.IngresoAlTuboTests.test_una_gestion_social_puede_ingresar_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_una_actividad_aprobada_ingresa_despues_al_tubo; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_el_ingreso_tardio_exige_perfil_actividad_aprobada_y_plazo_valido; test_evaluacion3.ConfirmacionHistorialEIngresoTardioTests.test_solo_se_vinculan_tareas_abiertas_del_tubo_de_trabajo |
 | Defecto asociado | DEF-03, DEF-23 |
 | Corrección | actividad_form.html: subtipo en «Qué se hizo»; hito, ingreso y plazo del Tubo en «Vinculación».; views._recorrido arma los pasos en orden de fecha y agrega «Ingresada al Tubo como <folio>» con la fecha y quien lo decidió (el primer historial de la tarea); si la actividad se vinculó a una tarea existente, dice «Vinculada a la tarea <folio> del Tubo». |
@@ -747,7 +747,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.VecinosYAutocompletadoTests.test_la_busqueda_por_rut_entrega_los_datos_para_autocompletar; test_evaluacion3.VecinosYAutocompletadoTests.test_elegir_un_vecino_completa_la_tarea; test_evaluacion3.IngresoAlTuboTests.test_la_gestion_social_autocompleta_desde_el_vecino; test_evaluacion3.VecinosYAutocompletadoTests.test_la_busqueda_de_vecinos_exige_permiso |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -770,7 +770,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.VecinosYAutocompletadoTests.test_el_rut_se_valida_con_modulo_11; test_evaluacion3.VecinosYAutocompletadoTests.test_un_rut_repetido_o_invalido_no_se_guarda; test_evaluacion3.VecinosYAutocompletadoTests.test_el_delegado_ve_y_modifica_solo_los_vecinos_de_su_delegacion; test_evaluacion3.VecinosYAutocompletadoTests.test_la_delegacion_del_vecino_es_la_de_su_territorio |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -793,7 +793,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_la_presidencia_es_unica_en_cada_periodo; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_vecino_no_tiene_dos_membresias_traslapadas; test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_termino_no_puede_ser_anterior_al_inicio; test_evaluacion3.MembresiasHitosYCatalogosTests.test_la_organizacion_y_su_territorio_son_de_la_misma_delegacion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -816,7 +816,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_hito_se_crea_con_responsable_principal_y_apoyo; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_responsable_de_otra_delegacion_se_rechaza; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_hito_realizado_exige_su_fecha |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -839,7 +839,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 4 de 4 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_territorio_es_unico_en_su_delegacion; test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_delegado_no_crea_territorios; test_evaluacion3.MembresiasHitosYCatalogosTests.test_el_subtipo_debe_ser_del_tipo_de_atencion_elegido; test_evaluacion3.MembresiasHitosYCatalogosTests.test_un_subtipo_solo_cuelga_de_un_tipo_de_atencion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -862,7 +862,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.MembresiasHitosYCatalogosTests.test_los_perfiles_reciben_los_permisos_de_las_tablas_nuevas |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -885,7 +885,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.DashboardTests.test_el_dashboard_muestra_los_cinco_graficos; test_evaluacion3.DashboardTests.test_estado_de_compromisos_calcula_porcentajes_y_vencidas; test_evaluacion3.DashboardTests.test_la_tendencia_cuenta_registradas_y_aprobadas_por_semana |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -908,7 +908,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.DashboardTests.test_el_filtro_por_funcionario_restringe_la_carga; test_evaluacion3.DashboardTests.test_el_delegado_ve_solo_su_delegacion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -954,7 +954,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.TuboTests.test_el_formulario_del_tubo_usa_selector_de_fecha |
 | Defecto asociado | DEF-01 |
 | Corrección | Se movieron labels y widgets a CompromisoForm (fecha con type="date") y ComentarioForm quedó con su propio Meta (forms.py). |
@@ -977,7 +977,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_evaluacion3.RespaldoTests.test_el_respaldo_se_restaura_en_una_base_vacia |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -1000,7 +1000,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 7 de 7 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_matriz_accesos.MatrizDeAccesosTests.test_cada_perfil_entra_solo_a_lo_establecido; test_matriz_accesos.MatrizDeAccesosTests.test_sin_sesion_toda_ruta_interna_pide_iniciar_sesion; test_matriz_accesos.MatrizDeAccesosTests.test_un_usuario_sin_perfil_ni_funcionario_no_entra_a_nada_operativo; test_matriz_accesos.MatrizDeAccesosTests.test_un_funcionario_desactivado_pierde_el_acceso; test_matriz_accesos.MatrizDeAccesosTests.test_las_paginas_permitidas_no_muestran_datos_de_otra_delegacion; test_matriz_accesos.MatrizDeAccesosTests.test_un_usuario_sin_perfil_no_ve_datos_en_las_paginas_generales; test_matriz_accesos.MatrizDeAccesosTests.test_las_acciones_post_respetan_el_perfil |
 | Defecto asociado | DEF-08 |
 | Corrección | crud.py: @login_required en exportar_organizaciones. |
@@ -1023,7 +1023,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_inicio_de_sesion_correcto; test_selenium.FlujosCriticosSeleniumTests.test_inicio_de_sesion_incorrecto_muestra_el_error |
 | Defecto asociado | DEF-19 |
 | Corrección | test_selenium.py borra los tipos de contenido recreados antes de restaurar (_fixture_setup); la base recién vaciada no tiene otros datos que dependan de ellos. |
@@ -1046,11 +1046,11 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_profesional_no_ve_ni_entra_a_administracion |
 | Defecto asociado | DEF-17 |
-| Corrección | Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección. |
-| Reejecución | DEF-17: No ejecutado |
+| Corrección | Corregido el 13-12-2026. permisos._denegar responde 403 con templates/403.html: el aviso «No tienes permiso para acceder a esta sección.», la barra de navegación y el enlace «Volver a Mi panel», sin datos de la página negada; el intento sigue en la auditoría. Lo usan permiso_requerido, PermisoRequeridoMixin, rol_requerido, RolRequeridoMixin y compromiso_nuevo. Sin sesión se sigue yendo al inicio de sesión, y un registro de otra delegación sigue respondiendo 404. |
+| Reejecución | DEF-17: Aprobado |
 
 ### CP-38 · Registrar actividad con evidencia e ingresarla al Tubo, en el navegador
 
@@ -1069,7 +1069,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_profesional_registra_con_evidencia_e_ingresa_al_tubo |
 | Defecto asociado | DEF-24 |
 | Corrección | Sin cambios en el código: la prueba confirma que la opción elegida es la vacía aunque haya tareas abiertas. |
@@ -1092,7 +1092,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_delegado_aprueba_y_sube_el_porcentaje; test_tubo_porcentaje.PorcentajeAlAprobarTests.test_aprobar_una_actividad_valida_sube_el_porcentaje_de_la_delegacion |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -1115,7 +1115,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_delegado_confirma_la_tarea_y_sube_el_item_del_tubo; test_tubo_porcentaje.PorcentajeAlAprobarTests.test_la_tarea_del_tubo_lleva_su_item_y_al_confirmarla_sube_el_porcentaje |
 | Defecto asociado | DEF-14 |
 | Corrección | tubo.item_tubo_para asigna el ítem al crear la tarea y avisa si el período no tiene uno; el comando asignar_item_tubo corrige las tareas existentes. |
@@ -1138,7 +1138,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_panel_del_profesional_muestra_metas_dias_y_torta; gestion_app.test_panel_funcionario.AlertasDelFuncionarioTests.test_avance_bajo_usa_coma_decimal |
 | Defecto asociado | DEF-18, DEF-20, DEF-22 |
 | Corrección | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz.; Con un ritmo menor que 1 por día, el mensaje dice «aproximadamente 1 cada N días» (N = días restantes / faltantes, hacia abajo); el redondeo hacia arriba solo se aplica con 1 o más por día.; La tarjeta cuenta las aprobadas del período que se está viendo (el de sus metas o el vigente) y lo nombra; las de otros períodos se informan aparte («N más de otros períodos (no suman a este)»). |
@@ -1161,7 +1161,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_el_delegado_envia_un_mensaje_y_el_profesional_lo_lee |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -1184,7 +1184,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 1 de 1 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_selenium.FlujosCriticosSeleniumTests.test_al_superar_el_tope_diario_avisa_y_rechaza |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -1207,7 +1207,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 5 de 5 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_carga.CargarVolumenTests.test_crea_funcionarios_metas_actividades_y_tareas; test_carga.CargarVolumenTests.test_respeta_el_tope_diario_y_la_fecha_del_periodo; test_carga.CargarVolumenTests.test_las_cuentas_nuevas_no_tienen_clave_conocida_ni_se_imprime; test_carga.CargarVolumenTests.test_se_niega_con_debug_false_sin_confirmar; test_carga.CargarVolumenTests.test_no_se_repite_y_borrar_deja_la_base_como_estaba |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -1230,7 +1230,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 2 de 2 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_carga.ConsultasYTiempoTests.test_las_consultas_no_crecen_con_los_datos; test_carga.ConsultasYTiempoTests.test_las_paginas_responden_bajo_el_umbral_con_volumen |
 | Defecto asociado | DEF-15 |
 | Corrección | prefetch_related de ausencias, indicadores del equipo en una consulta (_totales_de compartido con la ficha), regla_de_mensajes evaluada una vez y nombre en la consulta agrupada. Semáforo del Coordinador: 737 → 65 consultas. |
@@ -1299,7 +1299,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | Resultado obtenido | Coincide con lo esperado: 3 de 3 pruebas automáticas aprobadas. |
 | Estado final | Aprobado |
 | Responsable | Por asignar |
-| Fecha de ejecución | 08-12-2026 |
+| Fecha de ejecución | 13-12-2026 |
 | Evidencia | test_carga.ListadoPaginadoTests.test_el_listado_se_pagina_y_conserva_los_filtros; test_carga.ListadoPaginadoTests.test_una_pagina_fuera_de_rango_muestra_la_ultima; test_carga.ListadoPaginadoTests.test_la_pagina_no_crece_con_el_volumen |
 | Defecto asociado | Ninguno |
 | Corrección | - |
@@ -1325,7 +1325,7 @@ Defectos de esta etapa (detalle en [DEFECTOS.md](DEFECTOS.md)):
 | DEF-14 | CP-40 | 08-12-2026 | Alta | Presentación de diciembre; reproducido con seed_demo y con CP-REG-002 | Al confirmar «Realizada» una tarea ingresada al Tubo desde una actividad, el porcentaje de la delegación no subía. | tubo.crear_tarea no asignaba el ítem «tubo» del período: la tarea quedaba con item = None y el ítem no la contaba. | El trabajo del Tubo no se reflejaba en el cumplimiento ni en el semáforo. | tubo.item_tubo_para asigna el ítem al crear la tarea y avisa si el período no tiene uno; el comando asignar_item_tubo corrige las tareas existentes. | Aprobado (2 prueba/s) | Corregido y verificado |
 | DEF-15 | CP-45 | 08-12-2026 | Alta | CP-CAR-006 (consultas con dos volúmenes de datos) | Paneles, semáforo, dashboard y tablero hacían una consulta por funcionario (N+1): el semáforo del Coordinador llegaba a 737 consultas. | Ausencias leídas por funcionario; resultados_por_persona armaba la ficha completa de cada persona; la regla de mensajes y la carga de trabajo consultaban por fila. | El tiempo de las páginas crecía con cada funcionario y actividad. | prefetch_related de ausencias, indicadores del equipo en una consulta (_totales_de compartido con la ficha), regla_de_mensajes evaluada una vez y nombre en la consulta agrupada. Semáforo del Coordinador: 737 → 65 consultas. | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-16 | CP-47 | 08-12-2026 | Media | Prueba de carga con Locust (25 y 50 usuarios) | El listado de actividades no tiene paginación: con el volumen de prueba la página del Delegado pesa 575 KB y crece con cada actividad. | La vista actividades arma la lista completa del ámbito en cada petición. | Con 50 usuarios simultáneos el p95 del listado llega a 5.800 ms, sobre el límite de 2 s del RNF-002. | La vista actividades usa el Paginator de Django (50 por página, parámetro «pagina»); los enlaces «Anterior» y «Siguiente» conservan los filtros. Medición después de corregir, 50 usuarios: p95 1.300 ms (Delegado) y 1.200 ms (Profesional), 62 KB por página. | Aprobado (3 prueba/s) | Corregido y verificado |
-| DEF-17 | CP-37 | 08-12-2026 | Baja | CP-SEL-003 (Selenium) | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Los decoradores y mixins de permisos (rol_requerido, PermisoRequeridoMixin) redirigen con un mensaje; es una decisión anterior de interfaz. | No expone datos (el intento se audita), pero no cumple la expectativa de la guía (403). | Queda abierto, clasificado como menor. Cambiarlo a 403 obliga a ajustar las pruebas de la matriz de accesos que verifican la redirección. | No ejecutado (0 prueba/s) | Abierto |
+| DEF-17 | CP-37 | 08-12-2026 | Baja | CP-SEL-003 (Selenium) | Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403. | Los decoradores y mixins de permisos (rol_requerido, PermisoRequeridoMixin) redirigen con un mensaje; es una decisión anterior de interfaz. | No expone datos (el intento se audita), pero no cumple la expectativa de la guía (403). | Corregido el 13-12-2026. permisos._denegar responde 403 con templates/403.html: el aviso «No tienes permiso para acceder a esta sección.», la barra de navegación y el enlace «Volver a Mi panel», sin datos de la página negada; el intento sigue en la auditoría. Lo usan permiso_requerido, PermisoRequeridoMixin, rol_requerido, RolRequeridoMixin y compromiso_nuevo. Sin sesión se sigue yendo al inicio de sesión, y un registro de otra delegación sigue respondiendo 404. | Aprobado (3 prueba/s) | Corregido y verificado |
 | DEF-18 | CP-41 | 08-12-2026 | Baja | Captura de CP-SEL-007 (Selenium) | La alerta «Avance bajo el umbral» mostraba los porcentajes con punto decimal («0.00 % frente a 25.81 %»), distinto del resto de la interfaz. | El texto de la alerta usaba el Decimal sin formato. | Lectura inconsistente de los porcentajes. | alertas.py usa el formato regional de Django (number_format, 2 decimales con coma), como el resto de la interfaz. | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-19 | CP-36 | 08-12-2026 | Media | Ejecución en serie de plan_pruebas y protocolo_pruebas | En la suite completa las 9 pruebas Selenium quedaban «no ejecutadas»: la clase fallaba en setUpClass con IntegrityError UNIQUE (django_content_type.app_label, django_content_type.model). Solas pasaban. | Defecto del caso de prueba. Con serialized_rollback, Django restaura los tipos de contenido con sus id originales; antes corren las pruebas de migraciones de test_integracion (TransactionTestCase), cuyo flush los recrea con otros id. | Los casos CP-36 a CP-43 aparecían bloqueados y los criterios de éxito salían «No cumple» aunque la aplicación estaba bien. | test_selenium.py borra los tipos de contenido recreados antes de restaurar (_fixture_setup); la base recién vaciada no tiene otros datos que dependan de ellos. | Aprobado (1 prueba/s) | Corregido y verificado |
 | DEF-20 | CP-41 | 08-12-2026 | Baja | Prueba manual del 08-12-2026 (panel del Profesional) | El ritmo necesario decía «1 por semana (1 por día)» cuando faltaban 2 actividades en 24 días. | medicion.ritmo_necesario redondeaba hacia arriba el ritmo diario también cuando era menor que 1 (2/24 = 0,08 → 1 por día). | El funcionario leía que debía registrar una actividad diaria, doce veces más de lo necesario. | Con un ritmo menor que 1 por día, el mensaje dice «aproximadamente 1 cada N días» (N = días restantes / faltantes, hacia abajo); el redondeo hacia arriba solo se aplica con 1 o más por día. | Aprobado (3 prueba/s) | Corregido y verificado |
@@ -1362,7 +1362,7 @@ No son defectos: la guía de la Evaluación 3 cambió el comportamiento esperado
 | 8 | 08-12-2026 | 913 | 0 | Suite completa después de corregir DEF-15. |
 | 9 | 08-12-2026 | 9 | 2 | Primera ejecución de la suite Selenium (Chrome): 2 fallas del caso de prueba (texto del error de ingreso y permisos de consulta del Profesional); se ajustaron al comportamiento definido. |
 | 10 | 08-12-2026 | 886 | 3 | Ejecución en serie de diagnóstico desde manage.py shell: la clase Selenium falló en setUpClass (DEF-19). Las otras 2 fallas se debieron a ejecutar fuera de «manage.py test» (EJECUTANDO_PRUEBAS falso), no al código. |
-| 11 | 08-12-2026 | 909 | 0 | Ejecución que generó este protocolo (79 s). |
+| 11 | 13-12-2026 | 910 | 0 | Ejecución que generó este protocolo (83 s). |
 
 ## 8. Incidencias de configuración resueltas
 

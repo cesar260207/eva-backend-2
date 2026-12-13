@@ -7,11 +7,10 @@ deciden el acceso a los mantenedores, la revisión de evidencias, la auditoría 
 """
 from functools import wraps
 
-from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
 from django.contrib.auth.views import redirect_to_login
-from django.shortcuts import redirect
+from django.shortcuts import render
 
 from .models import Auditoria, Funcionario, Rol, UsuarioMaestro
 
@@ -234,18 +233,18 @@ def rol_requerido(*roles):
             if not request.user.is_authenticated:
                 return redirect_to_login(request.get_full_path())
             if not tiene_rol(request.user, *roles):
-                registrar_acceso_denegado(request)
-                messages.error(request, MENSAJE_SIN_PERMISO, fail_silently=True)
-                return redirect('inicio')
+                return _denegar(request, 'rol insuficiente')
             return vista(request, *args, **kwargs)
         return envoltura
     return decorador
 
 
-def _denegar(request, motivo):
-    registrar_acceso_denegado(request, motivo=motivo)
-    messages.error(request, MENSAJE_SIN_PERMISO, fail_silently=True)
-    return redirect('inicio')
+def _denegar(request, motivo, entidad='Acceso', identificador=None):
+    """Acceso denegado por permiso o rol (DEF-17): deja el intento en la auditoría y responde 403 con la página de
+    acceso denegado. La página solo lleva el aviso; no recibe nada de la vista negada, que no llega a ejecutarse.
+    Sin sesión no se llega aquí (se va al inicio de sesión), y un registro fuera del ámbito sigue respondiendo 404."""
+    registrar_acceso_denegado(request, entidad, identificador, motivo)
+    return render(request, '403.html', {'mensaje': MENSAJE_SIN_PERMISO}, status=403)
 
 
 def permiso_requerido(*permisos):
@@ -285,8 +284,6 @@ class RolRequeridoMixin(LoginRequiredMixin):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not tiene_rol(request.user, *self.roles_permitidos):
-            registrar_acceso_denegado(request)
-            messages.error(request, MENSAJE_SIN_PERMISO, fail_silently=True)
-            return redirect('inicio')
+            return _denegar(request, 'rol insuficiente')
         # Sin sesión, LoginRequiredMixin redirige al login.
         return super().dispatch(request, *args, **kwargs)

@@ -2,7 +2,8 @@
 
 La matriz ACCESOS es la especificación (README, «Seguridad y perfiles» y «Roles de trabajo y flujo», más las tablas de la
 Evaluación 3). La prueba recorre todas las rutas con cada perfil y compara: «sí» = la página responde 200; «no» = no la
-ve (404 o redirección a la portada, y nunca 200). Sin sesión, toda ruta interna pide iniciar sesión.
+ve, y nunca 200. Una sección negada por permiso o perfil responde 403 con la página de acceso denegado (DEF-17); un
+registro de otra delegación responde 404, para no revelar que existe. Sin sesión, toda ruta interna pide iniciar sesión.
 """
 from datetime import date, timedelta
 
@@ -58,6 +59,10 @@ ACCESOS_OTRA_DELEGACION = {
     'delegacion_ajena': {A, C}, 'actividad_ajena': {A, C}, 'tarea_ajena_editar': {A, C}, 'editar:vecino_ajeno': {A, C},
     'editar:hito_ajeno': {A, C}, 'editar:membresia_ajena': {A, C}, 'editar:organizacion_ajena': {A, C}, 'caso_social_ajeno': set(),
 }
+
+# Secciones protegidas por permiso o perfil (permiso_requerido, PermisoRequeridoMixin, rol_requerido): quien no las
+# tiene recibe 403 con la página de acceso denegado, no una redirección (DEF-17).
+DENEGADAS_CON_403 = {'auditoria_consulta', 'perfiles', 'delegados', 'mantenedores', 'compromiso_nuevo'}
 
 
 def rut(cuerpo):
@@ -145,6 +150,10 @@ class MatrizDeAccesosTests(EscenarioBase, TestCase):
                 codigo = self.client.get(url).status_code
                 if (codigo == 200) != (perfil in esperado[nombre]):
                     diferencias.append(f'{perfil:13} {nombre:28} {url} -> {codigo} (esperado {"sí" if perfil in esperado[nombre] else "no"})')
+                elif perfil not in esperado[nombre] and nombre in DENEGADAS_CON_403 and codigo != 403:
+                    diferencias.append(f'{perfil:13} {nombre:28} {url} -> {codigo} (esperado 403)')
+                elif perfil not in esperado[nombre] and nombre in ACCESOS_OTRA_DELEGACION and perfil in (D, P) and codigo != 404:
+                    diferencias.append(f'{perfil:13} {nombre:28} {url} -> {codigo} (esperado 404: registro de otra delegación)')
         self.assertEqual(diferencias, [], '\n' + '\n'.join(diferencias))
 
     def test_sin_sesion_toda_ruta_interna_pide_iniciar_sesion(self):
@@ -166,6 +175,8 @@ class MatrizDeAccesosTests(EscenarioBase, TestCase):
             if nombre in ('cambiar_contrasena',):
                 continue
             respuesta = self.client.get(url)
+            if nombre in DENEGADAS_CON_403 and respuesta.status_code != 403:
+                abiertas.append(f'{nombre}: {url} -> {respuesta.status_code} (esperado 403)')
             if respuesta.status_code == 200 and nombre not in ('panel', 'dashboard', 'semaforo', 'matriz_cargos', 'resumen', 'informe', 'alertas', 'tablero_analitico',
                                                                 'actividades', 'agenda', 'agenda_cartas', 'solicitudes'):
                 abiertas.append(f'{nombre}: {url}')
@@ -179,6 +190,7 @@ class MatrizDeAccesosTests(EscenarioBase, TestCase):
         self.client.force_login(self.coordinador_inactivo)
         for url in (reverse('mantenedores'), reverse('delegados'), reverse('mantenedor_lista', args=['vecinos'])):
             self.assertNotEqual(self.client.get(url).status_code, 200, url)
+        self.assertEqual(self.client.get(reverse('delegados')).status_code, 403)
 
     def test_las_paginas_permitidas_no_muestran_datos_de_otra_delegacion(self):
         """CP-EVA-065 CU-29.1 Restricción de búsqueda por ámbito (RF-032). Delegado y profesional no ven registros de Rural."""
