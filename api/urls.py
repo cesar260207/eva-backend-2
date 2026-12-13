@@ -11,6 +11,7 @@ from .actividades import ActividadViewSet, CatalogoViewSet, ItemMedibleViewSet
 from .autenticacion import ObtenerToken, RenovarToken, RevocarToken, VerificarToken
 from .cuenta import MiCuenta
 from .jwt import AutenticacionJWT
+from .movil import ArchivoDeEvidencia, EvidenciasDeActividad, FormularioActividad
 from .personas import AusenciaViewSet, FuncionarioViewSet, PeriodoViewSet
 from .territorio import DelegacionViewSet, HitoViewSet, TerritorioViewSet
 from .tubo import OrganizacionViewSet, TareaViewSet, VecinoViewSet
@@ -40,6 +41,10 @@ urlpatterns = [
     path('token/verify/', VerificarToken.as_view(), name='api_token_verify'),
     path('token/logout/', RevocarToken.as_view(), name='api_token_logout'),
     path('v1/yo/', MiCuenta.as_view(), name='api_mi_cuenta'),
+    # App móvil: van antes del router para que /actividades/{id}/evidencias/ no lo tome el ViewSet.
+    path('v1/formulario-actividad/', FormularioActividad.as_view(), name='api_formulario_actividad'),
+    path('v1/actividades/<int:pk>/evidencias/', EvidenciasDeActividad.as_view(), name='api_evidencias_actividad'),
+    path('v1/evidencias/<str:codigo>/archivo/', ArchivoDeEvidencia.as_view(), name='api_evidencia_archivo'),
     path('v1/', include(router.urls)),
 ]
 

@@ -246,7 +246,16 @@ class TareaViewSet(RecursoBase):
     def get_queryset(self):
         if not self.request.user.is_authenticated:
             return Compromiso.objects.none()
-        return _compromisos_autorizados(self.request.user).prefetch_related('historial__autor').select_related('vecino', 'organizacion')
+        tareas = _compromisos_autorizados(self.request.user).prefetch_related('historial__autor').select_related('vecino', 'organizacion')
+        if self.action != 'list':
+            return tareas
+        # ?mias=1: tareas a cargo de quien usa el token (su Tubo personal). ?estado=: ingresado, pendiente, proceso o realizado.
+        if self.request.query_params.get('mias') in ('1', 'true'):
+            funcionario = funcionario_de(self.request.user)
+            tareas = tareas.filter(funcionario_responsable=funcionario) if funcionario else tareas.none()
+        if self.request.query_params.get('estado') in dict(Compromiso.ESTADOS):
+            tareas = tareas.filter(estado=self.request.query_params['estado'])
+        return tareas
 
     def datos_extra(self):
         if self.action != 'create':

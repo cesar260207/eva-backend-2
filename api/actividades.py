@@ -9,14 +9,15 @@ Endpoints:
     /api/v1/items/           GET, POST         /api/v1/items/{id}/          GET, PUT, PATCH, DELETE
     /api/v1/actividades/     GET, POST         /api/v1/actividades/{id}/    GET, PUT, PATCH, DELETE
 """
-from django.db.models import Q
+from django.db.models import Count, Q
 from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from delegaciones_app.models import Actividad, Catalogo, Delegacion, ItemMedible, Organizacion
 from delegaciones_app.permisos import funcionario_de, puede_ver_todo
-from delegaciones_app.views import MENSAJE_SOLO_AUTOR, _actividades_autorizadas, _bloqueo_actividad
+from delegaciones_app.informes import filtrar_actividades
+from delegaciones_app.views import MENSAJE_SOLO_AUTOR, _actividades_autorizadas, _bloqueo_actividad, _bloqueo_evidencia
 
 from .base import OpcionesSegunPerfilMixin, RecursoBase, ValidacionDelModeloMixin
 
@@ -93,6 +94,9 @@ class ActividadSerializer(OpcionesSegunPerfilMixin, ValidacionDelModeloMixin, se
     delegacion_nombre = serializers.CharField(source='delegacion.nombre', read_only=True)
     item_nombre = serializers.CharField(source='item.nombre', read_only=True)
     catalogo_nombre = serializers.CharField(source='catalogo.nombre', read_only=True, default=None)
+    folio_tubo = serializers.CharField(source='compromiso.folio', read_only=True, default=None)
+    evidencias = serializers.SerializerMethodField()
+    puede_subir_evidencia = serializers.SerializerMethodField()
     # El código EVD lo genera el sistema; se excluye de la validación porque aún no existe.
     campos_excluidos_de_validacion = ('codigo_verificador',)
 
@@ -100,7 +104,8 @@ class ActividadSerializer(OpcionesSegunPerfilMixin, ValidacionDelModeloMixin, se
         model = Actividad
         fields = ['id', 'codigo_verificador', 'autor', 'delegacion', 'delegacion_nombre', 'item', 'item_nombre', 'catalogo',
                   'catalogo_nombre', 'fecha', 'lugar', 'solicitud_problema', 'accion', 'contacto_nombre', 'contacto_telefono',
-                  'organizacion', 'tipo_accion', 'estado', 'cuenta_puntaje', 'motivo_sin_puntaje', 'creada', 'actualizada']
+                  'organizacion', 'tipo_accion', 'estado', 'cuenta_puntaje', 'motivo_sin_puntaje', 'creada', 'actualizada',
+                  'folio_tubo', 'evidencias', 'puede_subir_evidencia']
         read_only_fields = ['codigo_verificador', 'estado', 'cuenta_puntaje', 'motivo_sin_puntaje', 'creada', 'actualizada']
         extra_kwargs = {'delegacion': {'required': False}}
 
@@ -118,6 +123,20 @@ class ActividadSerializer(OpcionesSegunPerfilMixin, ValidacionDelModeloMixin, se
             'item': ItemMedible.objects.filter(periodo__estado='abierto', cargo_id=getattr(funcionario, 'cargo_id', None)),
             'organizacion': Organizacion.objects.filter(Q(activa=True) & self.de_su_delegacion(funcionario)),
         }
+
+    def get_evidencias(self, actividad) -> int:
+        total = getattr(actividad, 'total_evidencias', None)
+        return total if total is not None else actividad.evidencias.count()
+
+    def get_puede_subir_evidencia(self, actividad) -> bool:
+        # Mismo criterio que el botón «Subir evidencia» de la web: solo el autor, y nunca aprobada ni de período cerrado.
+        request = self.context.get('request')
+        if not request:
+            return False
+        # El funcionario se busca una sola vez por respuesta, no una vez por cada actividad del listado.
+        if '_funcionario' not in self.context:
+            self.context['_funcionario'] = funcionario_de(request.user)
+        return _bloqueo_evidencia(self.context['_funcionario'], actividad) is None
 
     def validate_catalogo(self, catalogo):
         if catalogo and not catalogo.activo:
@@ -160,7 +179,19 @@ class ActividadViewSet(RecursoBase):
 
     def get_queryset(self):
         # Mismo alcance que la web: coordinación ve todo; los demás, su delegación.
-        return _actividades_autorizadas(self.request.user) if self.request.user.is_authenticated else Actividad.objects.none()
+        if not self.request.user.is_authenticated:
+            return Actividad.objects.none()
+        actividades = _actividades_autorizadas(self.request.user).select_related('compromiso')
+        if self.action != 'list':
+            return actividades
+        # Filtros del listado (los mismos de la web): ?delegacion=, ?estado=, ?periodo=, ?desde= y ?hasta= (AAAA-MM-DD);
+        # ?mias=1 deja solo las que registró quien usa el token. Se aplican dentro del alcance, nunca lo amplían.
+        actividades = filtrar_actividades(actividades, {clave: self.request.query_params.get(clave)
+                                                        for clave in ('delegacion', 'estado', 'periodo', 'desde', 'hasta')})
+        if self.request.query_params.get('mias') in ('1', 'true'):
+            funcionario = funcionario_de(self.request.user)
+            actividades = actividades.filter(funcionario_autor=funcionario) if funcionario else actividades.none()
+        return actividades.annotate(total_evidencias=Count('evidencias', distinct=True))
 
     def datos_extra(self):
         if self.action != 'create':

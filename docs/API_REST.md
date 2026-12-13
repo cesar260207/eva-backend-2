@@ -281,6 +281,28 @@ debe cuidar dónde guarda los tokens y por dónde viajan.
 | Tareas del Tubo | `GET/POST /api/v1/tareas/`, `PATCH /api/v1/tareas/{id}/` |
 | Confirmar una tarea (Delegado o coordinación) | `POST /api/v1/tareas/{id}/confirmar/` |
 | Cambiar el plazo con motivo (Delegado o coordinación) | `POST /api/v1/tareas/{id}/plazo/` |
+| Opciones del formulario de actividad según el perfil, y tope diario | `GET /api/v1/formulario-actividad/` |
+| Registrar una actividad con las reglas del formulario web (también «Ingresar al Tubo») | `POST /api/v1/formulario-actividad/` |
+| Mis actividades / las de una delegación | `GET /api/v1/actividades/?mias=1`, `?delegacion=`, `?estado=`, `?desde=`, `?hasta=` (AAAA-MM-DD) |
+| Mis tareas del Tubo | `GET /api/v1/tareas/?mias=1`, `?estado=` |
+| Evidencias de una actividad y si el usuario puede subir | `GET /api/v1/actividades/{id}/evidencias/` |
+| Subir una evidencia (multipart: `archivo` y `comentario`) | `POST /api/v1/actividades/{id}/evidencias/` |
+| Abrir el archivo de una evidencia (con el token) | `GET /api/v1/evidencias/{codigo}/archivo/` |
+
+Estos endpoints están en `api/movil.py` y sus pruebas en `api/test_movil.py` (`python manage.py test api.test_movil`).
+No duplican reglas: usan `ActividadForm`, `EvidenciaForm`, `registrar_actividad`, `subir_evidencia` e
+`ingresar_actividad`, con el mismo alcance por delegación que la web. Solo el autor sube evidencias; una actividad
+aprobada o de un período cerrado no admite más. Además de la extensión y el tamaño (5 MB), el servidor revisa que
+los primeros bytes del archivo correspondan a un JPG, PNG o PDF. Nginx debe aceptar cuerpos de al menos 6 MB
+(`client_max_body_size 6M;`).
+
+Ejemplo de registro (respuesta 201):
+
+```json
+{"detalle": "Actividad creada con código EVD-20261212-A19BCA. Ingresó al Tubo con el folio AGR-20261212-FCFE7. Ahora sube su evidencia.",
+ "datos": {"id": 1, "codigo_verificador": "EVD-20261212-A19BCA", "estado": "pendiente", "cuenta_puntaje": true, "motivo_sin_puntaje": null, "folio_tubo": "AGR-20261212-FCFE7"},
+ "tope_diario": {"ingresos": 1, "maximo": 7, "alcanzado": false, "texto": "Hoy llevas 1 de 7 ingresos permitidos."}}
+```
 
 `/api/v1/yo/` sirve para ocultar botones (por ejemplo, «Confirmar» a un Profesional), pero no reemplaza la seguridad:
 el servidor revisa cada permiso de nuevo y responde 403 si no corresponde.
@@ -311,7 +333,3 @@ el servidor revisa cada permiso de nuevo y responde 403 si no corresponde.
 Basta cambiar la contraseña de la cuenta o desactivar al funcionario: desde ese momento el access y el refresh
 guardados en el teléfono responden 401.
 
-### Lo que la API todavía no hace
-
-- Subir archivos de evidencia (fotos) desde el teléfono: los endpoints reciben solo JSON.
-- Ingresar una actividad al Tubo desde la API.
