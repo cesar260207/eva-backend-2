@@ -251,9 +251,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .btn-a11y .icono { width: 1.1em; height: 1.1em; }
 .utilidad-acciones { display: flex; align-items: center; gap: var(--e2); }
 .utilidad-acciones .dropdown-menu { min-width: 11rem; }
-.menu-tema .dropdown-item { gap: .55rem; }
-.menu-tema .dropdown-item[aria-pressed="true"] { color: var(--acento-fuerte); font-weight: 700; }
-.menu-tema .dropdown-item[aria-pressed="true"]::after { content: ""; width: 8px; height: 8px; margin-left: auto; border-radius: 999px; background: var(--acento); }
 .grupo-tema { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); padding-left: var(--e3); border-left: 1px solid var(--line); }
 .grupo-tema-titulo { margin-right: var(--e1); color: var(--muted); font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
@@ -898,7 +895,8 @@ html.a11y-font-2 { font-size: 150%; }  /* 24 px */
     html.a11y-font-1 .sgr-nav .navbar-nav, html.a11y-font-2 .sgr-nav .navbar-nav { flex-wrap: wrap; justify-content: flex-end; }
 }
 html.a11y-subrayar a:not(.btn):not(.nav-link):not(.dropdown-item):not(.mosaico):not(.navbar-brand):not(.delegacion-enlace) { text-decoration: underline !important; text-decoration-thickness: 2px !important; }
-/* Alto contraste: todos los textos quedan en 7:1 o más (ver la guía de estilo). */
+/* Alto contraste claro (negro sobre blanco): todos los textos quedan en 7:1 o más (ver la guía de estilo).
+   Con el tema oscuro se usa el bloque siguiente, de alto contraste oscuro (blanco sobre negro). */
 html.a11y-contrast {
     --ink: #000000; --muted: #2b2b2b; --paper: #ffffff; --paper-2: #ffffff; --line: #000000; --line-strong: #000000;
     --terracotta: #6e1a12; --terracotta-dark: #4d120c; --terracotta-soft: #ffffff; --clay: #6e1a12;
@@ -923,6 +921,39 @@ html.a11y-contrast .page-intro, html.a11y-contrast .text-muted, html.a11y-contra
 html.a11y-contrast .hero, html.a11y-contrast .portada-seccion-alterna { background: #fff; }
 html.a11y-contrast .hero-sgr, html.a11y-contrast .banda-cierre { background: #4d120c; }
 html.a11y-contrast .footer { background: #000; }
+
+/* Alto contraste oscuro: tema oscuro + alto contraste. Blanco sobre negro, bordes blancos y acentos claros.
+   Contrastes sobre #000: texto 21:1, texto secundario 16,8:1, acento 10,6:1, estados 11:1 o más. */
+html.a11y-contrast[data-bs-theme="dark"] {
+    --ink: #ffffff; --muted: #e6e6e6; --paper: #000000; --paper-2: #000000; --panel: #000000; --line: #ffffff; --line-strong: #ffffff;
+    --terracotta-soft: #000000; --acento: #ffa08a; --acento-fuerte: #ffc4b5; --texto-2: #ffffff; --fondo-campo: #000000;
+    --fondo-suave: #000000; --fondo-hover: #1f1f1f; --fondo-filtros: #000000; --fondo-aviso: #000000; --fila-hover: #1f1f1f;
+    --thead-fondo: #000000; --borde-tabla: #ffffff; --borde-hover: #ffffff; --seleccion: #6e1a12;
+    --encabezado-fondo: #000000; --encabezado-vidrio: #000000; --utilidad-fondo: #000000; --pie-fondo: #000000;
+    --verde-texto: #7ee2a8; --verde-texto-fuerte: #7ee2a8; --ambar-texto: #ffc966; --rojo-texto: #ffa3b5; --rojo-borde: #ffa3b5;
+    --neutro: #ffffff; --info: #b8cbff;
+    --verde-fondo: #000000; --ambar-fondo: #000000; --rojo-fondo: #000000; --neutro-fondo: #000000; --info-fondo: #000000;
+    --sombra: 0 0 0 0 transparent; --sombra-alta: 0 0 0 2px #ffffff; --sombra-ingreso: 0 0 0 2px #ffffff;
+    --bs-body-color: #fff; --bs-body-bg: #000; --bs-link-color: #ffa08a; --bs-link-color-rgb: 255, 160, 138;
+    --bs-link-hover-color-rgb: 255, 196, 181; --bs-emphasis-color: #fff; --bs-heading-color: #fff;
+    --bs-secondary-bg: #000; --bs-tertiary-bg: #000; --bs-border-color: #fff;
+}
+html.a11y-contrast[data-bs-theme="dark"] body { background: #000; }
+html.a11y-contrast[data-bs-theme="dark"] .sgr-header { background: #000; border-bottom-color: #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .panel, html.a11y-contrast[data-bs-theme="dark"] .card, html.a11y-contrast[data-bs-theme="dark"] .metric, html.a11y-contrast[data-bs-theme="dark"] .mosaico, html.a11y-contrast[data-bs-theme="dark"] .cifra, html.a11y-contrast[data-bs-theme="dark"] .paso, html.a11y-contrast[data-bs-theme="dark"] .pregunta, html.a11y-contrast[data-bs-theme="dark"] .delegacion-tarjeta, html.a11y-contrast[data-bs-theme="dark"] .filtros, html.a11y-contrast[data-bs-theme="dark"] .ingreso-tarjeta, html.a11y-contrast[data-bs-theme="dark"] .territorio-tarjeta, html.a11y-contrast[data-bs-theme="dark"] .esquema-nombre, html.a11y-contrast[data-bs-theme="dark"] .chip-delegacion, html.a11y-contrast[data-bs-theme="dark"] .panel-hero, html.a11y-contrast[data-bs-theme="dark"] .cifras-panel, html.a11y-contrast[data-bs-theme="dark"] .tarjeta-mantenedor, html.a11y-contrast[data-bs-theme="dark"] .tarea-tarjeta, html.a11y-contrast[data-bs-theme="dark"] .tablero-columna { border-color: #fff !important; background: #000; }
+html.a11y-contrast[data-bs-theme="dark"] .panel-hero { background: #000; }
+html.a11y-contrast[data-bs-theme="dark"] .cifras-panel { background: #000; }
+html.a11y-contrast[data-bs-theme="dark"] .anillo-pista { stroke: #8c8c8c; }
+html.a11y-contrast[data-bs-theme="dark"] .form-control, html.a11y-contrast[data-bs-theme="dark"] .form-select { border-color: #fff; background-color: #000; color: #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .table { --bs-table-bg: #000; --bs-table-color: #fff; --bs-table-border-color: #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .table thead th { background: #000; color: #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .page-intro, html.a11y-contrast[data-bs-theme="dark"] .text-muted, html.a11y-contrast[data-bs-theme="dark"] .form-text { color: #e6e6e6 !important; }
+html.a11y-contrast[data-bs-theme="dark"] .hero, html.a11y-contrast[data-bs-theme="dark"] .portada-seccion-alterna { background: #000; }
+html.a11y-contrast[data-bs-theme="dark"] .footer { background: #000; border-top: 2px solid #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .btn-a11y, html.a11y-contrast[data-bs-theme="dark"] .btn-outline-secondary, html.a11y-contrast[data-bs-theme="dark"] .btn-light { border: 2px solid #fff; background: #000; color: #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .btn-a11y[aria-pressed="true"] { background: #fff; color: #000; }
+html.a11y-contrast[data-bs-theme="dark"] .btn-primary { border: 2px solid #fff; }
+html.a11y-contrast[data-bs-theme="dark"] .dropdown-menu { --bs-dropdown-bg: #000; --bs-dropdown-color: #fff; --bs-dropdown-border-color: #fff; --bs-dropdown-link-color: #fff; --bs-dropdown-link-hover-bg: #1f1f1f; }
 
 /* Pantalla mediana y chica (puntos de quiebre de Bootstrap: 576, 768, 992 y 1200) */
 @media (max-width: 991.98px) {
@@ -954,7 +985,6 @@ html.a11y-contrast .footer { background: #000; }
     .app-shell h1.page-title { font-size: 1.5rem; }
     .sgr-utilidad span { display: none; }
     .sgr-utilidad .container-fluid { justify-content: flex-end; }
-    .utilidad-texto { display: none; }
     .grupo-tema { padding-left: 0; border-left: 0; flex-basis: 100%; }
     .hero-sgr { padding: 1.5rem; }
     .page-header { align-items: stretch; }

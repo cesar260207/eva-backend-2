@@ -2,7 +2,8 @@
  * SGR · tema claro u oscuro. Se carga en el <head>, sin defer y antes del CSS, para poner
  * data-bs-theme en <html> antes de que se dibuje la página (así no parpadea en blanco).
  * También aplica las preferencias de accesibilidad guardadas, por la misma razón.
- * Opciones del tema: «claro», «oscuro» o «auto» (sigue al sistema). El alto contraste manda sobre el tema.
+ * Opciones del tema: «claro», «oscuro» o «auto» (sigue al sistema). El alto contraste se combina con el tema:
+ * hay alto contraste claro (negro sobre blanco) y alto contraste oscuro (blanco sobre negro).
  * El resto del comportamiento (botones, cambios del sistema) está en sgr.js.
  */
 (function () {
@@ -24,8 +25,7 @@
     }
 
     function aplicar(tema) {
-        var oscuro = !raiz.classList.contains('a11y-contrast') &&
-            (tema === 'oscuro' || (tema === 'auto' && !!sistema && sistema.matches));
+        var oscuro = tema === 'oscuro' || (tema === 'auto' && !!sistema && sistema.matches);
         raiz.setAttribute('data-bs-theme', oscuro ? 'dark' : 'light');
         return oscuro;
     }
