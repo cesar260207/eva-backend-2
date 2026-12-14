@@ -556,7 +556,7 @@ DEFECTOS = [
                         CAR + 'ListadoPaginadoTests.test_la_pagina_no_crece_con_el_volumen'],
     },
     {
-        'pr': 'PR «DEF-17: acceso denegado responde 403» (rama fix/def-17-acceso-403) en proyecto-de-titulo-en-local',
+        'pr': 'PR «DEF-17: acceso denegado responde 403» (rama fix/def-17-acceso-403) en eva-backend-2',
         'codigo': 'DEF-17', 'caso': 'CP-37', 'fecha': '08-12-2026', 'severidad': 'Baja', 'etiqueta': 'menor', 'parte': 'C',
         'detectado': 'CP-SEL-003 (Selenium)',
         'descripcion': 'Al entrar por URL a una página no permitida, el sistema redirige al inicio con el aviso de permiso en vez de responder 403.',

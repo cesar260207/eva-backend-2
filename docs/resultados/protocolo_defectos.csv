@@ -23,3 +23,16 @@ DEF-21;CP-17;08-12-2026;Baja;Prueba manual del 08-12-2026 (semáforo del Delegad
 DEF-22;CP-41;08-12-2026;Baja;Prueba manual del 08-12-2026 (panel del Profesional);Aprobado;Corregido y verificado
 DEF-23;CP-23;08-12-2026;Baja;Prueba manual del 08-12-2026 (ficha de actividad);Aprobado;Corregido y verificado
 DEF-24;CP-38;08-12-2026;Baja;Prueba manual del 08-12-2026 (formulario de actividad);Aprobado;No reproducido
+DEF-25;CP-45;12-12-2026;Alta;Prueba de volumen del 12-12-2026 (30 delegaciones, 23.475 actividades, MySQL y Gunicorn);Aprobado;Corregido y verificado
+DEF-26;CP-44;12-12-2026;Baja;Prueba de volumen del 12-12-2026 (segunda carga después de --borrar);Aprobado;Corregido y verificado
+DEF-27;CP-44;12-12-2026;Baja;Suite completa ejecutada sobre MySQL (MariaDB 10.11) el 12-12-2026;Aprobado;Corregido y verificado
+DEF-28;CP-21;12-12-2026;Alta;Revisión de seguridad de la API REST antes de la app Android (12-12-2026);Bloqueado;Abierto
+DEF-29;CP-08;12-12-2026;Crítica;Revisión de seguridad de la API REST (12-12-2026);Bloqueado;Abierto
+DEF-30;CP-07;12-12-2026;Media;Revisión de seguridad de la API REST (12-12-2026);Bloqueado;Abierto
+DEF-31;CP-06;12-12-2026;Media;Revisión de seguridad de la API REST (12-12-2026);Bloqueado;Abierto
+DEF-32;CP-08;12-12-2026;Media;Revisión de seguridad de la API REST (12-12-2026);Bloqueado;Abierto
+DEF-33;CP-07;12-12-2026;Baja;Revisión de seguridad de la API REST (12-12-2026);Bloqueado;Abierto
+DEF-34;CP-45;12-12-2026;Alta;Prueba de volumen del 12-12-2026 (30 delegaciones, 481 funcionarios, 23.475 actividades, MySQL y Gunicorn);No ejecutado;Abierto
+DEF-35;CP-48;12-12-2026;Alta;Prueba de volumen del 12-12-2026 (30 delegaciones, 23.475 actividades, 2.200 tareas);No ejecutado;Abierto
+DEF-36;CP-32;12-12-2026;Baja;Revisión responsiva con un navegador automatizado a 390 px de ancho (12-12-2026);No ejecutado;Abierto
+DEF-37;CP-36;12-12-2026;Baja;Prueba manual del ingreso en Microsoft Edge (12-12-2026);No ejecutado;Abierto
