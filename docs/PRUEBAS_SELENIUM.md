@@ -56,7 +56,7 @@ delegación Centro.
 | --- | --- | --- | --- | --- |
 | CP-SEL-001 | HU-26 Login (RF-002, RNF-004) | Ingresar con la clave correcta y abrir el panel | Entra a su panel con «Mis metas de este período» | Aprobado |
 | CP-SEL-002 | HU-26 Login (RF-002, RNF-004) | Ingresar con una clave errónea | Sigue en /login/ y ve «… nombre de usuario y clave correctos …» | Aprobado |
-| CP-SEL-003 | CU-26.1 Denegar acceso por perfil (RF-002, RNF-005) | Abrir /administracion/ como Profesional y luego /administracion/auditoria/ por URL | Solo ve los catálogos que consulta; la auditoría se le niega | Aprobado: se le niega con redirección y aviso, no con 403 (DEF-17) |
+| CP-SEL-003 | CU-26.1 Denegar acceso por perfil (RF-002, RNF-005) | Abrir /administracion/ como Profesional y luego /administracion/auditoria/ por URL | Solo ve los catálogos que consulta; la auditoría se le niega | Aprobado: recibe la página de acceso denegado (403) y el intento queda en la auditoría (DEF-17 corregido) |
 | CP-SEL-004 | CU-01 y CU-09, PARTE 0.1 (RF-009, RF-012, RF-059) | Registrar una actividad marcando «Ingresar al Tubo» y subir el PDF | Actividad con evidencia y tarea del Tubo a su cargo, con el ítem «tubo» | Aprobado |
 | CP-SEL-005 | CU-11, PARTE 0.2 (RN-003, RN-009) | Leer el porcentaje del panel del Delegado, aprobar la actividad y volver | Mensaje «… aprobada. Suma 1 a la meta …» y el porcentaje sube | Aprobado |
 | CP-SEL-006 | CU-13.2 (RF-050, RF-059) | Confirmar como Realizada una tarea En proceso | Sube el ítem del Tubo y el porcentaje de la delegación | Aprobado |
@@ -77,7 +77,7 @@ de migraciones de `test_integracion`. Ya está corregido.
 
 | Defecto | Severidad | Detectado por | Estado |
 | --- | --- | --- | --- |
-| DEF-17: al entrar por URL a una página no permitida se redirige con aviso en vez de responder 403 | menor | CP-SEL-003 | Abierto, menor: el acceso queda bloqueado y auditado |
+| DEF-17: al entrar por URL a una página no permitida se redirige con aviso en vez de responder 403 | menor | CP-SEL-003 | Corregido y verificado (13-12-2026) |
 | DEF-18: la alerta «Avance bajo el umbral» usaba punto decimal | menor | Captura de CP-SEL-007 | Corregido y verificado (CP-PAN-026) |
 | DEF-19: en la suite completa la clase Selenium fallaba en setUpClass y los 9 casos quedaban sin ejecutar | mayor | protocolo_pruebas en serie | Corregido y verificado |
 

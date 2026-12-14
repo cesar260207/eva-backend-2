@@ -671,7 +671,7 @@ class PermisosTests(TestCase):
 		usuario.is_active = False
 		self.assertEqual(roles_de(usuario), frozenset())
 
-	def test_mixin_deja_pasar_al_rol_permitido_y_redirige_a_los_demas(self):
+	def test_mixin_deja_pasar_al_rol_permitido_y_responde_403_a_los_demas(self):
 		class VistaDePrueba(RolRequeridoMixin, View):
 			roles_permitidos = ('administrador', 'coordinador')
 
@@ -681,18 +681,20 @@ class PermisosTests(TestCase):
 		vista = VistaDePrueba.as_view()
 		self.assertEqual(self._llamar(vista, self._usuario('coord2', 'coordinador')).status_code, 200)
 		sin_permiso = self._llamar(vista, self._usuario('func2', 'funcionario'))
-		self.assertEqual((sin_permiso.status_code, sin_permiso.url), (302, reverse('inicio')))
+		self.assertEqual(sin_permiso.status_code, 403)
+		self.assertIn('No tienes permiso', sin_permiso.content.decode())
 		anonimo = self._llamar(vista, AnonymousUser())
 		self.assertEqual((anonimo.status_code, anonimo.url), (302, f"{reverse('login')}?next=/prueba/"))
 
-	def test_decorador_deja_pasar_al_rol_permitido_y_redirige_a_los_demas(self):
+	def test_decorador_deja_pasar_al_rol_permitido_y_responde_403_a_los_demas(self):
 		@rol_requerido('delegado')
 		def vista(request):
 			return HttpResponse('ok')
 
 		self.assertEqual(self._llamar(vista, self._usuario('delegado-test', 'delegado')).status_code, 200)
 		sin_permiso = self._llamar(vista, self._usuario('func3', 'funcionario'))
-		self.assertEqual((sin_permiso.status_code, sin_permiso.url), (302, reverse('inicio')))
+		self.assertEqual(sin_permiso.status_code, 403)
+		self.assertIn('No tienes permiso', sin_permiso.content.decode())
 		anonimo = self._llamar(vista, AnonymousUser())
 		self.assertEqual((anonimo.status_code, anonimo.url), (302, f"{reverse('login')}?next=/prueba/"))
 
@@ -1933,7 +1935,7 @@ class AuditoriaTests(BaseOperacion):
 		contenido = respuesta.content.decode().split('<main', 1)[1]
 		self.assertNotIn('method="post"', contenido)
 		self.client.force_login(self.coordinador)
-		self.assertRedirects(self.client.get(url), reverse('inicio'))
+		self.assertContains(self.client.get(url), 'No tienes permiso', status_code=403)
 		self.assertTrue(self._evento('acceso_denegado').exists())
 
 	def test_el_indice_de_mantenedores_enlaza_la_auditoria_solo_al_administrador(self):

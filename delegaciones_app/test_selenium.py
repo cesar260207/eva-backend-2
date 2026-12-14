@@ -20,10 +20,11 @@ from unittest import SkipTest
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
+from django.urls import reverse
 from django.utils import timezone
 
 from .management.commands.seed_demo import pdf_demo
-from .models import Actividad, Cargo, Catalogo, Compromiso, Delegacion, Indicador, ItemMedible, MensajeDelegado, Meta, Periodo
+from .models import Actividad, Auditoria, Cargo, Catalogo, Compromiso, Delegacion, Indicador, ItemMedible, MensajeDelegado, Meta, Periodo
 from .paginas_selenium import (
     NavegadorNoDisponible, PaginaActividadNueva, PaginaEvidencia, PaginaIngreso, PaginaPanel, PaginaRevision, PaginaSemaforo, PaginaTubo,
     abrir_navegador, cerrar_navegador,
@@ -145,8 +146,9 @@ class FlujosCriticosSeleniumTests(StaticLiveServerTestCase):
         """CP-SEL-003 CU-26.1 Denegar acceso por perfil (RF-002, RNF-005). Sin opciones de administración; por URL se le niega.
 
         El Profesional solo consulta catálogos (organizaciones, vecinos, territorios, hitos y subtipos): no ve funcionarios,
-        roles, períodos, metas, perfiles ni auditoría. La guía espera un 403 al entrar por URL; el sistema redirige al
-        inicio con el mensaje de permiso y registra el intento (defecto DEF-17, menor)."""
+        roles, períodos, metas, perfiles ni auditoría. Al entrar por URL recibe la página de acceso denegado (403, DEF-17
+        corregido): el aviso de permiso, la barra de navegación y el enlace a «Mi panel», sin datos de la auditoría; el
+        intento queda registrado."""
         self.ingresar(self.usuario_profesional)
         indice = PaginaPanel(self.navegador, self.live_server_url).abrir('/administracion/')
         for ruta in ('/administracion/funcionarios/', '/administracion/roles/', '/administracion/periodos/', '/administracion/metas/',
@@ -155,8 +157,13 @@ class FlujosCriticosSeleniumTests(StaticLiveServerTestCase):
         self.assertTrue(indice.hay_enlace_a('/administracion/organizaciones/'), 'sí consulta las organizaciones')
         self.captura(indice, 'CP-SEL-003', '1_solo_consulta')
         indice.abrir('/administracion/auditoria/')
-        self.assertFalse(indice.ruta_actual().startswith('/administracion/auditoria/'), 'no debe quedar en la auditoría')
-        self.assertTrue(any('permiso' in mensaje.lower() for mensaje in indice.mensajes()), indice.mensajes())
+        contenido = indice.texto('main')
+        self.assertIn('Acceso denegado', contenido)
+        self.assertIn('No tienes permiso', contenido)
+        self.assertNotIn('Auditoría de cambios', contenido, 'no debe mostrar la auditoría')
+        self.assertTrue(indice.elementos(f'main a[href="{reverse("panel")}"]'), 'ofrece volver a «Mi panel»')
+        self.assertTrue(indice.hay_enlace_a(reverse('actividades')), 'conserva la barra de navegación')
+        self.assertTrue(Auditoria.objects.filter(evento='acceso_denegado', identificador_registro='/administracion/auditoria/').exists())
         self.captura(indice, 'CP-SEL-003', '2_acceso_denegado')
 
     def test_el_profesional_registra_con_evidencia_e_ingresa_al_tubo(self):

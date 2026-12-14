@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .models import Auditoria, Cargo, Compromiso, Delegacion, Funcionario, Organizacion, Rol
 from .permisos import (
-    PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO, PERFIL_FUNCIONARIO, PERFILES, delegacion_propia, perfil_de, puede_revisar,
+    MENSAJE_SIN_PERMISO, PERFIL_ADMINISTRADOR, PERFIL_COORDINADOR, PERFIL_DELEGADO, PERFIL_FUNCIONARIO, PERFILES, delegacion_propia, perfil_de, puede_revisar,
     puede_ver_todo,
 )
 from .pruebas_base import CLAVE_PRUEBA, crear_funcionario
@@ -285,7 +285,7 @@ class AccesoPorPerfilTests(TestCase):
         for url in (reverse('mantenedor_lista', args=['catalogo']), reverse('mantenedor_lista', args=['ajustes']), reverse('mantenedor_lista', args=['ausencias'])):
             self.assertEqual(self.client.get(url).status_code, 404, url)
         for url in (reverse('perfiles'), reverse('auditoria_consulta')):
-            self.assertRedirects(self.client.get(url), reverse('inicio'), msg_prefix=url)
+            self.assertContains(self.client.get(url), 'No tienes permiso', status_code=403, msg_prefix=url)
         self.assertContains(self.client.get(reverse('panel')), reverse('mantenedores'))
 
     def test_el_coordinador_no_gestiona_usuarios_ni_perfiles(self):
@@ -296,7 +296,28 @@ class AccesoPorPerfilTests(TestCase):
         url_funcionarios = reverse('mantenedor_lista', args=['funcionarios'])
         self.assertEqual(self.client.get(url_funcionarios).status_code, 404)
         url_perfiles = reverse('perfiles')
-        self.assertRedirects(self.client.get(url_perfiles), reverse('inicio'), msg_prefix=url_perfiles)
+        self.assertContains(self.client.get(url_perfiles), 'No tienes permiso', status_code=403, msg_prefix=url_perfiles)
+
+    def test_el_profesional_recibe_403_al_entrar_por_url_a_la_auditoria(self):
+        """CU-26.1 Restringir acceso por perfil (RF-002, RF-036). DEF-17: un Profesional que escribe /administracion/auditoria/
+        recibe 403 con la página de acceso denegado (no una redirección), el intento queda en la auditoría y la página no
+        muestra datos de la auditoría."""
+        Auditoria.registrar_evento(self.administrador, 'editar', 'Cargo', 'REGISTRO-RESERVADO-DEF17', {'nombre': 'Antes'}, {'nombre': 'Después'})
+        url = reverse('auditoria_consulta')
+        self.client.force_login(self.funcionario)
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertTemplateUsed(respuesta, '403.html')
+        self.assertContains(respuesta, MENSAJE_SIN_PERMISO, status_code=403)
+        # La barra de navegación normal y el enlace para volver a «Mi panel».
+        self.assertContains(respuesta, 'Menú principal', status_code=403)
+        self.assertContains(respuesta, f'href="{reverse("panel")}">Volver a Mi panel</a>', status_code=403, html=False)
+        # Nada de la página negada: ni su título, ni la tabla, ni los registros.
+        for texto in ('Auditoría de cambios', '<th>Valor anterior</th>', 'REGISTRO-RESERVADO-DEF17'):
+            self.assertNotContains(respuesta, texto, status_code=403)
+        intento = Auditoria.objects.get(evento='acceso_denegado', identificador_registro=url)
+        self.assertEqual(intento.funcionario, self.funcionario.funcionario)
+        self.assertIn('permiso insuficiente', intento.valor_nuevo)
 
     def test_la_pagina_de_perfiles_lista_permisos_y_usuarios(self):
         """CU-26 Consultar perfiles y permisos (RF-002). Solo lectura para el administrador."""

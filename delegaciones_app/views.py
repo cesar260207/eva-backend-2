@@ -22,7 +22,7 @@ from .reglas import estado_tope_diario
 from .rut import es_rut_valido, normalizar_rut
 from .tubo import AVISO_SIN_ITEM, ingresar_actividad, ingresar_caso_social
 from .permisos import (
-    ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad,
+    ADMINISTRADOR, COORDINADOR, DELEGADO, FUNCIONARIO, _denegar, delegacion_propia, funcionario_de, puede_crear_tarea, puede_eliminar_actividad,
     puede_confirmar_tarea, puede_ingresar_al_revisar, puede_ingresar_al_tubo, puede_revisar,
     puede_ver_todo, registrar_acceso_denegado, rol_requerido, tiene_rol,
 )
@@ -602,8 +602,7 @@ def actividad_eliminar(request, codigo):
 @login_required
 def compromiso_nuevo(request):
     if not puede_crear_tarea(request.user):
-        registrar_acceso_denegado(request, 'Compromiso', None, 'rol insuficiente')
-        return redirect('inicio')
+        return _denegar(request, 'rol insuficiente', 'Compromiso')
     funcionario = _funcionario_requerido(request)
     if funcionario is None:
         return redirect('inicio')

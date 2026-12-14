@@ -117,10 +117,11 @@ class DecoradorRolUnitTests(TestCase):
         respuesta = self.vista(peticion(crear_funcionario('adm-dec', 'administrador')))
         self.assertEqual((respuesta.status_code, respuesta.content), (200, b'ok'))
 
-    def test_sin_el_rol_redirige_y_registra_el_intento(self):
-        """CU-26.1 Denegar acceso por ámbito (RF-036). Un rol insuficiente queda en la auditoría."""
+    def test_sin_el_rol_responde_403_y_registra_el_intento(self):
+        """CU-26.1 Denegar acceso por ámbito (RF-036). Un rol insuficiente recibe 403 (DEF-17) y queda en la auditoría."""
         respuesta = self.vista(peticion(crear_funcionario('func-dec', 'funcionario'), ruta='/administracion/'))
-        self.assertEqual((respuesta.status_code, respuesta['Location']), (302, '/'))
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertIn('No tienes permiso', respuesta.content.decode())
         registro = Auditoria.objects.get(evento='acceso_denegado')
         self.assertEqual(registro.identificador_registro, '/administracion/')
         self.assertIn('rol insuficiente', registro.valor_nuevo)

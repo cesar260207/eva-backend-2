@@ -34,6 +34,8 @@ MANTENEDORES = {
     'org': 'organizaciones', 'del': 'delegaciones', 'car': 'cargos', 'rol': 'roles', 'fun': 'funcionarios',
     'cat': 'catalogo', 'per': 'periodos', 'par': 'parametros', 'item': 'items', 'meta': 'metas',
 }
+# Pantallas protegidas por permiso o perfil: quien no es actor recibe 403 con la página de acceso denegado (DEF-17).
+CASOS_DENEGADOS_CON_403 = {'delegado', 'auditoria', 'perfiles'}
 
 
 class ActoresDeLosCasosDeUsoTests(TestCase):
@@ -85,7 +87,8 @@ class ActoresDeLosCasosDeUsoTests(TestCase):
         return pantallas
 
     def test_cada_pantalla_responde_solo_a_los_actores_de_su_caso(self):
-        """CU-26.1 Denegar acceso por ámbito (RF-002, RF-036). 200 para los actores del cuadro y 404 o redirección para el resto."""
+        """CU-26.1 Denegar acceso por ámbito (RF-002, RF-036). 200 para los actores del cuadro; para el resto, 403 en las
+        secciones protegidas por permiso o perfil (DEF-17) y 404 o redirección en las demás."""
         comparaciones = 0
         for clave, urls in self.pantallas().items():
             caso = DATOS.CASOS[clave]
@@ -95,7 +98,10 @@ class ActoresDeLosCasosDeUsoTests(TestCase):
                 for url in urls:
                     comparaciones += 1
                     with self.subTest(caso=f'{caso["cu"]} {caso["nombre"]}', perfil=actor, url=url):
-                        self.assertEqual(self.client.get(url).status_code == 200, actor in actores)
+                        codigo = self.client.get(url).status_code
+                        self.assertEqual(codigo == 200, actor in actores)
+                        if actor not in actores and clave in CASOS_DENEGADOS_CON_403:
+                            self.assertEqual(codigo, 403)
         # 46 pantallas por 4 perfiles: la evidencia de que los cuadros cuadran con el sistema.
         self.assertEqual(comparaciones, 184)
 
