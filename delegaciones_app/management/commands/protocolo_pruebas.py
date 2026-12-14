@@ -23,6 +23,11 @@ from delegaciones_app import protocolo
 from delegaciones_app.management.commands.plan_pruebas import ResultadoPorPrueba, _pruebas
 
 
+# Aplicaciones cuyas pruebas ejecuta el protocolo. Incluye api: las reejecuciones de los defectos de la API REST
+# (DEF-28 a DEF-33) están en api.tests y, sin ella, quedaban «no ejecutadas» y esos defectos figuraban abiertos.
+APLICACIONES_PROBADAS = ['delegaciones_app', 'gestion_app', 'api']
+
+
 def _celda(texto):
     return str(texto).replace('|', '\\|').replace('\n', ' ')
 
@@ -48,7 +53,7 @@ class Command(BaseCommand):
         (salida / 'resultados').mkdir(parents=True, exist_ok=True)
         runner = DiscoverRunner(verbosity=0, interactive=False)
         runner.setup_test_environment()
-        suite = runner.build_suite(['delegaciones_app', 'gestion_app'])
+        suite = runner.build_suite(APLICACIONES_PROBADAS)
         pruebas = list(_pruebas(suite))
         self.stdout.write(f'Ejecutando {len(pruebas)} pruebas...')
         bases = runner.setup_databases()

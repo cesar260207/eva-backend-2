@@ -914,7 +914,7 @@ PLAN = {
     'estrategia': [
         ('Unitarias y de integración', 'Django TestCase (manage.py test)',
          'Ya existen y verifican cada regla de negocio y cada vista con la base de pruebas; se ejecutan en segundos en cada cambio.',
-         'delegaciones_app/test_*.py, gestion_app/test_*.py'),
+         'delegaciones_app/test_*.py, gestion_app/test_*.py, api/test*.py'),
         ('Funcionales y de regresión automatizadas', 'Selenium 4 (Chrome y Firefox sin interfaz)',
          'Recorren los flujos críticos como lo haría un usuario, con el HTML, el JavaScript y los formularios reales, y detectan si un cambio '
          'rompe algo que ya funcionaba; por ejemplo, el porcentaje que no subía al confirmar una tarea del Tubo (DEF-14).',
