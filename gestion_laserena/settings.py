@@ -68,6 +68,8 @@ MIDDLEWARE = [
     # Evaluación 3: quien tiene una contraseña temporal solo puede cambiarla o salir.
     'delegaciones_app.middleware.CambioContrasenaObligatorioMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # OWASP A02/A05: política de seguridad de contenido (CSP) en cada respuesta.
+    'delegaciones_app.middleware.PoliticaSeguridadContenidoMiddleware',
 ]
 if not DEBUG:
     # En desarrollo, runserver sirve directamente los archivos de STATICFILES_DIRS.
@@ -90,6 +92,22 @@ if env.bool('PROXY_HTTPS', default=False):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=False)
 SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=0)
+
+# Política de seguridad de contenido (CSP, OWASP A02 y A05): el navegador solo ejecuta scripts servidos por el propio
+# SGR (ningún script en línea ni de otro dominio) y no deja cargar la página dentro de un iframe. Los estilos en línea
+# se permiten porque las barras de avance fijan su ancho con style="width: …%". CSP_SOLO_REPORTE=True envía la
+# política como Content-Security-Policy-Report-Only: el navegador avisa en la consola sin bloquear nada (útil para
+# probar un cambio). CSP_ACTIVA=False la quita.
+CSP_ACTIVA = env.bool('CSP_ACTIVA', default=True)
+CSP_SOLO_REPORTE = env.bool('CSP_SOLO_REPORTE', default=False)
+CSP_POLITICA = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+# Swagger UI y ReDoc traen un script en línea propio: solo en sus páginas (que exigen sesión y en producción están
+# apagadas con API_DOCS=False) se permite ese script.
+CSP_POLITICA_DOCUMENTACION = CSP_POLITICA.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 
 ROOT_URLCONF = 'gestion_laserena.urls'
@@ -226,6 +244,53 @@ PASSWORD_RESET_TIMEOUT = env.int('PASSWORD_RESET_TIMEOUT', default=3600)
 # desde la misma IP, el ingreso se bloquea LOGIN_BLOQUEO_MINUTOS minutos.
 LOGIN_MAX_INTENTOS = env.int('LOGIN_MAX_INTENTOS', default=5)
 LOGIN_BLOQUEO_MINUTOS = env.int('LOGIN_BLOQUEO_MINUTOS', default=15)
+
+# Alertas de actividad sospechosa (OWASP A09). Cada intento fallido de ingreso y cada acceso denegado queda en la
+# auditoría; además se avisa a los administradores cuando se bloquea una cuenta o cuando un mismo usuario acumula
+# ALERTA_DENEGADOS_UMBRAL accesos denegados en ALERTA_DENEGADOS_MINUTOS. El aviso se escribe en el registro de
+# seguridad (logs/seguridad.log) y, si ALERTAS_CORREOS tiene direcciones y el correo está configurado, también se
+# envía por correo. Ejemplo en el .env: ALERTAS_CORREOS=soporte@laserena.cl,coordinacion@laserena.cl
+ADMINS = [(correo, correo) for correo in env.list('ALERTAS_CORREOS', default=[])]
+SERVER_EMAIL = env('SERVER_EMAIL', default=env('DEFAULT_FROM_EMAIL', default=env('EMAIL_HOST_USER', default='') or 'no-responder@sgr.local'))
+EMAIL_SUBJECT_PREFIX = '[SGR] '
+ALERTA_DENEGADOS_UMBRAL = env.int('ALERTA_DENEGADOS_UMBRAL', default=5)
+ALERTA_DENEGADOS_MINUTOS = env.int('ALERTA_DENEGADOS_MINUTOS', default=10)
+
+# Registro de errores (OWASP A10): los errores 500 y los avisos de seguridad quedan en LOG_DIR (por defecto logs/ en la
+# raíz del proyecto), en archivos que rotan a los 5 MB y guardan 5 copias. Los errores 500 también se envían por correo
+# a ALERTAS_CORREOS. Además todo sale por la consola, que en el servidor recoge journalctl -u gunicorn.
+LOG_DIR = Path(env('LOG_DIR', default=str(BASE_DIR / 'logs')))
+_manejadores_archivo = {}
+try:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    for _nombre, _nivel in (('errores', 'WARNING'), ('seguridad', 'INFO')):
+        _manejadores_archivo[f'archivo_{_nombre}'] = {
+            'class': 'logging.handlers.RotatingFileHandler', 'filename': str(LOG_DIR / f'{_nombre}.log'),
+            'maxBytes': 5 * 1024 * 1024, 'backupCount': 5, 'encoding': 'utf-8', 'level': _nivel, 'formatter': 'detalle',
+        }
+except OSError:
+    pass  # sin permiso para crear la carpeta: queda solo la consola
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'detalle': {'format': '{asctime} {levelname} {name} {message}', 'style': '{'}},
+    'filters': {'sin_depuracion': {'()': 'django.utils.log.RequireDebugFalse'}},
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'detalle'},
+        'correo_admins': {'class': 'django.utils.log.AdminEmailHandler', 'level': 'ERROR', 'filters': ['sin_depuracion']},
+        **_manejadores_archivo,
+    },
+    'loggers': {
+        # Errores 500 (con el detalle de la excepción) y peticiones rechazadas por seguridad (host inválido, CSRF).
+        'django.request': {'handlers': ['consola', 'correo_admins', *(['archivo_errores'] if _manejadores_archivo else [])],
+                           'level': 'ERROR', 'propagate': False},
+        'django.security': {'handlers': ['consola', *(['archivo_errores'] if _manejadores_archivo else [])],
+                            'level': 'WARNING', 'propagate': False},
+        # Intentos fallidos, bloqueos y accesos denegados (delegaciones_app/seguridad.py).
+        'sgr.seguridad': {'handlers': ['consola', *(['archivo_seguridad'] if _manejadores_archivo else [])],
+                          'level': 'INFO', 'propagate': False},
+    },
+}
 # Detrás de Nginx con socket unix, REMOTE_ADDR llega vacío y el bloqueo contaría solo por usuario: cualquiera podría
 # bloquear una cuenta ajena equivocándose a propósito. Con Nginx enviando «proxy_set_header X-Real-IP $remote_addr;»,
 # LOGIN_IP_HEADER=HTTP_X_REAL_IP hace que el bloqueo use la IP real. Vacío (por defecto) se usa REMOTE_ADDR: no se
@@ -253,6 +318,9 @@ if EJECUTANDO_PRUEBAS:
     # La caché en memoria dura todo el proceso de pruebas: sin este ajuste, los intentos fallidos de unas pruebas
     # bloquearían el ingreso en otras. Las pruebas del bloqueo fijan su propio máximo con override_settings.
     LOGIN_MAX_INTENTOS = 10_000
+    # Las pruebas no escriben en logs/ ni llenan la consola con los avisos de seguridad que provocan a propósito.
+    for _logger in LOGGING['loggers'].values():
+        _logger['handlers'] = ['correo_admins'] if 'correo_admins' in _logger['handlers'] else []
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -302,8 +370,9 @@ SIMPLE_JWT = {
 }
 
 # Swagger y el esquema OpenAPI en /api/docs/, /api/redoc/ y /api/schema/, solo con sesión iniciada. False los oculta
-# del todo (responden 404); ver api/urls.py.
-API_DOCS = env.bool('API_DOCS', default=True)
+# del todo (responden 404); ver api/urls.py. Por defecto solo existen en desarrollo (DEBUG=True): en producción quedan
+# apagados aunque el .env no diga nada (OWASP A02). Para mostrarlos en un servidor hay que poner API_DOCS=True.
+API_DOCS = env.bool('API_DOCS', default=DEBUG)
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API SGR · Municipalidad de La Serena',

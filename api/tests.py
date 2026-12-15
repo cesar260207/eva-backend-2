@@ -106,7 +106,32 @@ class AutenticacionJWTTests(BaseAPI):
         self.assertEqual(respuesta.status_code, 404)
         self.assertIn('detalle', respuesta.json())
 
+    def _documentacion_activa(self):
+        """Swagger solo existe con API_DOCS=True (por defecto, solo en desarrollo): se activa y se recargan las rutas."""
+        import api.urls
+        import gestion_laserena.urls
+
+        def recargar():
+            importlib.reload(api.urls)
+            importlib.reload(gestion_laserena.urls)
+            clear_url_caches()
+        ajuste = override_settings(API_DOCS=True)
+        ajuste.enable()
+        self.addCleanup(recargar)
+        self.addCleanup(ajuste.disable)
+        recargar()
+
+    def test_swagger_apagado_por_defecto_en_produccion(self):
+        """OWASP A02: con DEBUG=False y sin API_DOCS en el .env, /api/docs/ y /api/schema/ no existen (404)."""
+        from django.conf import settings
+        self.assertFalse(settings.DEBUG)
+        self.assertFalse(settings.API_DOCS)
+        self.cliente.force_login(self.admin)
+        for ruta in ('/api/docs/', '/api/redoc/', '/api/schema/'):
+            self.assertEqual(self.cliente.get(ruta).status_code, 404, ruta)
+
     def test_swagger_y_esquema_disponibles_con_sesion(self):
+        self._documentacion_activa()
         self.cliente.force_login(self.profesional)              # sesión de la web
         self.assertEqual(self.cliente.get('/api/docs/').status_code, 200)
         esquema = self.cliente.get('/api/schema/')
@@ -114,6 +139,7 @@ class AutenticacionJWTTests(BaseAPI):
         self.assertIn(b'bearer', esquema.content.lower())
 
     def test_swagger_y_esquema_ocultos_sin_sesion(self):
+        self._documentacion_activa()
         docs = self.cliente.get('/api/docs/')
         self.assertEqual(docs.status_code, 302)                 # lleva a iniciar sesión en la web
         self.assertIn('/api/docs/', docs['Location'])
@@ -123,6 +149,7 @@ class AutenticacionJWTTests(BaseAPI):
         self.assertNotIn(b'/api/v1/', esquema.content)
 
     def test_esquema_con_token_jwt(self):
+        self._documentacion_activa()
         self.assertEqual(self.como(self.profesional).get('/api/schema/').status_code, 200)
 
 

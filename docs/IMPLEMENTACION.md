@@ -110,6 +110,11 @@ Todas se documentan en [`.env.example`](../.env.example). El `.env` real no se v
 | `CACHE_DIR` | No (`.cache/` del proyecto) | Caché en archivos compartida por los procesos de Gunicorn (guarda el contador de intentos). El usuario del servicio debe poder escribir en ella. |
 | `COOKIES_SEGURAS`, `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `CSRF_TRUSTED_ORIGINS` | Con HTTPS | Cookies solo por HTTPS, redirección y HSTS. |
 | `EVIDENCIA_TAMANO_MAXIMO_MB`, `COMPROMISO_DIAS_ALERTA`, `ALERTA_DIAS_SIN_REGISTRO` | No | Reglas configurables. |
+| `API_DOCS` | No (igual a `DEBUG`) | Swagger, ReDoc y el esquema OpenAPI. En producción quedan apagados (404) salvo que se ponga `API_DOCS=True`. |
+| `CSP_ACTIVA`, `CSP_SOLO_REPORTE` | No (`True` y `False`) | Política de seguridad de contenido. `CSP_SOLO_REPORTE=True` solo avisa en la consola del navegador, sin bloquear. |
+| `ALERTAS_CORREOS` | Recomendada | Correos (separados por coma) que reciben los avisos de seguridad y los errores 500. Requiere el correo configurado (`EMAIL_*`). |
+| `ALERTA_DENEGADOS_UMBRAL`, `ALERTA_DENEGADOS_MINUTOS` | No (5 y 10) | Accesos denegados de un mismo usuario que generan un aviso, y la ventana en minutos. |
+| `LOG_DIR` | No (`logs/` del proyecto) | Carpeta de `errores.log` y `seguridad.log` (rotan a los 5 MB, 5 copias). El usuario del servicio debe poder escribir en ella. |
 
 ## 4. Arquitectura
 

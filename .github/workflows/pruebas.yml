@@ -33,3 +33,9 @@ jobs:
       # la base de pruebas SQLite con ese método (NotSupportedError). En un solo proceso tarda más, pero funciona.
       - name: Pruebas
         run: python manage.py test
+      # OWASP A03: revisa las dependencias contra la base de vulnerabilidades conocidas (PyPI y OSV). Si alguna
+      # versión de requirements.txt tiene una vulnerabilidad publicada, el flujo falla y lo muestra en el pull request.
+      - name: Vulnerabilidades conocidas en las dependencias (pip-audit)
+        run: |
+          pip install "pip-audit>=2.7,<3"
+          pip-audit -r requirements.txt --progress-spinner off

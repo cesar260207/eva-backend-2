@@ -25,7 +25,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from delegaciones_app.forms import ActividadForm, EvidenciaForm
-from delegaciones_app.models import Auditoria, Evidencia, SubtipoAtencion
+from delegaciones_app.models import (
+    MENSAJE_CONTENIDO_EVIDENCIA, Auditoria, Evidencia, SubtipoAtencion, contenido_evidencia_valido,
+)
 from delegaciones_app.permisos import funcionario_de, puede_ingresar_al_tubo
 from delegaciones_app.reglas import estado_tope_diario
 from delegaciones_app.tubo import ingresar_actividad
@@ -36,10 +38,6 @@ from delegaciones_app.views import (
 from .base import errores_de_django
 
 TAG = 'App móvil'
-
-# Firma de los primeros bytes de cada formato permitido. La extensión la valida el modelo; esto evita que un
-# archivo de otro tipo llegue al servidor solo con el nombre cambiado.
-FIRMAS = {'.jpg': (b'\xff\xd8\xff',), '.jpeg': (b'\xff\xd8\xff',), '.png': (b'\x89PNG\r\n\x1a\n',), '.pdf': (b'%PDF-',)}
 
 CAMPOS_DEL_FORMULARIO = (
     'delegacion', 'lugar', 'item', 'catalogo', 'subtipo_atencion', 'fecha', 'solicitud_problema', 'accion', 'contacto_nombre',
@@ -183,11 +181,9 @@ class EvidenciasDeActividad(APIView):
             errores = {('archivo' if k == 'archivo_vinculo' else 'detalle' if k == '__all__' else k): v for k, v in form.errors.items()}
             raise serializers.ValidationError(errores)
         archivo = form.cleaned_data['archivo_vinculo']
-        extension = os.path.splitext(archivo.name)[1].lower()
-        inicio = archivo.read(8)
-        archivo.seek(0)
-        if not any(inicio.startswith(firma) for firma in FIRMAS.get(extension, ())):
-            raise serializers.ValidationError({'archivo': ['El contenido del archivo no corresponde a un JPG, PNG o PDF.']})
+        # El modelo vuelve a validarlo (validar_contenido_evidencia); aquí se responde antes de abrir la transacción.
+        if not contenido_evidencia_valido(archivo):
+            raise serializers.ValidationError({'archivo': [MENSAJE_CONTENIDO_EVIDENCIA]})
         try:
             with transaction.atomic():
                 evidencia = funcionario.subir_evidencia(actividad, archivo, form.cleaned_data['comentario'])

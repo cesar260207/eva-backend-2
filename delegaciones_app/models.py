@@ -7,6 +7,7 @@ from django.utils import timezone
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 import json
+import os
 import re
 import uuid
 
@@ -385,13 +386,40 @@ def validar_tamano_evidencia(archivo):
 
 EXTENSIONES_EVIDENCIA = ['jpg', 'jpeg', 'png', 'pdf']
 
+# Firma de los primeros bytes de cada formato permitido (OWASP A08). La extensión la revisa FileExtensionValidator; esto
+# evita que un archivo de otro tipo (por ejemplo, un ejecutable o un HTML) se guarde solo con el nombre cambiado.
+FIRMAS_EVIDENCIA = {'.jpg': (b'\xff\xd8\xff',), '.jpeg': (b'\xff\xd8\xff',), '.png': (b'\x89PNG\r\n\x1a\n',), '.pdf': (b'%PDF-',)}
+MENSAJE_CONTENIDO_EVIDENCIA = 'El contenido del archivo no corresponde a un JPG, PNG o PDF.'
+
+
+def contenido_evidencia_valido(archivo):
+	"""True si los primeros bytes del archivo corresponden a su extensión (JPG, PNG o PDF)."""
+	extension = os.path.splitext(archivo.name or '')[1].lower()
+	posicion = archivo.tell() if hasattr(archivo, 'tell') else 0
+	archivo.seek(0)
+	inicio = archivo.read(8)
+	archivo.seek(posicion)
+	return any(inicio.startswith(firma) for firma in FIRMAS_EVIDENCIA.get(extension, ()))
+
+
+def validar_contenido_evidencia(archivo):
+	"""Rechaza un archivo nuevo cuyo contenido no es el que dice su extensión. Los archivos ya guardados no se releen."""
+	if getattr(archivo, '_committed', False):
+		return
+	try:
+		valido = contenido_evidencia_valido(archivo)
+	except (OSError, ValueError):
+		return  # sin contenido que leer: la extensión y el tamaño ya se validaron
+	if not valido:
+		raise ValidationError(MENSAJE_CONTENIDO_EVIDENCIA)
+
 
 class Evidencia(models.Model):
 	ESTADOS_REVISION = [('pendiente', 'Pendiente de revisión'), ('aprobada', 'Aprobada'), ('rechazada', 'Rechazada'), ('antecedentes', 'Más antecedentes solicitados')]
 	codigo_evidencia = models.CharField(max_length=60, unique=True, editable=False)
 	actividad = models.ForeignKey(Actividad, on_delete=models.CASCADE, related_name='evidencias')
 	funcionario_autor = models.ForeignKey(Funcionario, on_delete=models.PROTECT, related_name='evidencias')
-	archivo_vinculo = models.FileField(upload_to='evidencias/%Y/%m/', max_length=255, validators=[FileExtensionValidator(EXTENSIONES_EVIDENCIA), validar_tamano_evidencia])
+	archivo_vinculo = models.FileField(upload_to='evidencias/%Y/%m/', max_length=255, validators=[FileExtensionValidator(EXTENSIONES_EVIDENCIA), validar_tamano_evidencia, validar_contenido_evidencia])
 	fecha_carga = models.DateTimeField(default=timezone.now)
 	metadatos = models.JSONField(null=True, blank=True)
 	estado_revision = models.CharField(max_length=20, choices=ESTADOS_REVISION, default='pendiente')
@@ -1100,7 +1128,7 @@ class Ajuste(ControlPeriodoCerradoMixin, models.Model):
 	fecha = models.DateField(default=timezone.localdate)
 	respaldo = models.FileField(
 		upload_to='ajustes/%Y/%m/', null=True, blank=True,
-		validators=[FileExtensionValidator(EXTENSIONES_EVIDENCIA), validar_tamano_evidencia],
+		validators=[FileExtensionValidator(EXTENSIONES_EVIDENCIA), validar_tamano_evidencia, validar_contenido_evidencia],
 	)
 	observacion = models.TextField(blank=True)
 	estado = models.CharField(max_length=20, choices=ESTADOS, default='informado')

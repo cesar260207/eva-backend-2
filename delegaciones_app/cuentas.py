@@ -23,6 +23,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse_lazy
 
 from .models import Auditoria, Funcionario
+from .seguridad import registrar_fallo_ingreso
 
 ALFABETO_TEMPORAL = string.ascii_letters + string.digits
 
@@ -123,9 +124,7 @@ class FormularioIngreso(AuthenticationForm):
         except ValidationError:
             intentos = cache.get(clave, 0) + 1
             cache.set(clave, intentos, settings.LOGIN_BLOQUEO_MINUTOS * 60)
-            if intentos >= settings.LOGIN_MAX_INTENTOS:
-                Auditoria.objects.create(evento='bloqueo_ingreso', entidad='Usuario', identificador_registro=username[:255],
-                                         valor_nuevo=f'{intentos} intentos fallidos desde {_ip(self.request) or "IP desconocida"}')
+            registrar_fallo_ingreso(username, _ip(self.request), 'Usuario', intentos)
             raise
         cache.delete(clave)
         return datos

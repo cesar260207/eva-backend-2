@@ -1,0 +1,18 @@
+# OWASP A03: Dependabot revisa cada semana si hay versiones nuevas o parches de seguridad para las dependencias
+# de Python y de las acciones de GitHub, y abre un pull request por cada una. El flujo «Pruebas» corre sobre ese
+# pull request, así que solo se fusiona si todas las pruebas siguen pasando.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      parches:
+        update-types: [patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

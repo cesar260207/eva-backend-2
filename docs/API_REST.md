@@ -164,7 +164,7 @@ pauta. Estas son sus recomendaciones y dónde quedaron:
 | Un token robado deja de servir al cambiar la contraseña o desactivar la cuenta | `CHECK_REVOKE_TOKEN`, `CHECK_USER_IS_ACTIVE`, `api/jwt.py` (`AutenticacionJWT`) |
 | La renovación del token revisa de nuevo la cuenta (eliminada, inactiva, contraseña cambiada) | `RenovacionSeguraSerializer` |
 | Las reglas de negocio de la web valen igual en la API (confirmar «Realizada», plazo con motivo, ítem del Tubo) | `TareaSerializer.validate`, acciones `confirmar` y `plazo` |
-| Swagger, ReDoc y el esquema solo con sesión iniciada (un anónimo no ve las rutas); `API_DOCS=False` los oculta | `api/urls.py` |
+| Swagger, ReDoc y el esquema solo con sesión iniciada (un anónimo no ve las rutas); en producción quedan apagados por defecto (`API_DOCS` sigue a `DEBUG`) | `api/urls.py`, `API_DOCS` en `settings.py` |
 | Un perfil local no lista funcionarios de otras delegaciones | `FuncionarioViewSet.get_queryset` |
 
 ## 7. Despliegue en AWS EC2

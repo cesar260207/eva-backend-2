@@ -371,7 +371,22 @@
         if (inicial && inicial !== window.location.hash) { seleccionar(inicial, false); }
     }
 
+    /* Imprimir y confirmar sin atributos onclick u onsubmit: la política de seguridad de contenido (CSP) no permite
+       scripts en línea, así que estos comportamientos viven aquí. Se delegan en el documento para que funcionen
+       también en el contenido que llega después por fetch. */
+    function iniciarAccionesSinScriptEnLinea() {
+        document.addEventListener('click', function (evento) {
+            if (evento.target.closest && evento.target.closest('[data-imprimir]')) { window.print(); }
+        });
+        document.addEventListener('submit', function (evento) {
+            var formulario = evento.target;
+            var pregunta = formulario.getAttribute && formulario.getAttribute('data-confirmar');
+            if (pregunta && !window.confirm(pregunta)) { evento.preventDefault(); }
+        });
+    }
+
     function iniciar() {
+        iniciarAccionesSinScriptEnLinea();
         iniciarPlegables();
         iniciarAccesibilidad();
         iniciarTema();
