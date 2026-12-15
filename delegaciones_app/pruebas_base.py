@@ -16,6 +16,17 @@ from .permisos import asignar_perfil
 CLAVE_PRUEBA = 'clave-segura'
 
 
+# Primeros bytes válidos por formato: las evidencias de prueba deben ser lo que dice su extensión
+# (models.validar_contenido_evidencia, OWASP A08).
+CONTENIDO_POR_EXTENSION = {'jpg': b'\xff\xd8\xff\xe0 prueba', 'jpeg': b'\xff\xd8\xff\xe0 prueba',
+                           'png': b'\x89PNG\r\n\x1a\n prueba', 'pdf': b'%PDF-1.4 prueba'}
+
+
+def contenido_de_prueba(nombre):
+    """Contenido mínimo que corresponde a la extensión del nombre (PDF si la extensión no es de evidencia)."""
+    return CONTENIDO_POR_EXTENSION.get(nombre.rsplit('.', 1)[-1].lower(), CONTENIDO_POR_EXTENSION['pdf'])
+
+
 def fijar_hoy(prueba, fecha, todo=False):
     """Fija el «hoy» del cierre semanal (regla 4) mientras dura la prueba, para que las pruebas con fechas fijas de
     septiembre no dependan del día en que se ejecutan. Devuelve el reemplazo: su return_value cambia la fecha.

@@ -13,6 +13,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
 
 from .models import Auditoria, Funcionario, Rol, UsuarioMaestro
+from .seguridad import contar_acceso_denegado
 
 ADMINISTRADOR = 'administrador'
 COORDINADOR = 'coordinador'
@@ -223,6 +224,7 @@ def registrar_acceso_denegado(request, entidad='Acceso', identificador=None, mot
             request.user, 'acceso_denegado', entidad, identificador or request.path,
             None, {'metodo': request.method, 'ruta': request.path, 'motivo': motivo},
         )
+        contar_acceso_denegado(request.user, request.path, motivo)
 
 
 def rol_requerido(*roles):

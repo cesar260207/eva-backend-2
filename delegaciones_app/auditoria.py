@@ -21,7 +21,7 @@ EVENTOS = {
     'informar_ajuste': 'Ajuste informado', 'aplicar_ajuste': 'Ajuste aplicado', 'rechazar_ajuste': 'Ajuste rechazado',
     'asignar_delegado': 'Asignación de delegado', 'restablecer_contrasena': 'Restablecimiento de contraseña',
     'acceso_denegado': 'Acceso denegado', 'iniciar_periodo': 'Inicio de período', 'cerrar_periodo': 'Cierre de período',
-    'reabrir_periodo': 'Reapertura de período',
+    'reabrir_periodo': 'Reapertura de período', 'ingreso_fallido': 'Ingreso fallido', 'bloqueo_ingreso': 'Bloqueo de ingreso',
 }
 # Claves que no son campos de un modelo (las guardan las vistas).
 CLAVES = {

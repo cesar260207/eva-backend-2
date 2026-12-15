@@ -320,7 +320,7 @@ class MasAntecedentesTests(EscenarioBase, TestCase):
         self.client.force_login(self.usuario_autor)
         from django.core.files.uploadedfile import SimpleUploadedFile
         self.client.post(reverse('evidencia_subir', args=[self.actividad.codigo_verificador]),
-                         {'archivo_vinculo': SimpleUploadedFile('foto.png', b'\x89PNG\r\n', content_type='image/png'), 'comentario': 'Foto agregada'})
+                         {'archivo_vinculo': SimpleUploadedFile('foto.png', b'\x89PNG\r\n\x1a\n prueba', content_type='image/png'), 'comentario': 'Foto agregada'})
         self.actividad.refresh_from_db()
         self.assertEqual(self.actividad.estado, 'pendiente')
         self._revisar('aprobar')

@@ -22,6 +22,7 @@ from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairVi
 
 from delegaciones_app.cuentas import MENSAJE_BLOQUEO, _clave_intentos, _ip
 from delegaciones_app.models import Auditoria, Funcionario
+from delegaciones_app.seguridad import registrar_fallo_ingreso
 from delegaciones_app.permisos import perfil_de
 
 from .jwt import AutenticacionJWT
@@ -60,9 +61,7 @@ class TokenConBloqueoSerializer(TokenObtainPairSerializer):
         except exceptions.AuthenticationFailed:
             intentos = cache.get(clave, 0) + 1
             cache.set(clave, intentos, settings.LOGIN_BLOQUEO_MINUTOS * 60)
-            if intentos >= settings.LOGIN_MAX_INTENTOS:
-                Auditoria.objects.create(evento='bloqueo_ingreso', entidad='API', identificador_registro=username[:255],
-                                         valor_nuevo=f'{intentos} intentos fallidos en /api/token/')
+            registrar_fallo_ingreso(username, _ip(request), 'API', intentos)
             raise exceptions.AuthenticationFailed('Usuario o contraseña incorrectos.', code='credenciales_invalidas')
         cache.delete(clave)
         if Funcionario.objects.filter(usuario=self.user, debe_cambiar_contrasena=True).exists():

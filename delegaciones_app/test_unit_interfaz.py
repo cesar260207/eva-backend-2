@@ -314,7 +314,7 @@ class RecursosLocalesTests(TestCase):
         usuario = crear_funcionario('recursos.ui', 'funcionario')
         for url in (reverse('inicio'), reverse('login'), reverse('institucional')):
             respuesta = self.client.get(url)
-            self.assertContains(respuesta, 'js/sgr.js" defer', msg_prefix=url)
+            self.assertRegex(respuesta.content.decode('utf-8'), r'js/sgr\.js(\?v=[\w-]+)?" defer', url)
             self.assertIsNone(self.EXTERNO.search(respuesta.content.decode('utf-8')), url)
         self.client.force_login(usuario)
         for url in (reverse('panel'), reverse('actividades'), reverse('mantenedores')):

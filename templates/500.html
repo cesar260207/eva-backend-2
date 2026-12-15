@@ -1,0 +1,25 @@
+{% load static %}<!DOCTYPE html>
+{# Página propia para el error 500. No hereda de base.html: Django la muestra sin contexto (sin usuario ni menú) #}
+{# y no debe depender de nada que pueda ser justamente lo que falló. El detalle técnico queda en logs/errores.log. #}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Error del servidor | SGR</title>
+    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sgr.css' %}?v=e5">
+</head>
+<body>
+    <main id="contenido-principal" class="container py-5">
+        <div class="page-header">
+            <div>
+                <div class="page-kicker">Error 500</div>
+                <h1 class="page-title mb-2">Ocurrió un problema en el servidor</h1>
+                <p class="page-intro mb-0">No pudimos completar la solicitud. El error quedó registrado para que el equipo de soporte lo revise. Intenta de nuevo en unos minutos; si se repite, avisa a soporte indicando la hora y lo que estabas haciendo.</p>
+            </div>
+        </div>
+        <a class="btn btn-sgr" href="/">Volver al inicio</a>
+    </main>
+</body>
+</html>

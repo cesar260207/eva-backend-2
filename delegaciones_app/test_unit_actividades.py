@@ -10,7 +10,7 @@ from django.utils import timezone
 from .forms import ActividadForm, EvidenciaForm
 from .informes import filtrar_actividades
 from .models import Actividad, Cargo, Catalogo, Evidencia, Indicador, ItemMedible, Meta, Organizacion, Validacion, validar_tamano_evidencia
-from .pruebas_base import EscenarioBase, crear_funcionario, fijar_hoy
+from .pruebas_base import EscenarioBase, contenido_de_prueba, crear_funcionario, fijar_hoy
 
 
 class ActividadUnitTests(EscenarioBase, TestCase):
@@ -312,8 +312,8 @@ class EvidenciaUnitTests(EscenarioBase, TestCase):
         self.crear_escenario()
         self.actividad = self.nueva_actividad()
 
-    def _archivo(self, nombre='respaldo.pdf', contenido=b'%PDF-1.4 prueba'):
-        return SimpleUploadedFile(nombre, contenido)
+    def _archivo(self, nombre='respaldo.pdf', contenido=None):
+        return SimpleUploadedFile(nombre, contenido_de_prueba(nombre) if contenido is None else contenido)
 
     def test_subir_evidencia_vincula_el_archivo_y_envia_a_revision(self):
         """CU-09 Registro de evidencia fotográfica (RF-012). La evidencia queda ligada a la actividad y pendiente."""

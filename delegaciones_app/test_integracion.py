@@ -22,7 +22,7 @@ from django.views import View
 from .crud import MANTENEDORES
 from .informes import filtrar_actividades, filtrar_compromisos
 from .models import validar_tamano_evidencia
-from .pruebas_base import crear_funcionario, fijar_hoy
+from .pruebas_base import contenido_de_prueba, crear_funcionario, fijar_hoy
 from .permisos import RolRequeridoMixin, asignar_perfil, roles_de, rol_requerido, tiene_rol
 from .models import (
 	Actividad, Ajuste, Auditoria, Ausencia, Cargo, Catalogo, Comentario, Compromiso, Delegacion, Evidencia, Funcionario, FuncionarioRol,
@@ -238,7 +238,7 @@ class OperacionTests(TestCase):
 		return self.autor.registrar_actividad(datos)
 
 	def _archivo(self, nombre='respaldo.pdf'):
-		return SimpleUploadedFile(nombre, b'%PDF-1.4 prueba', content_type='application/pdf')
+		return SimpleUploadedFile(nombre, contenido_de_prueba(nombre))
 
 	def _validacion(self, evidencia):
 		return Validacion(evidencia=evidencia, funcionario_verificador=self.verificador)
@@ -990,7 +990,7 @@ class BaseOperacion(TestCase):
 		return datos
 
 	def _archivo(self, nombre='respaldo.pdf'):
-		return SimpleUploadedFile(nombre, b'%PDF-1.4 prueba', content_type='application/pdf')
+		return SimpleUploadedFile(nombre, contenido_de_prueba(nombre))
 
 	def _evidencia(self, actividad, **cambios):
 		return Evidencia.objects.create(actividad=actividad, funcionario_autor=actividad.funcionario_autor, archivo_vinculo='evidencias/2026/09/respaldo.pdf', **cambios)
@@ -1101,7 +1101,9 @@ class DecidirAjusteTests(BaseOperacion):
 		respuesta = self.client.get(self.lista)
 		for decision in ('aplicar', 'rechazar'):
 			self.assertContains(respuesta, f'action="{reverse("ajuste_decidir", args=[ajuste.pk, decision])}"')
-		self.assertContains(respuesta, 'return confirm(', count=2)
+		# La pregunta va en data-confirmar y la hace static/js/sgr.js: la CSP no permite onsubmit en línea.
+		self.assertContains(respuesta, 'data-confirmar=', count=2)
+		self.assertNotContains(respuesta, 'onsubmit=')
 
 	def test_aplicar_cambia_el_estado_y_queda_en_la_auditoria(self):
 		"""CU-67 Aplicar o rechazar ajuste (RF-025, RF-036). Guarda quién y cuándo, y vuelve a la lista."""
@@ -2422,7 +2424,7 @@ class FiltrosYInformesTests(BaseOperacion):
 	def test_la_version_para_imprimir_ofrece_imprimir_y_oculta_los_filtros(self):
 		self.client.force_login(self.coordinador)
 		imprimir = self.client.get(reverse('informe'), {'tipo': 'actividades', 'formato': 'imprimir'})
-		self.assertContains(imprimir, 'window.print()')
+		self.assertContains(imprimir, 'data-imprimir')     # el botón lo atiende static/js/sgr.js (sin onclick, por la CSP)
 		self.assertNotContains(imprimir, 'Generar informe')
 		normal = self.client.get(reverse('informe'), {'tipo': 'actividades'})
 		self.assertContains(normal, 'Generar informe')
