@@ -2,7 +2,7 @@ Django>=5.2,<5.3
 mysqlclient>=2.2,<3.0
 django-environ>=0.11,<1.0
 whitenoise>=6.12,<7
-openpyxl>=3.1,<4
+openpyxl>=3.1.5,<4
 gunicorn>=23; sys_platform != 'win32'
 djangorestframework>=3.18.3,<3.19  # 3.16 y 3.17 tienen vulnerabilidades conocidas (pip-audit, 12-12-2026)
 djangorestframework-simplejwt>=5.5,<6
