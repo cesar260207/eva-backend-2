@@ -395,6 +395,16 @@ class TuboTests(EscenarioBase, TestCase):
         self.assertTemplateUsed(respuesta, 'delegaciones_app/_tubo_resultados.html')
         self.assertContains(self.client.get(reverse('agenda')), 'data-busqueda-dinamica')
 
+    def test_volver_al_tubo_tras_la_busqueda_dinamica_muestra_la_pagina_completa(self):
+        """Tras filtrar con la búsqueda dinámica (parcial=1), volver al Tubo después de una acción debe mostrar la página
+        completa con sus estilos y no el bloque de resultados suelto."""
+        self.client.force_login(self.companero)
+        self.client.get(reverse('agenda'), {'q': 'María', 'parcial': '1'})
+        self.assertEqual(self.client.session['filtros_agenda'], 'q=Mar%C3%ADa')
+        respuesta = self.client.get(reverse('agenda') + '?' + self.client.session['filtros_agenda'])
+        self.assertContains(respuesta, '<html')
+        self.assertContains(respuesta, 'AGR-E3-0001')
+
     def test_el_tubo_de_cartas_separa_las_cartas(self):
         """CP-EVA-022 CU-12 Tubo de cartas (RF-053). Las cartas se ven solo en su Tubo y las solicitudes en el de seguimiento."""
         self.client.force_login(self.companero)

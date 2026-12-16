@@ -92,7 +92,11 @@ def _obtener_autorizado(request, autorizados, entidad, **filtro):
 
 def _recordar_filtros(request, lista):
     """Guarda en la sesión los filtros con que se miró una lista, para volver a ella tal como estaba."""
-    request.session[f'filtros_{lista}'] = request.GET.urlencode()
+    # «parcial» solo lo agrega la búsqueda dinámica para pedir el bloque de resultados: si se guardara, al volver a la
+    # lista (por ejemplo, tras confirmar una tarea) se mostraría ese bloque suelto, sin la página ni sus estilos.
+    filtros = request.GET.copy()
+    filtros.pop('parcial', None)
+    request.session[f'filtros_{lista}'] = filtros.urlencode()
 
 
 def _url_de_lista(request, lista):
